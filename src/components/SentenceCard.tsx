@@ -4,7 +4,7 @@ import { ROLES } from '../data/roles'
 import { SCENES, type Seg, type Sentence } from '../data/samples'
 import { furigana } from '../lib/furigana'
 import { LEVELS } from '../data/samples'
-import { waysFor } from '../data/ways'
+import { waysFor, type Way } from '../data/ways'
 import { orders, SLOTS, toChunks } from '../lib/order'
 import { soundOf } from '../lib/romaji'
 import { glossOf, shortGloss } from '../lib/gloss'
@@ -13,7 +13,7 @@ import { Speak } from './Speak'
 
 export type Mode = 'full' | 'order' | 'drop' | 'spoken' | 'ways'
 
-type Props = { s: Sentence; mode: Mode; readings: boolean; romaji?: boolean; meanings?: boolean }
+type Props = { s: Sentence; mode: Mode; readings: boolean; romaji?: boolean; meanings?: boolean; ways?: Way[] }
 
 /** The sentence as labelled blocks; the verb always closes it. */
 function OrderView({ s, readings, romaji }: { s: Sentence; readings: boolean; romaji?: boolean }) {
@@ -108,12 +108,12 @@ function Ruby({ jp, reading, show }: { jp: string; reading?: string; show: boole
 }
 
 /** The same sentence from most formal to most casual. */
-function WaysView({ s, readings, romaji }: { s: Sentence; readings: boolean; romaji?: boolean }) {
-  const ways = waysFor(s)
+function WaysView({ s, readings, romaji, list }: { s: Sentence; readings: boolean; romaji?: boolean; list?: Way[] }) {
+  const ways = list ?? waysFor(s)
   const english = s.en.map((p) => (typeof p === 'string' ? p : p[1] === 'implied' ? p[0].replace(/[()]/g, '') : p[0])).join('')
   return (
     <div>
-      <p className="text-lg font-medium">{english}</p>
+      {english && <p className="text-lg font-medium">{english}</p>}
       <p className="mt-0.5 text-sm text-muted">{ways.length} ways to say it, from most formal to most casual.</p>
       <ol className="mt-3 divide-y divide-line">
         {ways.map((w, i) => (
@@ -130,7 +130,7 @@ function WaysView({ s, readings, romaji }: { s: Sentence; readings: boolean; rom
                 <Speak text={w.jp} size="sm" />
               </div>
               {readings && <p lang="ja" className="text-sm text-muted">{w.reading}</p>}
-              {romaji && <p className="text-sm text-muted">{toRomaji(w.reading || w.jp)}</p>}
+              {romaji && <p className="text-sm text-muted">{(w.reading || w.jp).split(' ').map((b) => PARTICLE_SOUND[b] ?? toRomaji(b)).join(' ')}</p>}
               {w.en && <p className="mt-0.5 text-sm italic">"{w.en}"</p>}
               <p className="mt-1 text-sm text-muted">{w.note}</p>
               <p className="mt-1.5 flex flex-wrap gap-1">
@@ -146,10 +146,13 @@ function WaysView({ s, readings, romaji }: { s: Sentence; readings: boolean; rom
   )
 }
 
+/** Particles said differently from how they are written. */
+const PARTICLE_SOUND: Record<string, string> = { は: 'wa', を: 'o', へ: 'e' }
+
 /** How many of 5 formality bars to fill. */
 const FORMALITY: Record<string, number> = { formal: 5, respect: 5, humble: 5, polite: 4, plain: 2, rough: 1 }
 
-export function SentenceCard({ s, mode, readings, romaji = false, meanings = false }: Props) {
+export function SentenceCard({ s, mode, readings, romaji = false, meanings = false, ways }: Props) {
   const glosses = useGlosses(s.segs, meanings && mode !== 'ways' && mode !== 'order')
   const [active, setActive] = useState<number | null>(null)
   const activeSeg = active !== null ? s.segs[active] : null
@@ -163,7 +166,7 @@ export function SentenceCard({ s, mode, readings, romaji = false, meanings = fal
   const toggle = (i: number) => setActive(active === i ? null : i)
 
   if (mode === 'ways') {
-    return <article className="rounded-2xl border border-line bg-card p-4 sm:p-6"><WaysView s={s} readings={readings} romaji={romaji} /></article>
+    return <article className="rounded-2xl border border-line bg-card p-4 sm:p-6"><WaysView s={s} readings={readings} romaji={romaji} list={ways} /></article>
   }
 
   const fullText = s.segs.map((g) => g.jp).join('')
@@ -186,7 +189,7 @@ export function SentenceCard({ s, mode, readings, romaji = false, meanings = fal
               <Ruby jp={changed} reading={reading} show={readings} />
             </button>
             {romaji && <Sound text={soundOf(changed, reading, g.role)} />}
-            {meanings && <Gloss text={glosses?.[i] ?? ''} />}
+            {meanings && <Gloss text={/^[、。？]$/.test(changed) ? '' : glosses?.[i] ?? ''} />}
           </span>
         )
       }
@@ -238,7 +241,7 @@ export function SentenceCard({ s, mode, readings, romaji = false, meanings = fal
       )}
 
       {/* English line: same colours as the Japanese parts */}
-      <p className="mt-2 text-lg leading-relaxed">
+      {s.en.length > 0 && <p className="mt-2 text-lg leading-relaxed">
         {s.en.map((p, i) => {
           if (typeof p === 'string') return <span key={i} className="text-muted">{p}</span>
           const [text, id] = p
@@ -257,7 +260,7 @@ export function SentenceCard({ s, mode, readings, romaji = false, meanings = fal
               className={`rounded px-0.5 font-medium transition ${r.text} ${on ? r.bg : ''}`}>{text}</button>
           )
         })}
-      </p>
+      </p>}
 
       {/* Detail of the tapped part */}
       <div className="mt-4 min-h-12 rounded-xl bg-faint px-3 py-2 text-sm">

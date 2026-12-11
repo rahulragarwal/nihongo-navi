@@ -79,6 +79,7 @@ function WordView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) 
   }
 
   const entry = toEntry(d)
+  const abbr = d.senses.find((x) => x.misc.includes('abbreviation') && x.xref?.length)?.xref?.[0]
   return (
     <>
       {via && (
@@ -101,6 +102,13 @@ function WordView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) 
         </div>
       )}
 
+      {abbr && (
+        <p className="rounded-2xl border border-line bg-card px-4 py-3 text-sm">
+          <b lang="ja" className="font-display text-base">{d.kanji[0] && !d.usuallyKana ? d.kanji[0] : d.kana[0]}</b> is short for{' '}
+          <a href={`#/word/${encodeURIComponent(abbr)}`} lang="ja" className="font-display text-base font-bold underline underline-offset-4">{abbr}</a>.
+          {' '}The clipped form is what people say; the full form is more formal or written.
+        </p>
+      )}
       {shown && <Result conv={via ? convert(d.kana[0])! : shown} entry={entry} accent={d.accent?.[0]} reading={d.kana[0]} />}
 
       <Senses d={d} />

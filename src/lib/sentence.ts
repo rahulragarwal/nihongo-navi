@@ -20,6 +20,36 @@ export type Word = {
   via?: Deinflection
   /** Written form of the dictionary form, for conjugated words. */
   baseJp?: string
+  /** What this word is a short form of, with a note. */
+  short?: { full: string; note: string }
+}
+
+/** Everyday contractions: the short spoken form and the full form it comes from. */
+const CONTRACTIONS: [RegExp, string, string][] = [
+  [/^なん$/, 'なに (何)', 'なに shortens to なん before d, t and n sounds: なんですか, なんで.'],
+  [/^じゃ/, 'では', 'じゃ is the spoken form of では: じゃない = ではない.'],
+  [/^って$/, 'と / という', 'って is casual for the quoting と or という.'],
+  [/ちゃ(う|った)$/, '〜てしまう', 'ちゃう / ちゃった = てしまう / てしまった: "end up doing", "did it (oops)".'],
+  [/じゃ(う|った)$/, '〜でしまう', 'じゃう / じゃった = でしまう / でしまった.'],
+  [/て(る|た|ます)$/, '〜ている', 'Spoken Japanese drops the い: 食べてる = 食べている.'],
+  [/なきゃ$/, '〜なければ', 'なきゃ = なければ ("have to", with いけない left unsaid).'],
+  [/^すいません$/, 'すみません', 'すいません is a relaxed way to say すみません.'],
+  [/^ありがと$/, 'ありがとう', 'Clipped casual ありがとう.'],
+  [/^おはよう$/, 'おはようございます', 'With friends; add ございます for the polite full form.'],
+  [/^よろしく$/, 'よろしくお願いします', 'Casual short form; the full form adds お願いします.'],
+  [/^どうも$/, 'どうもありがとうございます', 'どうも alone is a short, all-purpose "thanks / hi".'],
+  [/^ん(だ|です)/, 'の (のだ / のです)', 'ん is the spoken form of の: んです = のです.'],
+]
+
+function shortFor(jp: string, e?: DictEntry, via?: Deinflection): Word['short'] {
+  const abbr = e?.senses.find((s) => s.misc.includes('abbreviation') && s.xref?.length)
+  if (abbr) return { full: abbr.xref![0], note: 'Abbreviation: the casual everyday word is a clipped form of the full one.' }
+  for (const [re, full, note] of CONTRACTIONS) {
+    // Endings like てる only count for words not found as typed (捨てる is a real verb).
+    if (!re.source.startsWith('^') && e && !via) continue
+    if (re.test(jp)) return { full, note }
+  }
+  return undefined
 }
 
 export type Analysis = { words: Word[]; jp: string; notes: string[] }
@@ -74,7 +104,7 @@ export async function findWord(text: string): Promise<{ entries: DictEntry[]; vi
   const kana = toHiragana(text)
   const direct = await lookup(kana)
   if (direct.length) return { entries: direct }
-  const steps = deinflect(kana)
+  const steps = [...deinflect(kana), ...(/てる$|でる$/.test(kana) ? deinflect(kana.slice(0, -1) + 'いる') : [])]
   for (const d of steps) {
     const es = (await lookup(d.base)).filter((e) => posFits(e.pos, d.type))
     if (es.length) return { entries: es, via: d }
@@ -96,7 +126,7 @@ export function written(e: DictEntry): string {
 }
 
 /** Written form of a conjugated word: 食べる + たべました → 食べました. */
-function conjugatedJp(e: DictEntry, kana: string, via: Deinflection): string {
+export function conjugatedJp(e: DictEntry, kana: string, via: Pick<Deinflection, 'base' | 'type'>): string {
   const base = written(e)
   if (via.type === 'suru' && via.base !== 'する') return base + kana.slice(via.base.length)
   let same = 0
@@ -139,6 +169,7 @@ export async function analyze(input: string): Promise<Analysis> {
   let tail = words.length
   while (tail > 0 && (words[tail - 1].kind === 'particle' && ENDERS.has(words[tail - 1].jp))) tail--
   while (tail > 0 && words[tail - 1].kind === 'copula') tail--
+  words.forEach((w) => { w.short = shortFor(w.jp, w.entry, w.via) })
   words.forEach((w, i) => {
     if (w.kind === 'particle' || w.kind === 'copula') return
     const next = words[i + 1]
