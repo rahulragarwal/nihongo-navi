@@ -17,7 +17,7 @@
       try {
         var s = JSON.parse(localStorage.getItem('nihongo-navi:settings') || '{}')
         var m = s.mode || 'system'
-        var forced = { akihabara: 1, sunset: 1, '8bit': 1 }
+        var forced = { akihabara: 1, '8bit': 1, ninja: 1, drift: 1 }
         var dark = forced[s.theme] || m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
         var el = document.documentElement
         el.dataset.mode = dark ? 'dark' : 'light'
@@ -26,8 +26,8 @@
         el.dataset.game = s.game === false ? 'off' : 'on'
       } catch (e) {}
     </script>
-    <script type="module" crossorigin src="/nihongo-navi/assets/index-DUKXNaoO.js"></script>
-    <link rel="stylesheet" crossorigin href="/nihongo-navi/assets/index-BuMBnRl3.css">
+    <script type="module" crossorigin src="/nihongo-navi/assets/index-B0MxvnLk.js"></script>
+    <link rel="stylesheet" crossorigin href="/nihongo-navi/assets/index-o01vQjsm.css">
   </head>
   <body>
     <div id="root"></div>
