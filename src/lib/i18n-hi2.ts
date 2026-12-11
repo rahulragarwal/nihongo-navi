@@ -1,6 +1,23 @@
 // Hindi for interface strings added in the app-shell usability pass (navigation, More menu,
 // home screen, settings dialog, search box and word card). Keys are the exact English text.
 export const HI_EXTRA: Record<string, string> = {
+  // Voice help (src/components/SpeechHelp.tsx)
+  'Did you hear the Japanese voice?': 'क्या आपको जापानी आवाज़ सुनाई दी?',
+  'Yes, I heard it': 'हाँ, सुनाई दी',
+  'No sound': 'आवाज़ नहीं आई',
+  'No Japanese sound?': 'जापानी आवाज़ नहीं आ रही?',
+  'Your device has no Japanese voice yet': 'आपके फ़ोन में अभी जापानी आवाज़ नहीं है',
+  'The Japanese voice did not play': 'जापानी आवाज़ नहीं चली',
+  "This browser can't speak": 'यह ब्राउज़र बोल नहीं सकता',
+  'Turn up the media volume.': 'मीडिया वॉल्यूम बढ़ाएँ।',
+  "Install or update Google's speech engine.": 'Google का स्पीच इंजन इंस्टॉल या अपडेट करें।',
+  'Get Speech Services by Google': 'Speech Services by Google डाउनलोड करें',
+  'Download the Japanese voice.': 'जापानी आवाज़ डाउनलोड करें।',
+  'Come back and test.': 'वापस आकर जाँचें।',
+  '🔊 Test the Japanese voice': '🔊 जापानी आवाज़ जाँचें',
+  "Don't show this again": 'यह दोबारा न दिखाएँ',
+  '🔊 No Japanese sound? Test and fix the voice': '🔊 जापानी आवाज़ नहीं आ रही? जाँचें और ठीक करें',
+  'Show me how': 'तरीका दिखाएँ',
   // Navigation and header
   'Flashcards': 'फ़्लैशकार्ड',
   'Quizzes': 'क्विज़',

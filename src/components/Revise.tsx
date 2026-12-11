@@ -222,7 +222,16 @@ function Session({ cards, onChange, drill = false }: { cards: Card[]; onChange: 
     // Distractors from the same kind of card (same id prefix), so the choices look alike.
     const kind = current.id.slice(0, current.id.indexOf(':') + 1)
     const others = [...new Set(cards.filter((c) => c.answer !== current.answer && c.id.startsWith(kind)).map((c) => c.answer))]
-    return shuffle([current.answer, ...shuffle(others).slice(0, 3)])
+    let pool = shuffle(others)
+    // Kana sounds: offer the ones easily mixed up (same vowel or consonant: ka / ki / ga / sa),
+    // not random ones that can be ruled out at a glance (a / pyo / gya).
+    const sound = /^[a-z]{1,4}$/
+    const a = current.answer
+    if (sound.test(a)) {
+      const near = (o: string) => (o.at(-1) === a.at(-1) ? 2 : 0) + (o[0] === a[0] ? 2 : 0) + (o.length === a.length ? 1 : 0)
+      pool = shuffle(pool.filter((o) => sound.test(o)).sort((x, y) => near(y) - near(x)).slice(0, 6))
+    }
+    return shuffle([a, ...pool.slice(0, 3)])
   }, [current, cards])
 
   /** Saves the answer (schedule + XP) as soon as it is known, so the verdict can show what it earned. */
