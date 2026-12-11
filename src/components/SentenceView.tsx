@@ -78,7 +78,7 @@ export function SentenceView({ input }: { input: string }) {
                     <span className="text-xs font-medium text-ink">{soundOf(w.jp, w.reading, w.role === 'particle' ? 'particle' : undefined) || w.typed}</span>
                     <span className="max-w-40 text-xs leading-snug text-muted">{w.gloss}</span>
                     {w.short && <span className="max-w-40 text-[11px] leading-snug">short for <b lang="ja" className="font-display">{w.short.full}</b></span>}
-                    {w.baseJp && <span className="text-[11px] text-muted">from <span lang="ja" className="font-display text-ink">{w.baseJp}</span></span>}
+                    {w.forms && <span lang="ja" className="max-w-48 text-[11px] leading-snug text-muted">{w.forms}</span>}
                     <span className={`mt-auto pt-1 text-[10px] font-bold tracking-wide uppercase ${color}`}>{w.kind === 'particle' ? 'particle' : r.label}</span>
                   </>
                 )

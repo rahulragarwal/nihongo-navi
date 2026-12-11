@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Entry } from '../data/samples'
 import { getSentences, type DictEntry, type DictSentence } from '../lib/dictionary'
-import { findWord, tokens } from '../lib/sentence'
+import { COPULA_FORMS, findWord, formsOf, tokens } from '../lib/sentence'
 import { convert, type Conversion } from '../lib/romaji'
 import { Result } from './Result'
 import { Sentences } from './Sentences'
@@ -63,6 +63,17 @@ function WordView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) 
   }
 
   if (!d) {
+    const cop = COPULA_FORMS[conv.hiragana]
+    if (cop) {
+      return (
+        <section className="rounded-2xl border border-line bg-card p-4 sm:p-6">
+          <p lang="ja" className="font-display text-4xl font-extrabold">{conv.hiragana}</p>
+          <p className="mt-2 text-lg font-bold">a form of です / だ, "to be"</p>
+          <p lang="ja" className="mt-1 text-sm">{cop}</p>
+          <a href="#/word/desu" className="mt-3 inline-block text-sm underline underline-offset-4">See です →</a>
+        </section>
+      )
+    }
     return (
       <>
         {shown && <Result conv={shown} status="none" />}
@@ -79,6 +90,7 @@ function WordView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) 
   }
 
   const entry = toEntry(d)
+  const forms = COPULA_FORMS[d.kana[0]] ?? formsOf({ jp: d.kana[0], kind: 'word', entry: d, via })
   const abbr = d.senses.find((x) => x.misc.includes('abbreviation') && x.xref?.length)?.xref?.[0]
   return (
     <>
@@ -107,6 +119,12 @@ function WordView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) 
           <b lang="ja" className="font-display text-base">{d.kanji[0] && !d.usuallyKana ? d.kanji[0] : d.kana[0]}</b> is short for{' '}
           <a href={`#/word/${encodeURIComponent(abbr)}`} lang="ja" className="font-display text-base font-bold underline underline-offset-4">{abbr}</a>.
           {' '}The clipped form is what people say; the full form is more formal or written.
+        </p>
+      )}
+      {forms && (
+        <p className="rounded-2xl border border-line bg-card px-4 py-3 text-sm">
+          <span className="mr-2 text-xs font-bold tracking-widest text-muted uppercase">Forms</span>
+          <span lang="ja">{forms}</span>
         </p>
       )}
       {shown && <Result conv={via ? convert(d.kana[0])! : shown} entry={entry} accent={d.accent?.[0]} reading={d.kana[0]} />}

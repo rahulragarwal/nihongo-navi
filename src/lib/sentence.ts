@@ -2,6 +2,7 @@
 import { toHiragana } from 'wanakana'
 import { PARTICLES } from '../data/particles'
 import type { Role } from '../data/roles'
+import { conjugate, type WordType } from './conjugate'
 import { deinflect, posFits, type Deinflection } from './deinflect'
 import { lookup, lookupForm, type DictEntry } from './dictionary'
 
@@ -20,12 +21,15 @@ export type Word = {
   via?: Deinflection
   /** Written form of the dictionary form, for conjugated words. */
   baseJp?: string
+  /** How this word relates to its other forms: 'polite past of 食べる · casual: 食べた'. */
+  forms?: string
   /** What this word is a short form of, with a note. */
   short?: { full: string; note: string }
 }
 
 /** Everyday contractions: the short spoken form and the full form it comes from. */
 const CONTRACTIONS: [RegExp, string, string][] = [
+  [/^です$/, 'であります / でございます', 'です is usually explained as a worn-down であります: で (from に + て) + あります ("exists") = "is". The long forms live on as formal である (writing) and でございます (very polite speech).'],
   [/^なん$/, 'なに (何)', 'なに shortens to なん before d, t and n sounds: なんですか, なんで.'],
   [/^じゃ/, 'では', 'じゃ is the spoken form of では: じゃない = ではない.'],
   [/^って$/, 'と / という', 'って is casual for the quoting と or という.'],
@@ -75,7 +79,26 @@ const PARTICLE_GLOSS: Record<string, string> = {
 const PARTICLE_SET = new Set(['が', 'の', 'に', 'で', 'と', 'も', 'か', 'ね', 'よ', 'から', 'まで', 'より', 'や', 'けど', 'だけ', 'しか', 'って', 'わ', 'ぞ', 'さ', 'な', 'は', 'を', 'へ'])
 const ENDERS = new Set(['か', 'ね', 'よ', 'わ', 'な', 'ぞ', 'さ'])
 
+/** です and its family: what each form is, and its partners. */
+export const COPULA_FORMS: Record<string, string> = {
+  です: 'polite form of だ ("to be") · past: でした · not: じゃありません / じゃないです · very formal: でございます · historically shortened from であります / でございます',
+  だ: 'casual form of です · past: だった · not: じゃない · written: である',
+  でした: 'polite past of です ("was") · casual: だった · not: じゃありませんでした',
+  だった: 'casual past of だ ("was") · polite: でした',
+  でしょう: 'guessing form of です ("probably") · casual: だろう',
+  だろう: 'casual guessing form of だ · polite: でしょう',
+  じゃない: 'casual "is not" (negative of だ) · polite: じゃありません · full form: ではない',
+  じゃないです: 'polite "is not" (casual じゃない + です) · more formal: じゃありません',
+  じゃありません: 'polite "is not" (negative of です) · full form: ではありません · casual: じゃない',
+  ではありません: 'formal "is not": the full form of じゃありません',
+  じゃなかった: 'casual "was not" · polite: じゃありませんでした',
+  である: 'written form of だ (essays, news) · spoken: だ / です',
+  でございます: 'very formal form of です (shops, announcements)',
+}
+
 const COPULA: Record<string, string> = {
+  である: 'is (written)',
+  でございます: 'is (very formal)',
   です: 'is (polite)',
   だ: 'is (casual)',
   でした: 'was (polite)',
@@ -97,6 +120,9 @@ const BEFORE: Record<string, Role> = {
 }
 
 const KANJI = /[㐀-鿿々]/
+
+/** Time words and adverbs that work without a particle (昨日 = "yesterday"). */
+const TIME = new Set(['昨日', '今日', '明日', '今', '毎日', '毎朝', '毎晩', '今朝', '今晩', '今夜', '今年', '去年', '来年', '先週', '来週', '今週', '先月', '来月', '今月', '朝', '昼', '夜', '週末', 'いつも', '時々', 'よく', 'また', 'もう', 'まだ', 'すぐ', 'ちょっと', 'たくさん', 'とても', 'あとで', '後で', '最近', '一緒に', '全然', '少し', '本当に'])
 
 /** Find a word directly, or through its dictionary form when it is conjugated. */
 export async function findWord(text: string): Promise<{ entries: DictEntry[]; via?: Deinflection }> {
@@ -169,12 +195,15 @@ export async function analyze(input: string): Promise<Analysis> {
   let tail = words.length
   while (tail > 0 && (words[tail - 1].kind === 'particle' && ENDERS.has(words[tail - 1].jp))) tail--
   while (tail > 0 && words[tail - 1].kind === 'copula') tail--
-  words.forEach((w) => { w.short = shortFor(w.jp, w.entry, w.via) })
+  words.forEach((w) => { w.short = shortFor(w.jp, w.entry, w.via); w.forms = formsOf(w) })
   words.forEach((w, i) => {
     if (w.kind === 'particle' || w.kind === 'copula') return
     const next = words[i + 1]
     if (next?.kind === 'particle' && BEFORE[next.jp] && !(ENDERS.has(next.jp) && i + 1 >= tail)) w.role = BEFORE[next.jp]
     else if (i >= tail - 1) w.role = 'action'
+    // A noun right before する is part of the action (勉強 + しました).
+    else if (next?.kind === 'word' && (next.entry?.kana[0] === 'する' || next.via?.base === 'する')) w.role = 'action'
+    else if (TIME.has(w.jp) || /adverb/.test(w.entry?.pos ?? '')) w.role = 'detail'
   })
 
   const has = (jp: string) => words.some((w) => w.kind === 'particle' && w.jp === jp)
@@ -191,4 +220,41 @@ export async function analyze(input: string): Promise<Analysis> {
 
   const jp = words.map((w) => w.jp).join('') + (question && !endsKa ? '？' : '。')
   return { words, jp, notes }
+}
+
+function typeOf(pos: string): WordType | null {
+  if (/ichidan/.test(pos)) return 'ichidan'
+  if (/godan/.test(pos)) return 'godan'
+  if (/verb \(する\)/.test(pos)) return 'suru'
+  if (/くる/.test(pos)) return 'kuru'
+  if (/^い-adjective/.test(pos)) return 'adj-i'
+  return null
+}
+
+/** One line on how a word relates to its other forms. */
+export function formsOf(w: Pick<Word, 'jp' | 'kind' | 'entry' | 'via'>): string | undefined {
+  if (w.kind === 'copula') return COPULA_FORMS[w.jp]
+  const e = w.entry
+  if (!e || w.kind !== 'word') return undefined
+  const type = w.via?.type ?? typeOf(e.pos)
+  if (!type) return undefined
+  const base = w.via?.base ?? e.kana[0]
+  // Nouns that take する (勉強 → 勉強する) conjugate through する.
+  const full = type === 'suru' && !base.endsWith('する') ? base + 'する' : base
+  const all = conjugate(full, type) ?? []
+  const show = (kana: string) => conjugatedJp(e, kana, { base, type })
+  const baseJp = show(full)
+  if (w.via) {
+    const label = w.via.label.toLowerCase()
+    const partner = w.via.label.includes(',') ? undefined : all.find((f) => f.label === w.via!.label && !!f.polite !== w.via!.polite)
+    return `${w.via.polite ? 'polite ' : ''}${label} form of ${baseJp}${partner ? ` · ${partner.polite ? 'polite' : 'casual'}: ${show(partner.jp)}` : ''}`
+  }
+  if (type === 'adj-i') {
+    const past = all.find((f) => f.label === 'Past' && !f.polite)
+    const neg = all.find((f) => f.label === 'Negative' && !f.polite)
+    return `い-adjective · polite: ${baseJp}です${past ? ` · past: ${show(past.jp)}` : ''}${neg ? ` · not: ${show(neg.jp)}` : ''}`
+  }
+  const polite = all.find((f) => f.label === 'Present' && f.polite)
+  const past = all.find((f) => f.label === 'Past' && !f.polite)
+  return `dictionary (casual) form${polite ? ` · polite: ${show(polite.jp)}` : ''}${past ? ` · past: ${show(past.jp)}` : ''}`
 }
