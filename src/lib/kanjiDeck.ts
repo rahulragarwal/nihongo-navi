@@ -100,3 +100,33 @@ export async function loadKanjiWords(ch: string): Promise<KanjiWord[]> {
     .slice(0, 30)
     .map(([w, r]) => [w, r, '', 0])
 }
+
+// ---------------------------------------------------------------- N5 vocabulary deck
+
+/** One vocabulary card: written form (kanji or kana), kana reading, English meaning. */
+export type VocabWord = { jp: string; kana: string; en: string }
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 3).join(', ') : '')
+
+/**
+ * public/data/vocab-n5.json, loaded on first use. Accepts an array (or { words: [...] }) of objects
+ * with kana/reading, kanji/jp/word and en/meaning (string or list). Missing file → empty deck.
+ */
+export async function loadVocab(level: 'n5' = 'n5'): Promise<VocabWord[]> {
+  const raw = await getJson<unknown>(`vocab-${level}.json`, [])
+  const list = Array.isArray(raw) ? raw : raw && typeof raw === 'object' && Array.isArray((raw as { words?: unknown }).words) ? (raw as { words: unknown[] }).words : []
+  const seen = new Set<string>()
+  const out: VocabWord[] = []
+  for (const x of list) {
+    if (!x || typeof x !== 'object') continue
+    const o = x as Record<string, unknown>
+    const kana = str(o.kana ?? o.reading ?? o.r)
+    // uk = usually written in kana: show the kana form on the card.
+    const jp = (o.uk === true ? kana : '') || str(o.kanji ?? o.jp ?? o.word ?? o.w) || kana
+    const en = str(o.en ?? o.meaning ?? o.meanings ?? o.gloss)
+    if (!jp || !en || seen.has(jp)) continue
+    seen.add(jp)
+    out.push({ jp, kana: kana || jp, en })
+  }
+  return out
+}

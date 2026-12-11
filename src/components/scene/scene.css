@@ -1,0 +1,166 @@
+/* Animated scenery (loaded only with a scene theme). Everything here sits in a fixed,
+   pointer-events-none layer behind the page. Only transform / opacity animate, so the
+   browser can move layers without repainting them. */
+
+.nn-scene { position: absolute; inset: 0; overflow: hidden; contain: strict; }
+.nn-scene > * { position: absolute; }
+.nn-scene .nn-sky, .nn-scene .nn-canvas { inset: 0; width: 100%; height: 100%; }
+/* Animation off (setting or reduced motion): every layer rests at its still position. */
+.nn-still, .nn-still * { animation: none !important; }
+
+/* ---------- Dawn sky ---------- */
+@property --sky-top { syntax: '<color>'; inherits: true; initial-value: #0d1736; }
+@property --sky-mid { syntax: '<color>'; inherits: true; initial-value: #0d1736; }
+@property --sky-bot { syntax: '<color>'; inherits: true; initial-value: #1a2750; }
+@property --sky-glow { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --ridge-far { syntax: '<color>'; inherits: true; initial-value: #16213f; }
+@property --ridge-near1 { syntax: '<color>'; inherits: true; initial-value: #0f1830; }
+@property --ridge-near { syntax: '<color>'; inherits: true; initial-value: #0a1124; }
+@property --cloud-c { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --cloud-a { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+.nn-dawn {
+  /* minute-by-minute changes are tiny; the jumps at first light and after sunset glide over a few seconds */
+  transition: --sky-top 5s ease, --sky-mid 5s ease, --sky-bot 5s ease, --sky-glow 5s ease,
+    --ridge-far 5s ease, --ridge-near1 5s ease, --ridge-near 5s ease, --cloud-c 5s ease, --cloud-a 5s ease;
+}
+.nn-dawn .nn-sky { background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 58%, var(--sky-bot) 100%); }
+.nn-dawn .nn-sunglow {
+  width: 130vmax; height: 130vmax; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, var(--sky-glow), transparent 75%);
+  transition: left 3s ease, top 3s ease;
+}
+.nn-dawn .nn-sun {
+  width: 74px; height: 74px; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, #fffdf4 0 42%, rgba(255, 238, 196, 0.75) 52%, rgba(255, 222, 170, 0) 72%);
+  transition: left 3s ease, top 3s ease;
+}
+.nn-dawn .nn-moon {
+  width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%;
+  background:
+    radial-gradient(circle at 62% 64%, rgba(170, 160, 120, 0.35) 0 9%, transparent 10%),
+    radial-gradient(circle at 34% 58%, rgba(170, 160, 120, 0.28) 0 6%, transparent 7%),
+    radial-gradient(circle at 52% 30%, rgba(170, 160, 120, 0.22) 0 5%, transparent 6%),
+    radial-gradient(circle at 40% 36%, #fffbea, #efe6c8 62%, #d8cea8);
+  box-shadow: 0 0 26px 6px rgba(255, 246, 214, 0.22), 0 0 100px 34px rgba(190, 205, 255, 0.08);
+  transition: left 3s ease, top 3s ease, opacity 5s ease;
+}
+.nn-dawn .nn-clouds { inset: 0; opacity: var(--cloud-a); }
+.nn-dawn .nn-cloud {
+  left: 0; opacity: 0.92;
+  transform: translateX(var(--x));
+  animation: nn-cloud-drift linear infinite;
+  background:
+    radial-gradient(closest-side, var(--cloud-c) 35%, transparent) 8% 70% / 42% 70% no-repeat,
+    radial-gradient(closest-side, var(--cloud-c) 35%, transparent) 36% 28% / 46% 100% no-repeat,
+    radial-gradient(closest-side, var(--cloud-c) 35%, transparent) 70% 45% / 44% 86% no-repeat,
+    radial-gradient(closest-side, var(--cloud-c) 45%, transparent) 50% 95% / 100% 46% no-repeat;
+}
+@keyframes nn-cloud-drift { from { transform: translateX(-45vw); } to { transform: translateX(110vw); } }
+.nn-dawn .nn-ridge { left: -4%; width: max(108%, 960px); bottom: 0; animation: nn-ridge-drift ease-in-out infinite alternate; }
+.nn-dawn .nn-ridge path { transition: fill 5s ease; }
+@keyframes nn-ridge-drift { from { transform: translateX(-1.6%); } to { transform: translateX(1.6%); } }
+.nn-dawn .nn-mist {
+  left: 0; right: 0; bottom: 9vh; height: 20vh; z-index: 1;
+  background: linear-gradient(0deg, transparent, color-mix(in srgb, var(--sky-bot) 40%, transparent) 55%, transparent);
+}
+
+/* ---------- Floating kana ---------- */
+.nn-kana .nn-sky { background: linear-gradient(180deg, #d3e6f8 0%, #e6f1fb 45%, #f4f5f3 100%); }
+[data-mode="dark"] .nn-kana .nn-sky { background: linear-gradient(180deg, #0a1226 0%, #111c38 55%, #1a2340 100%); }
+.nn-kana .nn-haze { inset: 0; background: radial-gradient(circle at 86% 8%, rgba(255, 249, 232, 0.9), transparent 38%); }
+[data-mode="dark"] .nn-kana .nn-haze { background: radial-gradient(circle at 86% 8%, rgba(190, 205, 255, 0.12), transparent 30%); }
+.nn-kana .nn-streak {
+  height: 46px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.75), transparent);
+  animation: nn-streak 90s ease-in-out infinite alternate;
+}
+[data-mode="dark"] .nn-kana .nn-streak { background: radial-gradient(closest-side, rgba(150, 175, 255, 0.07), transparent); }
+@keyframes nn-streak { from { transform: translateX(-5vw); } to { transform: translateX(5vw); } }
+
+/* ---------- Ocean ---------- */
+.nn-ocean { --wave-back: #bee6de; --wave-mid: #a8dcd2; --wave-front: #94d2c6; --foam: 0.6; }
+[data-mode="dark"] .nn-ocean { --wave-back: #0b3944; --wave-mid: #0d4550; --wave-front: #0f505c; --foam: 0.16; }
+.nn-ocean .nn-sky { background: linear-gradient(180deg, #e9f6f3 0%, #d7efea 50%, #c6e7e0 100%); }
+[data-mode="dark"] .nn-ocean .nn-sky { background: linear-gradient(180deg, #04131a 0%, #06212a 55%, #092e38 100%); }
+.nn-ocean .nn-rays {
+  inset: 0 -20%;
+  background: repeating-linear-gradient(105deg, transparent 0 9%, rgba(255, 255, 255, 0.28) 11% 13%, transparent 16% 27%);
+  mask-image: linear-gradient(180deg, #000, transparent 80%);
+  animation: nn-rays 24s ease-in-out infinite alternate;
+}
+[data-mode="dark"] .nn-ocean .nn-rays { background: repeating-linear-gradient(105deg, transparent 0 9%, rgba(120, 225, 210, 0.06) 11% 13%, transparent 16% 27%); }
+@keyframes nn-rays { from { transform: translateX(-3%); opacity: 0.6; } to { transform: translateX(3%); opacity: 1; } }
+.nn-ocean .nn-caustics {
+  top: -520px; left: -520px; right: 0; bottom: 0; opacity: 0.4;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='c' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.009' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.4 0 0 0 -0.7'/><feComponentTransfer><feFuncA type='table' tableValues='0 0 0 0 0.15 0.9 0.15 0 0 0 0'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>");
+  background-size: 520px 520px;
+  animation: nn-caustic-a 70s linear infinite;
+}
+.nn-ocean .nn-caustics-2 { top: 0; left: 0; right: -520px; bottom: -520px; opacity: 0.4; background-size: 390px 390px; opacity: 0.28; animation-name: nn-caustic-b; animation-duration: 55s; }
+[data-mode="dark"] .nn-ocean .nn-caustics {
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='c' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.009' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.95  0 0 0 0 0.9  2.4 0 0 0 -0.7'/><feComponentTransfer><feFuncA type='table' tableValues='0 0 0 0 0.15 0.9 0.15 0 0 0 0'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>");
+}
+[data-mode="dark"] .nn-ocean .nn-caustics-2 { opacity: 0.1; }
+@keyframes nn-caustic-a { to { transform: translate(520px, 520px); } }
+@keyframes nn-caustic-b { to { transform: translate(-390px, -390px); } }
+.nn-ocean .nn-wave { left: 0; bottom: 0; width: calc(100% + 800px); animation: nn-wave-roll linear infinite; }
+.nn-ocean .nn-wave > * { position: absolute; inset: 0; }
+.nn-ocean .nn-wave-fill { mask-size: 800px 100%; mask-repeat: repeat-x; -webkit-mask-size: 800px 100%; -webkit-mask-repeat: repeat-x; }
+.nn-ocean .nn-wave-foam { background-size: 800px 100%; background-repeat: repeat-x; opacity: var(--foam); }
+.nn-ocean .nn-wave-back { bottom: 26px; }
+.nn-ocean .nn-wave-back .nn-wave-fill { background: var(--wave-back); }
+.nn-ocean .nn-wave-mid { bottom: 8px; }
+.nn-ocean .nn-wave-mid .nn-wave-fill { background: var(--wave-mid); }
+.nn-ocean .nn-wave-front .nn-wave-fill { background: var(--wave-front); }
+/* the back wave's lower edge is hidden by the ones in front; fill the gap below it */
+.nn-ocean .nn-wave-back::after, .nn-ocean .nn-wave-mid::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 30px; background: var(--wave-back); }
+.nn-ocean .nn-wave-mid::after { background: var(--wave-mid); }
+@keyframes nn-wave-roll { from { transform: translateX(0); } to { transform: translateX(-800px); } }
+
+/* ---------- Fireflies ---------- */
+.nn-fireflies .nn-sky { background: linear-gradient(180deg, #03070f 0%, #07101c 45%, #0a1719 78%, #0c1c18 100%); }
+.nn-fireflies .nn-moon {
+  right: 12%; top: 8%; width: 34px; height: 34px; border-radius: 50%;
+  box-shadow: inset -8px 3px 0 0 #efe9cf;
+  filter: drop-shadow(0 0 10px rgba(239, 233, 207, 0.35));
+  transform: rotate(-20deg);
+}
+.nn-fireflies .nn-hill { left: -10%; width: max(120%, 960px); bottom: 13vh; height: 20vh; }
+.nn-fireflies .nn-hill path { fill: #07110e; }
+.nn-fireflies .nn-paddies {
+  left: 0; right: 0; bottom: 0; height: 14vh;
+  background:
+    repeating-linear-gradient(180deg, rgba(140, 170, 210, 0.07) 0 1px, transparent 1px 11px),
+    linear-gradient(180deg, #0b1815, #060d0b);
+}
+.nn-fireflies .nn-rice { left: -2%; width: 104%; bottom: 0; }
+.nn-fireflies .nn-rice path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.nn-fireflies .nn-rice-back { height: 15vh; }
+.nn-fireflies .nn-rice-back path { stroke: #0d1d17; stroke-width: 1.3; }
+.nn-fireflies .nn-rice-front { height: 9vh; transform-origin: 50% 100%; animation: nn-rice-sway 9s ease-in-out infinite alternate; }
+.nn-fireflies .nn-rice-front path { stroke: #030806; stroke-width: 1.6; }
+@keyframes nn-rice-sway { from { transform: skewX(-2deg); } to { transform: skewX(2deg); } }
+
+/* ---------- Snowfall ---------- */
+.nn-snow { --drift-back: #e1e8f0; --drift-front: #f3f6f9; --post: #6b5644; --post-joint: #4f3f31; }
+[data-mode="dark"] .nn-snow { --drift-back: #1b2740; --drift-front: #24324e; --post: #3a3026; --post-joint: #2a231c; }
+.nn-snow .nn-sky { background: linear-gradient(180deg, #c0cedd 0%, #d4dee9 50%, #e6ecf2 100%); }
+[data-mode="dark"] .nn-snow .nn-sky { background: linear-gradient(180deg, #070d1a 0%, #0e1729 55%, #172238 100%); }
+.nn-snow .nn-drift { left: -2%; width: max(104%, 900px); bottom: 0; }
+.nn-snow .nn-drift-back { height: 18vh; }
+.nn-snow .nn-drift-back path { fill: var(--drift-back); }
+.nn-snow .nn-drift-front { height: 11vh; }
+.nn-snow .nn-drift-front path { fill: var(--drift-front); }
+.nn-snow .nn-lantern { right: max(2vw, 8px); bottom: 4vh; width: clamp(64px, 6.5vw, 96px); aspect-ratio: 80 / 190; }
+.nn-snow .nn-lantern-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.nn-snow .nn-lantern-glow {
+  left: 45%; top: 36%; width: 360%; aspect-ratio: 1; transform: translate(-50%, -50%); position: absolute; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 176, 92, 0.42), rgba(255, 150, 70, 0.12) 50%, transparent);
+  animation: nn-flicker 5s ease-in-out infinite;
+}
+[data-mode="dark"] .nn-snow .nn-lantern-glow { background: radial-gradient(closest-side, rgba(255, 170, 80, 0.5), rgba(255, 140, 60, 0.14) 50%, transparent); }
+@keyframes nn-flicker { 0%, 100% { opacity: 1; } 30% { opacity: 0.82; } 45% { opacity: 0.95; } 70% { opacity: 0.86; } }
+.nn-snow .nn-lantern-swing { transform-origin: 36px 22px; animation: nn-swing 6s ease-in-out infinite alternate; }
+@keyframes nn-swing { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }

@@ -38,7 +38,7 @@ export function KanjiPage({ arg }: { arg: string }) {
 
 function Explorer({ index, parts, initialParts }: { index: KanjiIndexRow[]; parts: KanjiParts; initialParts: string[] | null }) {
   const [mode, setMode] = useState<'level' | 'parts'>(initialParts ? 'parts' : 'level')
-  const [level, setLevel] = useState<number>(0)
+  const [level, setLevel] = useState<number>(5) // N5 first: a short, beginner-sized grid
   const [q, setQ] = useState('')
   const [limit, setLimit] = useState(PAGE)
   const [picked, setPicked] = useState<string[]>(initialParts ?? [])
@@ -96,9 +96,9 @@ function Explorer({ index, parts, initialParts }: { index: KanjiIndexRow[]; part
             <span className="text-muted">{pickedKeys.length ? 'Kanji containing' : 'Pick the parts you can see in the kanji:'}</span>
             {pickedKeys.map((k) => {
               const disp = parts.radicals.find((r) => r[0] === k)?.[1] ?? k
-              return <button key={k} onClick={() => toggle(k)} lang="ja" className="rounded-full bg-ink px-3 py-0.5 font-display text-lg text-card" aria-label={`Remove part ${disp}`}>{disp} ✕</button>
+              return <button key={k} onClick={() => toggle(k)} lang="ja" className="min-h-11 rounded-full bg-ink px-3 py-0.5 font-display text-lg text-card sm:min-h-0" aria-label={`Remove part ${disp}`}>{disp} ✕</button>
             })}
-            {pickedKeys.length > 0 && <button onClick={() => setPicked([])} className="ml-auto text-muted underline hover:text-ink">Clear</button>}
+            {pickedKeys.length > 0 && <button onClick={() => setPicked([])} className="ml-auto min-h-11 text-muted underline hover:text-ink sm:min-h-0">Clear</button>}
           </div>
           {!parts.radicals.length && <p className="mt-2 text-sm text-muted">Parts data isn't available yet.</p>}
           <div className="mt-2 max-h-64 overflow-y-auto pr-1">
@@ -121,17 +121,26 @@ function Explorer({ index, parts, initialParts }: { index: KanjiIndexRow[]; part
 
       {(mode === 'level' || pickedKeys.length > 0) && (
         <>
-          <p className="mt-4 text-sm text-muted">{rows.length} kanji</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+            <p>{rows.length} kanji</p>
+            {/* Key for the little bar under each kanji. */}
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label="Colour key">
+              <span className="flex items-center gap-1"><span className="h-1 w-4 rounded-full bg-r-action" aria-hidden />Known (21+ days)</span>
+              <span className="flex items-center gap-1"><span className="h-1 w-4 rounded-full bg-r-action/40" aria-hidden />Young</span>
+              <span className="flex items-center gap-1"><span className="h-1 w-4 rounded-full bg-r-particle" aria-hidden />Learning</span>
+              <span className="flex items-center gap-1"><span className="h-1 w-4 rounded-full bg-faint ring-1 ring-line" aria-hidden />New</span>
+            </p>
+          </div>
           <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
             {rows.slice(0, limit).map((r) => {
               const st = statusOf('kj:' + r[0])
               return (
                 <li key={r[0]}>
-                  <a href={`#/kanji/${encodeURIComponent(r[0])}`} title={`${r[2]} · N${r[1]}`}
+                  <a href={`#/kanji/${encodeURIComponent(r[0])}`} title={`${r[2]} · N${r[1]}`} aria-label={`${r[0]}: ${r[2].split(',')[0]}${st === 'known' ? ', known' : st === 'young' ? ', young' : st === 'practise' ? ', learning' : ''}`}
                     className="flex h-full flex-col items-center rounded-xl border border-line bg-card px-1 py-2 hover:border-ink">
                     <span lang="ja" className="font-display text-3xl leading-tight font-bold">{r[0]}</span>
-                    <span className="w-full truncate text-center text-[11px] text-muted">{r[2].split(',')[0]}</span>
-                    <span className={`mt-1 h-1 w-6 rounded-full ${st === 'known' ? 'bg-r-action' : st === 'practise' ? 'bg-r-particle' : 'bg-faint'}`} aria-hidden />
+                    <span className="w-full truncate text-center text-[13px] leading-snug text-muted">{r[2].split(',')[0]}</span>
+                    <span className={`mt-1 h-1 w-6 rounded-full ${st === 'known' ? 'bg-r-action' : st === 'young' ? 'bg-r-action/40' : st === 'practise' ? 'bg-r-particle' : 'bg-faint'}`} aria-hidden />
                   </a>
                 </li>
               )
@@ -170,8 +179,8 @@ function Detail({ ch, index, parts }: { ch: string; index: KanjiIndexRow[]; part
     return (
       <div className="mx-auto max-w-3xl">
         <a href="#/kanji/" className="text-sm text-muted hover:text-ink">← All kanji</a>
-        <p className="mt-4 rounded-2xl border border-dashed border-line p-6 text-center"><span lang="ja" className="font-display text-5xl">{ch}</span><br />
-          <span className="text-sm text-muted">This kanji isn't in the JLPT lists here. <a className="underline" href={`#/word/${encodeURIComponent(ch)}`}>Look it up in the dictionary →</a></span></p>
+        <div className="mt-4 rounded-2xl border border-dashed border-line p-6 text-center"><h1 lang="ja" className="font-display text-5xl">{ch}</h1>
+          <span className="text-sm text-muted">This kanji isn't in the JLPT lists here. <a className="underline" href={`#/word/${encodeURIComponent(ch)}`}>Look it up in the dictionary →</a></span></div>
       </div>
     )
   }
@@ -181,9 +190,10 @@ function Detail({ ch, index, parts }: { ch: string; index: KanjiIndexRow[]; part
       <a href="#/kanji/" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink sm:min-h-0">← All kanji</a>
 
       <div className="mt-2 rounded-2xl border border-line bg-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-start gap-5">
-          <p lang="ja" className="font-display text-8xl leading-none font-extrabold sm:text-9xl">{ch}</p>
-          <div className="min-w-0 flex-1">
+        {/* Phones: glyph + stroke pad on row 1, text full width below. sm+: glyph · text · pad. */}
+        <div className="flex flex-wrap items-start justify-between gap-5 sm:justify-start">
+          <h1 className="order-1 font-display text-8xl leading-none font-extrabold sm:text-9xl"><span lang="ja">{ch}</span><span className="sr-only">: {meaning || 'kanji'}</span></h1>
+          <div className="order-3 min-w-0 basis-full sm:order-2 sm:flex-1 sm:basis-0">
             <p className="text-xl font-bold">{meaning}</p>
             <p className="text-sm text-muted">{strokes ? `${strokes} strokes` : ''}{jlpt ? ` · JLPT N${jlpt}` : ''}</p>
             <dl className="mt-3 space-y-1.5 text-base">
@@ -192,7 +202,7 @@ function Detail({ ch, index, parts }: { ch: string; index: KanjiIndexRow[]; part
             </dl>
             <p className="mt-3 text-xs text-muted">on = Chinese-style reading (in compounds) · kun = Japanese reading (on its own)</p>
           </div>
-          {k?.paths?.length ? <StrokeOrder key={ch} paths={k.paths} size={150} /> : null}
+          {k?.paths?.length ? <div className="order-2 sm:order-3"><StrokeOrder key={ch} paths={k.paths} size={150} /></div> : null}
         </div>
 
         {comps.length > 0 && (
@@ -204,7 +214,7 @@ function Detail({ ch, index, parts }: { ch: string; index: KanjiIndexRow[]; part
                 const href = inIndex.has(disp) ? `#/kanji/${encodeURIComponent(disp)}` : `#/kanji/parts/${encodeURIComponent(p)}`
                 return <a key={p} href={href} lang="ja" title={inIndex.has(disp) ? `Open ${disp}` : `Kanji with ${disp}`} className="grid h-11 min-w-11 place-items-center rounded-lg border border-line px-2 font-display text-xl hover:border-ink">{disp}</a>
               })}
-              <a href={`#/kanji/parts/${encodeURIComponent(comps.join(''))}`} className="ml-1 text-sm text-muted underline hover:text-ink">Kanji with the same parts →</a>
+              <a href={`#/kanji/parts/${encodeURIComponent(comps.join(''))}`} className="ml-1 inline-flex min-h-11 items-center text-sm text-muted underline hover:text-ink sm:min-h-0">Kanji with the same parts →</a>
             </div>
           </div>
         )}
@@ -242,7 +252,7 @@ function Detail({ ch, index, parts }: { ch: string; index: KanjiIndexRow[]; part
           <ul className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
             {words.map(([w, r, en]) => (
               <li key={w + r} className="flex items-center gap-2 px-3 py-1.5 sm:gap-3 sm:px-4">
-                <a href={`#/word/${encodeURIComponent(w)}`} className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 hover:underline">
+                <a href={`#/word/${encodeURIComponent(w)}`} className="flex min-h-11 min-w-0 flex-1 flex-wrap content-center items-baseline gap-x-2 hover:underline sm:min-h-0">
                   <b lang="ja" className="font-display text-xl">{[...w].map((c, i) => <span key={i} className={c === ch ? 'text-r-topic' : ''}>{c}</span>)}</b>
                   <span lang="ja" className="text-sm text-muted">{r}</span>
                   <span className="min-w-0 truncate text-sm">{en}</span>

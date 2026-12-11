@@ -1,7 +1,11 @@
 // Interface language. English is the source text; Hindi covers the main screens
 // (navigation, section descriptions, home, settings, footer). Lessons and
 // dictionary meanings stay in English.
+import { toRomaji } from 'wanakana'
 import { useSettings } from './settings'
+import { toDevanagari } from './devanagari'
+import { HI_MORE, HI_PATTERNS } from './i18n-hi'
+import { HI_EXTRA } from './i18n-hi2'
 
 export type Lang = 'en' | 'hi'
 
@@ -11,9 +15,10 @@ const HI: Record<string, string> = {
   'Revise': 'दोहराएँ',
   'Practice': 'अभ्यास',
   'Back to': 'वापस जाएँ:',
-  'Romaji, kana, kanji or English: taberu': 'शब्द या वाक्य लिखें: taberu',
+  'Romaji, kana, kanji or English: taberu': 'हिन्दी, अंग्रेज़ी या रोमाजी: pani kahan hai',
+  'romaji': 'उच्चारण',
   'Type a word in romaji, kana or kanji. It turns into Japanese as you type.':
-    'रोमाजी, काना या कांजी में कोई शब्द लिखें। लिखते ही वह जापानी में बदल जाता है। अंग्रेज़ी में भी खोज सकते हैं।',
+    'अंग्रेज़ी अक्षरों में हिन्दी लिखें (mujhe pani chahiye), या रोमाजी (taberu)। हम उसे जापानी में बदल देंगे।',
   'Start the 10-step path →': '10 चरणों वाला रास्ता शुरू करें →',
   'Revise kana & kanji': 'काना और कांजी दोहराएँ',
   'My words': 'मेरे शब्द',
@@ -71,15 +76,35 @@ const HI: Record<string, string> = {
   "Navi's Quest: a two-minute game that shows how the app works.": 'नावी की खोज: 2 मिनट का खेल जो दिखाता है कि ऐप कैसे काम करता है।',
   'User manual: every feature and how to use it.': 'उपयोग पुस्तिका: हर सुविधा और उसे कैसे इस्तेमाल करें।',
   'Source on GitHub': 'GitHub पर कोड',
+  'Decorative themes load their display fonts from Google Fonts.': 'सजावटी थीम अपने फ़ॉन्ट Google Fonts से लोड करती हैं।',
   'No account, no tracking: your progress stays on this device.': 'न खाता, न ट्रैकिंग: आपकी प्रगति इसी डिवाइस पर रहती है।',
 }
 
 /** Translate an interface string; unknown strings stay in English. */
 export function translate(lang: Lang, text: string): string {
-  return lang === 'hi' ? HI[text] ?? text : text
+  if (lang !== 'hi') return text
+  const hit = HI[text] ?? HI_MORE[text] ?? HI_EXTRA[text]
+  if (hit) return hit
+  for (const [re, hi] of HI_PATTERNS) if (re.test(text)) return text.replace(re, hi)
+  return text
 }
 
 export function useT() {
   const [s] = useSettings()
   return (text: string) => translate(s.lang, text)
+}
+
+/**
+ * How a Japanese word sounds, in the learner's script: romaji in English, Devanagari in Hindi
+ * (たべる → taberu / तबेरु). Takes kana or romaji.
+ */
+export function soundIn(lang: Lang, text: string): string {
+  if (!text) return text
+  if (lang === 'hi') return toDevanagari(text)
+  return /[ぁ-ヿ]/.test(text) ? toRomaji(text) : text
+}
+
+export function useSound() {
+  const [s] = useSettings()
+  return (text: string) => soundIn(s.lang, text)
 }

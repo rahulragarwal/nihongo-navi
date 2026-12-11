@@ -150,10 +150,16 @@ function nounRole(chunks, i) {
   return { role: 'topic' }
 }
 
-/** @returns segs + polite flag, or null if the sentence can't be handled. */
-export function segment(tokenizer, text) {
-  const tokens = tokenizer.tokenize(text)
-  if (!tokens.length) return null
+/**
+ * @param reader optional makeReader() from readings.mjs: fixes readings, checks them
+ *   against JMdict and adds a short English gloss (seg.en) to every content part.
+ * @returns segs + polite flag + reading problems (bad) and unchecked kanji words
+ *   (unverified), or null if the sentence can't be handled.
+ */
+export function segment(tokenizer, text, reader) {
+  const raw = tokenizer.tokenize(text)
+  if (!raw.length) return null
+  const tokens = reader ? reader.fixTokens(raw) : raw
   const chunks = chunkTokens(tokens)
   const roles = chunks.map((c, i) => {
     switch (c.kind) {
@@ -190,24 +196,34 @@ export function segment(tokenizer, text) {
     } while (n >= 0)
     return s
   }
+  const bad = []
+  let unverified = 0
   const segs = chunks.map((c, i) => {
     const jp = jpOf(c)
     const { role, slot } = roles[i]
     const seg = {}
     if (role !== 'particle' && role !== 'mark') seg.id = idFor()
     seg.jp = jp
+    let reading
+    if (reader) {
+      const r = reader.chunkReading(c.tokens, chunks[i - 1]?.tokens.at(-1), chunks[i + 1]?.tokens[0])
+      bad.push(...r.bad)
+      unverified += r.unverified
+      reading = r.reading
+    } else reading = readingOf(c.tokens)
     if (hasKanji(jp)) {
-      const r = readingOf(c.tokens)
-      if (r) seg.reading = r
+      if (reading) seg.reading = reading
+      else if (reader && !bad.length) bad.push(`no reading ${jp}`)
     }
     seg.role = role
     if (slot && role === 'detail') seg.slot = slot
+    if (reader && role !== 'particle' && role !== 'mark') seg.en = reader.glossChunk(c.tokens, c.kind, reading, chunks[i - 1]?.tokens.at(-1)) ?? ''
     return seg
   })
 
   const polite = tokens.some((t) => t.pos === '助動詞' && (t.basic_form === 'ます' || t.basic_form === 'です'))
   addSpoken(chunks, segs)
-  return { segs, polite }
+  return { segs, polite, bad, unverified, tokens }
 }
 
 const MASU_TAIL = {

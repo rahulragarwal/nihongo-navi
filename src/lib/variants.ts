@@ -41,17 +41,46 @@ const piece = (w: Word): Piece => ({ jp: w.jp, reading: w.reading })
 /** The same verb or adjective, made polite or plain (keeping tense and negation). */
 function restyle(w: Word, polite: boolean): Piece | null {
   if (!w.entry) return null
+  // Helper endings swap their own ending: なければなりません ↔ なければならない
+  if (w.via?.aux) {
+    if (w.via.polite === polite) return piece(w)
+    const { tail, pair } = w.via.aux
+    if (!pair || !w.jp.endsWith(tail)) return null
+    return { jp: w.jp.slice(0, -tail.length) + pair, reading: w.reading.slice(0, -tail.length) + pair }
+  }
   const base = w.via?.base ?? w.entry.kana[0]
   const type = w.via?.type ?? typeOf(w.entry.pos)
   if (!type || type === 'adj-i' || (w.via && w.via.label.includes(','))) return null
   const label = w.via?.label ?? 'Present'
-  const f = conjugate(base, type)?.find((x) => x.label === label && !!x.polite === polite)
+  const full = type === 'suru' && !base.endsWith('する') ? base + 'する' : base
+  const f = conjugate(full, type)?.find((x) => x.label === label && !!x.polite === polite)
   if (!f) return null
-  return { jp: conjugatedJp(w.entry, f.jp, { base, type }), reading: f.jp }
+  // Keep the kanji as typed: 来ました → 来た (reading きた)
+  const jp = /[㐀-鿿々]/.test(w.typed) && w.via ? keepStem(w.jp, w.reading, f.jp) : conjugatedJp(w.entry, f.jp, { base, type })
+  return { jp, reading: f.jp }
 }
 
-const isAdjI = (w: Word) => !!w.entry && /い-adjective/.test(w.entry.pos) && !w.via
-const isVerb = (w: Word) => !!w.entry && /^verb/.test(w.entry.pos)
+/** Re-ending a typed kanji form: 食べました (たべました) + たべた → 食べた. */
+function keepStem(jp: string, reading: string, newKana: string): string {
+  // Strip the shared kana tail of jp/reading to find where the kanji part ends
+  let a = jp.length, b = reading.length
+  while (a > 0 && b > 0 && jp[a - 1] === reading[b - 1] && !/[㐀-鿿々]/.test(jp[a - 1])) { a--; b-- }
+  // The kanji part covers reading[0..b); keep any common kana after it
+  let k = 0
+  while (b + k < newKana.length && b + k < reading.length && newKana[b + k] === reading[b + k]) k++
+  if (newKana.slice(0, b) !== reading.slice(0, b)) return newKana
+  return jp.slice(0, a) + newKana.slice(b)
+}
+
+// 〜たい behaves like an い-adjective: 飲みたいです / 飲みたい
+const tai = (w: Word) => w.via?.label === 'Want to' && !w.via.aux
+const isAdjI = (w: Word) => !!w.entry && (tai(w) || (w.via ? w.via.type === 'adj-i' && !w.via.aux : /い-adjective/.test(w.entry.pos)))
+const isVerb = (w: Word) => !!w.entry && !tai(w) && (w.via ? w.via.type !== 'adj-i' || !!w.via.aux : /^verb/.test(w.entry.pos))
+
+/** 何 is なん before で / だ / の / と / counters, なに elsewhere (何を, or 何？ once です is dropped). */
+function fixNani(ps: Piece[]): Piece[] {
+  return ps.map((p, i) => (p.jp === '何' ? { ...p, reading: /^[でだのとじ]/.test(ps[i + 1]?.reading ?? ps[i + 1]?.jp ?? '') ? 'なん' : 'なに' } : p))
+}
 
 /** Contracted spoken forms: 食べている → 食べてる. */
 function contract(p: Piece): Piece {
@@ -98,7 +127,10 @@ export function variantsOf(a: Analysis): Variants {
   const plainBody = body.map((w, i) => (i === body.length - 1 && verbEnd ? restyle(w, false) ?? piece(w) : piece(w)))
 
   const ways: Way[] = []
-  const join = (ps: Piece[], tail: string) => ({ jp: ps.map((p) => p.jp).join('') + tail, reading: ps.map((p) => p.reading).filter(Boolean).join(' ') })
+  const join = (raw: Piece[], tail: string) => {
+    const ps = fixNani(raw)
+    return { jp: ps.map((p) => p.jp).join('') + tail, reading: ps.map((p) => p.reading).filter(Boolean).join(' ') }
+  }
   const push = (level: Level, ps: Piece[], tail: string, note: string, scenes: Scene[]) => {
     const { jp, reading } = join(ps, tail)
     if (!ways.some((w) => w.jp === jp)) ways.push({ level, jp, reading, note, scenes })
@@ -143,7 +175,9 @@ export function variantsOf(a: Analysis): Variants {
 
   // Segments for the "What can go" and "Spoken" views
   const segs: Seg[] = ws.map((w, i) => {
-    const seg: Seg = { id: `w${i}`, jp: w.jp, reading: w.reading, role: w.role }
+    // The analyser's own meaning, so hover glosses match the word as read here (した = "did", not "below")
+    const en = w.kind === 'word' ? w.gloss.split(/[;(]/)[0].trim() : undefined
+    const seg: Seg = { id: `w${i}`, jp: w.jp, reading: w.reading, role: w.role, ...(en ? { en } : {}) }
     const next = ws[i + 1]
     const prev = ws[i - 1]
     if (PRONOUNS.has(w.jp) && next?.jp === 'は') seg.spoken = { drop: true, why: 'Japanese leaves out "I" and "you" when it\'s clear who is meant.' }
@@ -162,6 +196,9 @@ export function variantsOf(a: Analysis): Variants {
       const c = contract(piece(w))
       if (c.jp !== w.jp) seg.spoken = { to: c.jp, reading: c.reading, why: 'Spoken Japanese shortens this.' }
     }
+    // 何です → 何？: without です after it, 何 is read なに
+    if (!seg.spoken && w.jp === '何' && w.reading === 'なん' && next?.kind === 'copula' && !plainCopula()[0])
+      seg.spoken = { to: '何', reading: 'なに', why: 'Once です goes, 何 is read なに: なんです → なに？' }
     if (!seg.spoken && QUESTION_WORDS.has(w.jp)) seg.keep = 'The question word carries the meaning, so it always stays.'
     else if (!seg.spoken && i === bodyEnd - 1 && w.kind === 'word') seg.keep = 'The last word carries the meaning, so it stays.'
     return seg

@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toHiragana, toRomaji } from 'wanakana'
 import { KANA_ROWS, toHira, toKatakana } from '../../data/practice-drills'
 import { recordActivity } from '../../lib/progress'
+import { getJSON, isObject, setJSON } from '../../lib/storage'
 import { play } from '../../lib/sfx'
 import { speak } from '../../lib/speech'
+import { RoundSummary } from '../today/Xp'
 import { Card, Pills } from './ui'
 
 type Script = 'hira' | 'kata' | 'both'
@@ -21,7 +23,7 @@ function poolFor(level: number, script: Script): string[] {
 const secondsFor = (level: number) => Math.max(1.8, 5 - 0.4 * (level - 1))
 
 function loadBest(): Record<Script, number> {
-  try { return { hira: 0, kata: 0, both: 0, ...JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}') } } catch { return { hira: 0, kata: 0, both: 0 } }
+  return { hira: 0, kata: 0, both: 0, ...getJSON<Record<string, number>>(BEST_KEY, {}, isObject) }
 }
 
 export function KanaTyping() {
@@ -36,6 +38,7 @@ export function KanaTyping() {
   const [missed, setMissed] = useState<string | null>(null)
   const [best, setBest] = useState(loadBest)
   const [newBest, setNewBest] = useState(false)
+  const [earned, setEarned] = useState(0)
   const fall = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
 
@@ -55,10 +58,13 @@ export function KanaTyping() {
 
   const end = useCallback((finalScore: number) => {
     setPhase('over')
-    if (finalScore > 0) recordActivity('practice', Math.max(1, Math.round(finalScore / 4)))
+    // Every 4 kana typed count as one practice answer (2 XP each); a game with no right answers pays nothing.
+    const n = finalScore > 0 ? Math.max(1, Math.round(finalScore / 4)) : 0
+    if (n) recordActivity('practice', n, n) // 1 XP per correct kana
+    setEarned(n * 2)
     if (finalScore > best[script]) {
       const b = { ...best, [script]: finalScore }
-      setBest(b); setNewBest(true); localStorage.setItem(BEST_KEY, JSON.stringify(b)); play('level')
+      setBest(b); setNewBest(true); setJSON(BEST_KEY, b); play('level')
     }
   }, [best, script])
 
@@ -104,6 +110,7 @@ export function KanaTyping() {
             <p className="text-xs font-bold tracking-widest text-muted uppercase">Game over</p>
             <p className="mt-1 text-3xl font-bold">{score} kana{newBest && <span className="ml-2 text-base text-r-action">New best! 🎉</span>}</p>
             <p className="text-muted">Reached level {level}.{missed && <> The last one was <button lang="ja" onClick={() => speak(missed)} className="font-display font-bold text-ink underline">{missed}</button> = {toRomaji(missed)}.</>}</p>
+            <RoundSummary xp={earned} />
           </div>
         )}
         <p className="font-bold">Type the romaji before the kana reaches the bottom.</p>

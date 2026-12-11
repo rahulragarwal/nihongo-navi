@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { choiceState, listeningPool, ROUND, shuffle, type ListenItem } from '../../data/practice'
 import { LEVELS } from '../../data/samples'
 import { canSpeak, speak } from '../../lib/speech'
+import { RomajiLine, SentenceRuby } from './Furigana'
 import { Choice, Round, Verdict } from './ui'
 import { useHasVoice } from './useHasVoice'
 
@@ -25,8 +26,9 @@ function Question({ item, answer, answered, voice }: { item: ListenItem; answer:
       </div>
       {(peek || answered) && (
         <div className="mt-3 rounded-xl bg-faint p-3">
-          <p lang="ja" className="font-display text-xl font-extrabold">{item.jp}</p>
+          <p lang="ja" className="font-display text-xl leading-loose font-extrabold"><SentenceRuby jp={item.jp} reading={item.reading} /></p>
           <p lang="ja" className="text-sm text-muted">{item.reading}</p>
+          <RomajiLine reading={item.reading} />
         </div>
       )}
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -52,7 +54,7 @@ export function Listening() {
           <p className="font-bold">No Japanese voice found in this browser</p>
           <p className="mt-1 text-muted">
             {canSpeak ? 'Your device has text-to-speech but no Japanese voice installed, so playback may be silent or sound wrong.' : 'This browser can\'t play speech.'}
-            {' '}You can still practise: the Japanese text is shown so you can read it instead. To add a voice, install Japanese in your device's language or speech settings (on phones: Text-to-speech settings), then reload.
+            {' '}You can still practice: the Japanese text is shown so you can read it instead. To add a voice, install Japanese in your device's language or speech settings (on phones: Text-to-speech settings), then reload.
           </p>
         </div>
       )}

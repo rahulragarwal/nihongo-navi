@@ -23,7 +23,7 @@ if (!existsSync(join(DIST, 'index.html'))) { console.error('build-pages: run `np
 
 // ---------------------------------------------------------------- data
 const byId = new Map()
-for (const f of readdirSync(join(DATA, 'words'))) {
+for (const f of readdirSync(join(DATA, 'words')).filter((n) => n !== 'index.json')) {
   const shard = JSON.parse(readFileSync(join(DATA, 'words', f), 'utf8'))
   for (const list of Object.values(shard)) for (const e of list) byId.set(e.id, e)
 }
@@ -99,13 +99,17 @@ const head = ({ title, desc, url, jsonld }) => `<!doctype html>
 <meta name="twitter:card" content="summary">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>\n` : ''}<style>${CSS}</style></head>`
 
-const footer = `<footer>Nihongo Navi is a free Japanese learning app: no sign-up, works offline. Dictionary data: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a> (EDRDG, CC BY-SA 4.0); example sentences: <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR).</footer>`
+const footer = `<footer>Nihongo Navi is a free Japanese learning app: no sign-up, works offline. Dictionary data: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a> (EDRDG, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with readings and short meanings adjusted by Nihongo Navi; example sentences: <a href="https://tatoeba.org">Tatoeba</a> contributors (<a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>). This page's dictionary content is shared under CC BY-SA 4.0. <a href="${BASE}data/LICENSE.txt">Data licences</a> · <a href="${BASE}#/credits">Credits</a></footer>`
 
 /** A Tatoeba sentence from the built data, with furigana where the data has readings. */
 function sentenceHtml(s) {
   const jp = s.segs.map((g) => (g.reading && g.reading !== g.jp && KANJI.test(g.jp)
     ? `<ruby>${esc(g.jp)}<rt>${esc(g.reading)}</rt></ruby>` : esc(g.jp))).join('')
-  return `<li><span class="jp" lang="ja">${jp}</span><br><span class="m">${esc(s.enText)}</span></li>`
+  // CC BY 2.0 FR: credit the sentence and its translation on Tatoeba
+  const src = s.src === 'tatoeba' || /^\d+$/.test(s.id)
+    ? ` <a class="m" href="https://tatoeba.org/en/sentences/show/${esc(s.id)}">Tatoeba #${esc(s.id)}</a>${s.by ? ` <span class="m">by ${esc(s.by)}</span>` : ''}`
+    : ''
+  return `<li><span class="jp" lang="ja">${jp}</span><br><span class="m">${esc(s.enText)}</span>${src}</li>`
 }
 
 function wordPage(e) {

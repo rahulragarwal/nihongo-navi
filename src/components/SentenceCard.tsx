@@ -7,7 +7,9 @@ import { LEVELS } from '../data/samples'
 import { waysFor, type Way } from '../data/ways'
 import { orders, SLOTS, toChunks } from '../lib/order'
 import { soundOf } from '../lib/romaji'
+import { useSound } from '../lib/i18n'
 import { glossOf, shortGloss } from '../lib/gloss'
+import { glossFor } from '../lib/sentence'
 import { toHiragana, toRomaji } from 'wanakana'
 import { speak } from '../lib/speech'
 import { knowsReading } from '../lib/known'
@@ -20,6 +22,7 @@ type Props = { s: Sentence; mode: Mode; readings: boolean; romaji?: boolean; mea
 
 /** The sentence as labelled blocks; the verb always closes it. */
 function OrderView({ s, readings, romaji }: { s: Sentence; readings: boolean; romaji?: boolean }) {
+  const sound = useSound()
   const all = useMemo(() => orders(toChunks(s.segs)), [s])
   const [n, setN] = useState(0)
   const chunks = all[n % all.length]
@@ -41,7 +44,7 @@ function OrderView({ s, readings, romaji }: { s: Sentence; readings: boolean; ro
                     <span key={j} className={ROLES[g.role].text}><Ruby jp={g.jp} reading={g.reading} show={readings} /></span>
                   ))}
                 </p>
-                {romaji && <p className="font-sans text-xs font-medium text-muted">{c.parts.map((g) => soundOf(g.jp, g.reading, g.role)).filter(Boolean).join(' ')}</p>}
+                {romaji && <p className="font-sans text-xs font-medium text-muted">{sound(c.parts.map((g) => soundOf(g.jp, g.reading, g.role)).filter(Boolean).join(' '))}</p>}
               </div>
               {i < chunks.length - 1 && <span aria-hidden className="text-muted">→</span>}
             </li>
@@ -88,7 +91,8 @@ function useGlosses(segs: Seg[], on: boolean): string[] | null {
   useEffect(() => {
     if (!on) return
     let live = true
-    Promise.all(segs.map((g) => (g.en && g.role !== 'particle' ? Promise.resolve(shortGloss(g.en)) : glossOf(g.jp, g.reading, g.role))))
+    Promise.all(segs.map((g) => // en: '' from the data means "no confident meaning": show nothing rather than guess a homophone
+      (g.en !== undefined && g.role !== 'particle' ? Promise.resolve(g.en ? shortGloss(g.en) : '') : g.role === 'particle' || g.role === 'mark' ? glossOf(g.jp, g.reading, g.role) : glossFor(g.jp, g.reading).then(shortGloss))))
       .then((g) => { if (live) setRes({ segs, g }) })
     return () => { live = false }
   }, [segs, on])
@@ -102,6 +106,8 @@ function Gloss({ text }: { text: string }) {
 
 /** Romaji under a word; an empty slot keeps the line level. */
 function Sound({ text }: { text: string }) {
+  const sound = useSound()
+  text = sound(text)
   return <span className="pointer-events-none mb-0.5 h-4 font-sans text-xs leading-4 font-medium whitespace-nowrap text-muted">{text}</span>
 }
 
@@ -113,6 +119,7 @@ function Ruby({ jp, reading, show }: { jp: string; reading?: string; show: boole
 
 /** The same sentence from most formal to most casual. */
 function WaysView({ s, readings, romaji, list }: { s: Sentence; readings: boolean; romaji?: boolean; list?: Way[] }) {
+  const sound = useSound()
   const ways = list ?? waysFor(s)
   const english = s.en.map((p) => (typeof p === 'string' ? p : p[1] === 'implied' ? p[0].replace(/[()]/g, '') : p[0])).join('')
   return (
@@ -134,7 +141,7 @@ function WaysView({ s, readings, romaji, list }: { s: Sentence; readings: boolea
                 <Speak text={w.jp} size="sm" />
               </div>
               {readings && <p lang="ja" className="text-sm text-muted">{w.reading}</p>}
-              {romaji && <p className="text-sm text-muted">{(w.reading || w.jp).split(' ').map((b) => PARTICLE_SOUND[b] ?? toRomaji(b)).join(' ')}</p>}
+              {romaji && <p className="text-sm text-muted">{sound((w.reading || w.jp).split(' ').map((b) => PARTICLE_SOUND[b] ?? toRomaji(b)).join(' '))}</p>}
               {w.en && <p className="mt-0.5 text-sm italic">"{w.en}"</p>}
               <p className="mt-1 text-sm text-muted">{w.note}</p>
               <p className="mt-1.5 flex flex-wrap gap-1">
@@ -157,6 +164,7 @@ const PARTICLE_SOUND: Record<string, string> = { は: 'wa', を: 'o', へ: 'e' }
 const FORMALITY: Record<string, number> = { formal: 5, respect: 5, humble: 5, polite: 4, plain: 2, rough: 1 }
 
 export function SentenceCard({ s, mode, readings, romaji = false, meanings = false, ways }: Props) {
+  const sound = useSound()
   const glosses = useGlosses(s.segs, meanings && mode !== 'ways' && mode !== 'order')
   const [active, setActive] = useState<number | null>(null)
   const activeSeg = active !== null ? s.segs[active] : null
@@ -281,7 +289,7 @@ export function SentenceCard({ s, mode, readings, romaji = false, meanings = fal
           <p>
             <span lang="ja" className={`font-display text-base font-extrabold ${ROLES[activeSeg.role].text}`}>{activeSeg.jp}</span>
             {activeSeg.reading && <span className="ml-1.5 text-muted">{activeSeg.reading}</span>}
-            {soundOf(activeSeg.jp, activeSeg.reading, activeSeg.role) && <span className="ml-1.5 text-muted italic">{soundOf(activeSeg.jp, activeSeg.reading, activeSeg.role)}</span>}
+            {soundOf(activeSeg.jp, activeSeg.reading, activeSeg.role) && <span className="ml-1.5 text-muted italic">{sound(soundOf(activeSeg.jp, activeSeg.reading, activeSeg.role))}</span>}
             <span className="mx-1.5 text-line">|</span>
             <span className="font-medium">{activeSeg.en ?? (activeSeg.role === 'particle' ? particleMeaning(activeSeg.jp) : activeSeg.role === 'mark' ? 'punctuation' : glosses?.[active!] ?? '')}</span>
             <span className="ml-2 text-muted">· {ROLES[activeSeg.role].label}</span>

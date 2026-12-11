@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { TRAVEL, type TravelPhrase } from '../../data/travel'
 import { speak } from '../../lib/speech'
 import { Speak } from '../Speak'
+import { Ja } from './Ja'
 
 /** Lower-case and drop spaces/punctuation so "eki wa" matches "ekiwa" and "Kin'en" matches "kinen". */
 const norm = (s: string) => s.toLowerCase().replace(/[\s'’\-,.!?、。！？]/g, '')
@@ -26,8 +27,7 @@ function Row({ p, romaji }: { p: TravelPhrase; romaji: boolean }) {
       <div className="min-w-0 flex-1">
         <button type="button" onClick={() => speak(p.jp)} title="Tap to hear it"
           className="-mx-2 block min-h-11 rounded-xl px-2 py-1 text-left hover:bg-faint">
-          <span lang="ja" className="block font-display text-xl leading-snug font-extrabold break-words">{p.jp}</span>
-          {p.reading.replace(/\s/g, '') !== p.jp && <span lang="ja" className="block text-sm text-muted">{p.reading}</span>}
+          <span className="block"><Ja jp={p.jp} reading={p.reading} romaji={false} className="font-display text-xl leading-loose font-extrabold break-words" /></span>
           {romaji && <span className="block text-sm text-muted italic">{p.romaji}</span>}
         </button>
         <p className="mt-0.5 text-sm font-medium">{p.en}</p>
@@ -57,7 +57,7 @@ export function TravelTopic() {
       </p>
 
       <div className="mt-4 rounded-2xl border border-line bg-card p-3 sm:p-4">
-        <label htmlFor="travel-q" className="text-xs font-bold tracking-widest text-muted uppercase">Find a phrase</label>
+        <label htmlFor="travel-q" className="text-xs font-bold tracking-widest text-muted uppercase">Search travel phrases</label>
         <input id="travel-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} autoCapitalize="off" spellCheck={false}
           placeholder="toilet, card, allergy, eki…"
           className="mt-2 w-full rounded-xl border border-line bg-paper px-3 py-2 text-base outline-none focus:border-ink" />

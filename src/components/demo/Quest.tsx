@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ROLES } from '../../data/roles'
 import { checkAchievements } from '../../lib/achievements'
 import { lookup } from '../../lib/dictionary'
-import { recordActivity } from '../../lib/progress'
+import { bonus, recordActivity } from '../../lib/progress'
+import { setRaw } from '../../lib/storage'
+import { useSettings } from '../../lib/settings'
 import { convert } from '../../lib/romaji'
 import { play } from '../../lib/sfx'
 import { canSpeak, hasJapaneseVoice, speak } from '../../lib/speech'
@@ -41,6 +43,8 @@ export function Quest() {
   const [stage, setStage] = useState(() => (tourDone() ? STAGES.length : 0))
   const [won, setWon] = useState(false)
   const [xp, setXp] = useState(0)
+  const [paid, setPaid] = useState(0) // XP the current stage actually paid (0 on a replay)
+  const [{ game }] = useSettings()
   const done = stage >= STAGES.length
 
   // Stages call onWin from effects; the ref makes sure each stage pays out once.
@@ -49,8 +53,11 @@ export function Quest() {
     if (paidFor === stage) return
     setPaidFor(stage)
     setWon(true)
-    setXp((x) => x + XP_PER_STAGE)
-    recordActivity('practice', 1)
+    // Counts as one answer; the stage XP is paid once per stage ever, so replays don't farm XP.
+    recordActivity('practice', 1, 0)
+    const got = tourDone() ? 0 : bonus(XP_PER_STAGE, 'quest:' + STAGES[stage].key)
+    setPaid(got)
+    setXp((x) => x + got)
     play('correct')
   }, [stage, paidFor])
   const replay = () => { setPaidFor(-1); setStage(0); setXp(0); setWon(false) }
@@ -60,7 +67,7 @@ export function Quest() {
     setStage(n)
     window.scrollTo({ top: 0, behavior: 'smooth' })
     if (n >= STAGES.length) {
-      localStorage.setItem(TOUR_KEY, 'done')
+      setRaw(TOUR_KEY, 'done')
       play('level')
       checkAchievements()
     }
@@ -81,7 +88,7 @@ export function Quest() {
               className={`h-2.5 flex-1 rounded-full transition ${i < stage || (i === stage && won) ? 'bg-r-action' : i === stage ? 'bg-ink/40' : 'bg-line'}`} />
           ))}
         </ol>
-        <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-0.5 text-sm font-bold">{xp} XP</span>
+        {game && <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-0.5 text-sm font-bold">{xp} XP</span>}
       </div>
 
       {!done ? (
@@ -93,7 +100,7 @@ export function Quest() {
           <div key={STAGES[stage].key} className="mt-4 space-y-4">{STAGES[stage].render({ onWin: win })}</div>
           {won && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-r-action/40 bg-r-action/10 px-4 py-3">
-              <p><b>+{XP_PER_STAGE} XP</b> · You learned: {STAGES[stage].skill}.</p>
+              <p>{game && <><b>+{paid} XP</b>{paid === 0 && <span className="text-muted"> (already earned)</span>} · </>}You learned: {STAGES[stage].skill}.</p>
               <button onClick={next} autoFocus className="rounded-full bg-ink px-5 py-2 text-card">
                 {stage === STAGES.length - 1 ? 'Finish the quest →' : 'Next stage →'}
               </button>

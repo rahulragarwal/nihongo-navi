@@ -26,8 +26,8 @@ export function StrokeOrder({ paths, size = 140 }: { paths: string[]; size?: num
         ))}
       </svg>
       <div className="flex items-center gap-1.5 text-xs">
-        <button onClick={play} className="rounded-full border border-line px-2.5 py-1 hover:border-ink">▶ Play</button>
-        <button onClick={() => { setPlaying(false); setShown((n) => (n >= paths.length ? 1 : n + 1)) }} className="rounded-full border border-line px-2.5 py-1 hover:border-ink">
+        <button onClick={play} className="min-h-11 rounded-full border border-line px-3 py-1 hover:border-ink sm:min-h-0">▶ Play</button>
+        <button onClick={() => { setPlaying(false); setShown((n) => (n >= paths.length ? 1 : n + 1)) }} className="min-h-11 rounded-full border border-line px-3 py-1 hover:border-ink sm:min-h-0">
           Step {Math.min(shown, paths.length)}/{paths.length}
         </button>
       </div>

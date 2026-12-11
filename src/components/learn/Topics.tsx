@@ -10,6 +10,7 @@ import { COUNTERS, NATIVE, numberToJapanese } from '../../lib/numbers'
 import { speak } from '../../lib/speech'
 import { Speak } from '../Speak'
 import { WordOrder } from '../WordOrder'
+import { Ja } from './Ja'
 
 const H = ({ children }: { children: React.ReactNode }) => <h3 className="mt-6 text-xs font-bold tracking-widest text-muted uppercase">{children}</h3>
 const Card = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
@@ -22,8 +23,7 @@ function PhraseRow({ p }: { p: Phrase }) {
     <li className="flex items-start gap-3 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span lang="ja" className="font-display text-xl font-extrabold">{p.jp}</span>
-          {p.reading && <span lang="ja" className="text-sm text-muted">{p.reading}</span>}
+          <span><Ja jp={p.jp} reading={p.reading} className="font-display text-xl font-extrabold" /></span>
           <Level l={p.level} />
         </p>
         <p className="text-sm font-medium">{p.en}</p>
@@ -100,7 +100,7 @@ export function ParticlesTopic() {
             <span lang="ja" className={`grid min-w-12 place-items-center px-1.5 py-0.5 font-display text-2xl font-extrabold ${ROLES.particle.text}`}>{p.mark}</span>
             <div className="min-w-0 flex-1 text-sm">
               <p><b>{p.romaji}</b> <span className="text-muted">{p.role}</span></p>
-              <p><span lang="ja" className="font-display font-bold">{p.example}</span> <span className="text-muted">{p.exampleEn}</span></p>
+              <p><Ja jp={p.example} className="font-display font-bold" /> <span className="text-muted">{p.exampleEn}</span></p>
             </div>
             <Speak text={p.example} size="sm" />
           </li>
@@ -111,7 +111,7 @@ export function ParticlesTopic() {
         {MARKS.map((m) => (
           <li key={m.mark} className="flex items-baseline gap-3 py-2 text-sm">
             <span lang="ja" className="w-12 shrink-0 font-display text-2xl font-extrabold">{m.mark}</span>
-            <span><b>{m.romaji}</b> <span className="text-muted">{m.role}</span> · <span lang="ja" className="font-display font-bold">{m.example}</span></span>
+            <span><b>{m.romaji}</b> <span className="text-muted">{m.role}</span> · <Ja jp={m.example} className="font-display font-bold" romaji={false} /></span>
           </li>
         ))}
       </ul>
@@ -124,8 +124,8 @@ export function KeigoTopic() {
   return (
     <div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><p className="font-bold">Polite <span lang="ja" className="font-display">丁寧語</span></p><p className="text-sm text-muted">です / ます endings. Use with anyone you don't know well. This is your default.</p><p lang="ja" className="mt-2 font-display font-bold">食べます</p></Card>
-        <Card><p className="font-bold">Honorific <span lang="ja" className="font-display">尊敬語</span></p><p className="text-sm text-muted">Raises <b>the other person</b>. Use for what your boss, customer or teacher does.</p><p lang="ja" className="mt-2 font-display font-bold">召し上がります</p></Card>
+        <Card><p className="font-bold">Polite <span lang="ja" className="font-display">丁寧語</span></p><p className="text-sm text-muted">です / ます endings. Use with anyone you don't know well. This is your default.</p><p className="mt-2 font-display font-bold"><Ja jp="食べます" reading="たべます" /></p></Card>
+        <Card><p className="font-bold">Honorific <span lang="ja" className="font-display">尊敬語</span></p><p className="text-sm text-muted">Raises <b>the other person</b>. Use for what your boss, customer or teacher does.</p><p className="mt-2 font-display font-bold"><Ja jp="召し上がります" reading="めしあがります" /></p></Card>
         <Card><p className="font-bold">Humble <span lang="ja" className="font-display">謙譲語</span></p><p className="text-sm text-muted">Lowers <b>yourself</b>. Use for what you do for or toward them.</p><p lang="ja" className="mt-2 font-display font-bold">いただきます</p></Card>
       </div>
       <Card className="mt-3 text-sm">
@@ -139,9 +139,9 @@ export function KeigoTopic() {
           <tbody className="divide-y divide-line">
             {KEIGO.map((v) => (
               <tr key={v.plain}>
-                <td className="p-3"><span lang="ja" className="font-display text-lg font-bold">{v.plain}</span> <span className="text-muted">{v.en}</span></td>
-                <td className="p-3"><span lang="ja" className="font-display text-lg font-bold">{v.respect}</span>{v.respectR && v.respectR !== v.respect && <span lang="ja" className="block text-xs text-muted">{v.respectR}</span>}</td>
-                <td className="p-3"><span lang="ja" className="font-display text-lg font-bold">{v.humble}</span>{v.humbleR && v.humbleR !== v.humble && <span lang="ja" className="block text-xs text-muted">{v.humbleR}</span>}</td>
+                <td className="p-3"><Ja jp={v.plain} reading={v.plainR} className="font-display text-lg font-bold" /> <span className="text-muted">{v.en}</span></td>
+                <td className="p-3"><Ja jp={v.respect} reading={v.respectR} className="font-display text-lg font-bold" /></td>
+                <td className="p-3"><Ja jp={v.humble} reading={v.humbleR} className="font-display text-lg font-bold" /></td>
               </tr>
             ))}
           </tbody>
@@ -214,7 +214,7 @@ export function NumbersTopic() {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-muted">Highlighted readings change sound; those are the ones to practise. Tap any reading to hear it.</p>
+      <p className="mt-2 text-xs text-muted">Highlighted readings change sound; those are the ones to practice. Tap any reading to hear it.</p>
     </div>
   )
 }
@@ -228,7 +228,7 @@ const COUNTER_ROWS = [
 
 // ---------- 7. Conjugation ----------
 const TYPES: { key: WordType; label: string }[] = [
-  { key: 'ichidan', label: 'る-verb' }, { key: 'godan', label: 'う-verb' }, { key: 'suru', label: 'する' }, { key: 'kuru', label: '来る' }, { key: 'adj-i', label: 'い-adjective' },
+  { key: 'ichidan', label: 'る-verb' }, { key: 'godan', label: 'う-verb' }, { key: 'suru', label: 'する' }, { key: 'kuru', label: '来る' }, { key: 'adj-i', label: 'い-adjective' }, { key: 'adj-na', label: 'な-adjective' },
 ]
 
 export function ConjugationTopic({ initial }: { initial?: string }) {
@@ -310,10 +310,10 @@ export function QuestionsTopic() {
       <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-card px-4">
         {QWORDS.map((q) => (
           <li key={q.jp} className="flex items-start gap-3 py-2.5">
-            <div className="w-20 shrink-0"><p lang="ja" className="font-display text-xl font-extrabold">{q.jp}</p><p lang="ja" className="text-xs text-muted">{q.reading}</p></div>
+            <div className="w-20 shrink-0"><p><Ja jp={q.jp} reading={q.reading} className="font-display text-xl font-extrabold" /></p></div>
             <div className="min-w-0 flex-1 text-sm">
               <p><b>{q.en}</b>{q.polite && <span className="text-muted"> · polite: <span lang="ja" className="font-display font-bold text-ink">{q.polite}</span></span>}</p>
-              <p><span lang="ja" className="font-display font-bold">{q.example}</span> <span className="text-muted">{q.exampleEn}</span></p>
+              <p><Ja jp={q.example} className="font-display font-bold" /> <span className="text-muted">{q.exampleEn}</span></p>
             </div>
             <Speak text={q.example} size="sm" />
           </li>
@@ -371,10 +371,9 @@ export function SpeakTopic() {
         {lines.map((w) => (
           <li key={w.jp} className="py-3">
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <span lang="ja" className="font-display text-xl font-extrabold">{w.jp}</span>
+              <span><Ja jp={w.jp} reading={w.reading} className="font-display text-xl font-extrabold" /></span>
               <Level l={w.level} />
             </div>
-            <p lang="ja" className="text-sm text-muted">{w.reading}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2"><Speak text={w.jp} size="sm" /><Recorder /></div>
           </li>
         ))}

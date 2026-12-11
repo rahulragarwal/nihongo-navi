@@ -9,6 +9,7 @@ import { numberToJapanese } from '../../lib/numbers'
 import { convert, splitMora } from '../../lib/romaji'
 import { speak } from '../../lib/speech'
 import { Speak } from '../Speak'
+import { Ja } from './Ja'
 
 const H = ({ children }: { children: ReactNode }) => <h3 className="mt-6 text-xs font-bold tracking-widest text-muted uppercase">{children}</h3>
 const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
@@ -20,8 +21,7 @@ function ExRow({ ex }: { ex: Ex }) {
   return (
     <li className="flex items-start gap-3 py-2.5">
       <div className="min-w-0 flex-1">
-        <p lang="ja" className="font-display text-lg font-extrabold">{ex.jp}</p>
-        <p lang="ja" className="text-sm text-muted">{ex.reading}</p>
+        <p><Ja jp={ex.jp} reading={ex.reading} className="font-display text-lg font-extrabold" /></p>
         <p className="text-sm">{ex.en}</p>
         {ex.note && <p className="mt-0.5 text-xs text-muted">{ex.note}</p>}
       </div>
@@ -129,8 +129,7 @@ function Conditionals() {
             <p className="mt-1 text-muted"><b className="text-ink">Avoid:</b> {c.not}</p>
             <div className="mt-2 flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <p lang="ja" className="font-display font-extrabold">{c.ex.jp}</p>
-                <p lang="ja" className="text-xs text-muted">{c.ex.reading}</p>
+                <p><Ja jp={c.ex.jp} reading={c.ex.reading} className="font-display font-extrabold" /></p>
                 <p className="text-xs">{c.ex.en}</p>
               </div>
               <Speak text={c.ex.jp} size="sm" slow={false} />
@@ -168,8 +167,7 @@ function Giving() {
             {[g.ex, g.te].map((e) => (
               <div key={e.jp} className="mt-2 flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <p lang="ja" className="font-display font-extrabold">{e.jp}</p>
-                  <p lang="ja" className="text-xs text-muted">{e.reading}</p>
+                  <p><Ja jp={e.jp} reading={e.reading} className="font-display font-extrabold" /></p>
                   <p className="text-xs">{e.en}</p>
                 </div>
                 <Speak text={e.jp} size="sm" slow={false} />
@@ -196,7 +194,7 @@ function Transitive() {
                 {[r.t, r.i].map((e) => (
                   <td key={e.jp} className="p-2 align-top">
                     <span className="flex items-start gap-1.5">
-                      <span className="min-w-0"><J>{e.jp}</J><span lang="ja" className="block text-xs text-muted">{e.reading}</span><span className="block text-xs">{e.en}</span></span>
+                      <span className="min-w-0"><Ja jp={e.jp} reading={e.reading} className="font-display font-extrabold" /><span className="block text-xs">{e.en}</span></span>
                       <Speak text={e.jp} size="sm" slow={false} />
                     </span>
                   </td>
@@ -221,8 +219,7 @@ function WaGa() {
             <p className="text-muted">{w.note}</p>
             <div className="mt-2 flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <p lang="ja" className="font-display font-extrabold">{w.ex.jp}</p>
-                <p lang="ja" className="text-xs text-muted">{w.ex.reading}</p>
+                <p><Ja jp={w.ex.jp} reading={w.ex.reading} className="font-display font-extrabold" /></p>
                 <p className="text-xs">{w.ex.en}</p>
               </div>
               <Speak text={w.ex.jp} size="sm" slow={false} />

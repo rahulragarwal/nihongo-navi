@@ -55,7 +55,7 @@ export function Translation({ text, quiet = false }: { text: string; quiet?: boo
       ) : (
         <button type="button" onClick={() => { play('tap'); void run() }}
           className="mt-1 min-h-11 rounded-full border border-line bg-card px-3 py-1 hover:border-ink sm:min-h-0">
-          Translate to English <span className="text-muted">(one-time download)</span>
+          Translate to English <span className="text-muted">(one-time download, a few tens of MB; Wi-Fi recommended)</span>
         </button>
       )}
       <p className="mt-1 text-[11px] text-muted">Machine translation: a guide, not always exact.</p>

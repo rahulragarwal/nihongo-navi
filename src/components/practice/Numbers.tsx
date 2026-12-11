@@ -8,7 +8,8 @@ import {
 import { numberToJapanese } from '../../lib/numbers'
 import { canSpeak, speak } from '../../lib/speech'
 import { Speak } from '../Speak'
-import { KanaInput, NoVoiceNote, Pills, Round, Verdict } from './ui'
+import { SentenceRuby } from './Furigana'
+import { KanaInput, NoVoiceNote, Pills, Round, Verdict, type AnswerFn } from './ui'
 import { useHasVoice } from './useHasVoice'
 
 type Kind = 'number' | 'price' | 'time' | 'date' | 'counter'
@@ -76,13 +77,13 @@ const KINDS: { key: Kind; label: string }[] = [
   { key: 'date', label: 'Dates' }, { key: 'counter', label: 'Counters' },
 ]
 
-function Question({ q, dir, voice, answer, answered }: { q: Q; dir: Dir; voice: boolean; answer: (ok: boolean) => void; answered: boolean }) {
+function Question({ q, dir, voice, answer, answered }: { q: Q; dir: Dir; voice: boolean; answer: AnswerFn; answered: boolean }) {
   const [text, setText] = useState('')
   const [ok, setOk] = useState<boolean | null>(null)
   const hear = dir === 'hear'
   useEffect(() => { if (hear && voice) speak(q.jp) }, [q, hear, voice])
 
-  const finish = (good: boolean) => { if (answered) return; setOk(good); answer(good); if (!hear) speak(q.jp) }
+  const finish = (good: boolean, reveal = false) => { if (answered) return; setOk(good); answer(good, reveal ? 'reveal' : undefined); if (!hear) speak(q.jp) }
   const check = () => {
     if (!text.trim()) return
     if (hear) {
@@ -125,7 +126,7 @@ function Question({ q, dir, voice, answer, answered }: { q: Q; dir: Dir; voice: 
       </div>
       {!answered && (
         <div className="mt-2 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={() => finish(false)} className="min-h-11 rounded-full border border-line px-4 py-2 text-sm hover:border-ink">Show answer</button>
+          <button type="button" onClick={() => finish(false, true)} className="min-h-11 rounded-full border border-line px-4 py-2 text-sm hover:border-ink">Show answer</button>
           <button type="button" onClick={check} disabled={!text.trim()} className="min-h-11 rounded-full bg-ink px-5 py-2 text-sm text-card disabled:opacity-40">Check</button>
         </div>
       )}
@@ -133,7 +134,7 @@ function Question({ q, dir, voice, answer, answered }: { q: Q; dir: Dir; voice: 
         <Verdict ok={ok}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-lg font-bold">{q.shown}</span>
-            <span lang="ja" className="font-display text-xl font-extrabold">{q.jp}</span>
+            <span lang="ja" className="font-display text-xl leading-loose font-extrabold"><SentenceRuby jp={q.jp} reading={q.readings[0]} /></span>
             <span lang="ja" className="text-lg">{q.readings[0]}</span>
             <Speak text={q.jp} size="sm" />
           </div>

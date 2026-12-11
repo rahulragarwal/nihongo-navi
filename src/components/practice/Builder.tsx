@@ -5,7 +5,7 @@ import { SAMPLES, type Sentence } from '../../data/samples'
 import { sentenceText } from '../../data/ways'
 import { toChunks, type Chunk } from '../../lib/order'
 import { Speak } from '../Speak'
-import { Round, Ruby, Verdict } from './ui'
+import { Round, Ruby, Verdict, type AnswerFn } from './ui'
 
 function ChunkText({ c, readings }: { c: Chunk; readings: boolean }) {
   return (
@@ -19,7 +19,7 @@ function ChunkText({ c, readings }: { c: Chunk; readings: boolean }) {
   )
 }
 
-function Question({ s, answer, answered, readings }: { s: Sentence; answer: (ok: boolean) => void; answered: boolean; readings: boolean }) {
+function Question({ s, answer, answered, readings }: { s: Sentence; answer: AnswerFn; answered: boolean; readings: boolean }) {
   const chunks = useMemo(() => toChunks(s.segs), [s])
   const order = useMemo(() => {
     const idx = chunks.map((_, i) => i)
@@ -76,7 +76,7 @@ function Question({ s, answer, answered, readings }: { s: Sentence; answer: (ok:
       {!answered && (
         <div className="mt-3 flex flex-wrap justify-end gap-2">
           {placed.length > 0 && <button onClick={() => setPlaced([])} className="rounded-full border border-line px-4 py-2 text-sm hover:border-ink">Clear</button>}
-          <button onClick={() => { setResult({ ok: false, natural: false, why: 'Here is the answer.' }); answer(false) }} className="rounded-full border border-line px-4 py-2 text-sm hover:border-ink">Show answer</button>
+          <button onClick={() => { setResult({ ok: false, natural: false, why: 'Here is the answer.' }); answer(false, 'reveal') }} className="rounded-full border border-line px-4 py-2 text-sm hover:border-ink">Show answer</button>
           <button onClick={check} disabled={placed.length < n} className="rounded-full bg-ink px-5 py-2 text-sm text-card disabled:opacity-40">Check</button>
         </div>
       )}

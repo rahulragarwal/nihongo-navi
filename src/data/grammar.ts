@@ -133,7 +133,7 @@ export const GRAMMAR: Pattern[] = [
     politeness: 'The politeness goes on 思う only: 降ると思います (polite), 降ると思う (casual). The part before と stays plain.',
     examples: [
       { jp: '明日は雨が降ると思います。', reading: 'あしたは あめが ふると おもいます。', en: 'I think it will rain tomorrow.' },
-      { jp: 'あの映画は面白かったと思う。', reading: 'あの えいがは おもしろかったと おもう。', en: 'I thought that movie was good.' },
+      { jp: 'あの映画は面白かったと思う。', reading: 'あの えいがは おもしろかったと おもう。', en: 'I think that movie was interesting.' },
     ],
     mistake: 'Don\'t put a polite form before と: 降りますと思います ✗. And don\'t drop だ after nouns: 学生と思います ✗ → 学生だと思います. For what someone else thinks, use 〜と思っています.',
   },

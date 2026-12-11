@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { BADGES, onUnlock, unlocked } from '../lib/achievements'
-import { onProgress, setGoal, stats } from '../lib/progress'
+import { MAX_FREEZES, onProgress, setGoal, stats } from '../lib/progress'
+import { useMyWords } from '../lib/mywords'
+import { dueAll } from '../lib/today'
 import { useSettings } from '../lib/settings'
 import { play } from '../lib/sfx'
 
@@ -20,17 +22,22 @@ export function ProgressPanel() {
     <div className="rounded-2xl border border-line bg-card p-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div>
-          <p className="text-3xl font-bold">🔥 {s.streak}</p>
-          <p className="text-xs text-muted">day streak</p>
+          <p className={`text-3xl font-bold ${s.mood === 'none' ? 'text-muted grayscale' : ''}`}>🔥 {s.streak}</p>
+          <p className="text-xs text-muted">day streak{s.longest > s.streak ? ` · best ${s.longest}` : ''}</p>
+          <p className="text-xs text-muted">{s.mood === 'done' ? 'Done for today ✓' : s.mood === 'risk' ? 'Practice today to keep it' : 'Answer one card to start'}</p>
+        </div>
+        <div title={`Streak freezes cover a missed day automatically. Earn one every 7 days in a row (max ${MAX_FREEZES}).`}>
+          <p className={`text-3xl font-bold ${s.freezes ? '' : 'opacity-40 grayscale'}`}>🧊 {s.freezes}</p>
+          <p className="text-xs text-muted">{s.freezes === 1 ? 'freeze' : 'freezes'} · max {MAX_FREEZES}</p>
         </div>
         {game && (
           <div>
             <p className="text-3xl font-bold">Lv {s.level}</p>
-            <p className="text-xs text-muted">{s.xp} XP</p>
+            <p className="text-xs text-muted">{s.xp} XP · +{s.xpToday} today</p>
           </div>
         )}
         <div className="order-last w-full sm:order-none sm:w-auto sm:min-w-40 sm:flex-1">
-          <p className="flex justify-between text-sm"><span>Today</span><b>{s.done} / {s.goal}{s.done >= s.goal && ' ✓'}</b></p>
+          <p className="flex justify-between text-sm"><span>Today</span><b>{s.done >= s.goal && !game ? 'Daily goal reached ✓' : <>{s.done} / {s.goal}{s.done >= s.goal && ' ✓'}</>}</b></p>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-faint"><div className="h-full bg-r-action transition-all" style={{ width: `${pct}%` }} /></div>
           {game && (
             <>
@@ -47,8 +54,9 @@ export function ProgressPanel() {
         </div>
         <div className="ml-auto flex h-12 items-end gap-1 sm:ml-0" aria-label="Last 7 days">
           {s.last7.map((d) => (
-            <div key={d.day} title={`${d.day}: ${d.n}`} className="flex w-3 flex-col items-center justify-end">
-              <div className={`w-full rounded-sm ${d.n >= s.goal ? 'bg-r-action' : d.n ? 'bg-muted/60' : 'bg-faint'}`} style={{ height: `${Math.max(8, (d.n / max) * 40)}px` }} />
+            <div key={d.day} title={`${d.day}: ${d.n} / ${d.goal}${d.frozen ? ' (streak freeze)' : ''}`} className="flex w-3 flex-col items-center justify-end">
+              {d.frozen && !d.n ? <span className="text-[9px] leading-none" aria-hidden>🧊</span>
+                : <div className={`w-full rounded-sm ${d.n >= d.goal ? 'bg-r-action' : d.n ? 'bg-muted/60' : 'bg-faint'}`} style={{ height: `${Math.max(8, (d.n / max) * 40)}px` }} />}
             </div>
           ))}
         </div>
@@ -85,15 +93,23 @@ function Badges() {
   )
 }
 
-/** Compact 🔥 streak + level for the header. */
+/**
+ * Compact 🔥 streak + cards due (+ level) for the header.
+ * Grey = no streak yet; outlined = streak alive but nothing done today (at risk); filled = practiced today.
+ */
 export function StreakChip() {
   const s = useStats()
   const [{ game }] = useSettings()
+  const words = useMyWords()
+  const due = dueAll(words).length
+  const look = s.mood === 'done' ? 'border-ink bg-ink text-card' : s.mood === 'risk' ? 'border-2 border-ink bg-card' : 'border-line bg-card text-muted'
+  const state = s.mood === 'done' ? 'done for today' : s.mood === 'risk' ? 'not done today yet' : 'no streak yet'
   return (
-    <a href="#/revise" title={`${s.streak}-day streak · today ${s.done}/${s.goal}${game ? ` · level ${s.level}` : ''}`}
-      className="flex h-9 items-center gap-1 rounded-full border border-line bg-card px-2.5 text-sm hover:border-ink">
-      <span aria-hidden>🔥</span><b>{s.streak}</b><span className="text-xs text-muted">{s.streak === 1 ? 'day' : 'days'}</span>
-      {game && <span className="ml-1 hidden rounded-full bg-faint px-1.5 text-xs font-bold sm:inline">Lv {s.level}</span>}
+    <a href={due ? '#/revise/due' : '#/revise'} title={`${s.streak}-day streak (${state}) · today ${s.done}/${s.goal}${due ? ` · ${due} cards due` : ''}${game ? ` · level ${s.level}` : ''}`}
+      className={`flex h-9 items-center gap-1 rounded-full border px-2.5 text-sm hover:border-ink ${look}`}>
+      <span aria-hidden className={s.mood === 'none' ? 'grayscale' : ''}>🔥</span><b>{s.streak}</b><span className="sr-only">day streak, {state}</span>
+      {due > 0 && <span className={`ml-1 rounded-full px-1.5 text-xs font-bold ${s.mood === 'done' ? 'bg-card text-ink' : 'bg-faint text-ink'}`}>{due} due</span>}
+      {game && <span className="ml-1 hidden rounded-full bg-faint px-1.5 text-xs font-bold text-ink sm:inline">Lv {s.level}</span>}
     </a>
   )
 }

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { toRomaji } from 'wanakana'
 import { shuffle } from '../../data/practice'
 import { KANA_ROWS, MATCH_WORDS, toKatakana } from '../../data/practice-drills'
-import { recordActivity } from '../../lib/progress'
+import { award, bonus, BONUS } from '../../lib/progress'
+import { getJSON, isObject, setJSON } from '../../lib/storage'
+import { RoundSummary } from '../today/Xp'
 import { play } from '../../lib/sfx'
 import { speak } from '../../lib/speech'
 import { Card, Pills, Ruby } from './ui'
@@ -24,7 +26,7 @@ function deal(mode: Mode): CardT[] {
 }
 
 function loadBest(): Partial<Record<Mode, number>> {
-  try { return JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}') } catch { return {} }
+  return getJSON(BEST_KEY, {}, isObject)
 }
 
 export function MemoryMatch() {
@@ -33,9 +35,11 @@ export function MemoryMatch() {
   const [open, setOpen] = useState<number[]>([])
   const [done, setDone] = useState<number[]>([]) // matched pair numbers
   const [moves, setMoves] = useState(0)
+  const [earned, setEarned] = useState(0)
+  const [bonusXp, setBonusXp] = useState(0)
   const [best, setBest] = useState(loadBest)
 
-  const reset = (m = mode) => { setMode(m); setCards(deal(m)); setOpen([]); setDone([]); setMoves(0) }
+  const reset = (m = mode) => { setMode(m); setCards(deal(m)); setOpen([]); setDone([]); setMoves(0); setEarned(0); setBonusXp(0) }
 
   const flip = (c: CardT) => {
     if (open.length === 2 || open.includes(c.id) || done.includes(c.pair)) return
@@ -50,11 +54,13 @@ export function MemoryMatch() {
       const d = [...done, a.pair]
       window.setTimeout(() => {
         setDone(d); setOpen([])
-        recordActivity('practice')
+        const xp = award('practice', 'right')
+        setEarned((e) => e + xp)
         if (d.length === PAIRS) {
+          setBonusXp(bonus(BONUS.finish))
           play('level')
           const total = moves + 1
-          if (!best[mode] || total < best[mode]!) { const nb = { ...best, [mode]: total }; setBest(nb); localStorage.setItem(BEST_KEY, JSON.stringify(nb)) }
+          if (!best[mode] || total < best[mode]!) { const nb = { ...best, [mode]: total }; setBest(nb); setJSON(BEST_KEY, nb) }
         } else play('correct')
       }, 350)
     } else {
@@ -94,6 +100,7 @@ export function MemoryMatch() {
       {finished && (
         <Card>
           <p className="text-xl font-bold">All pairs found in {moves} moves. よくできました！</p>
+          <RoundSummary xp={earned} extra={[{ label: 'Round finished', xp: bonusXp }]} />
           <button onClick={() => reset()} className="mt-3 min-h-11 rounded-full bg-ink px-5 py-2 text-card">Play again</button>
         </Card>
       )}

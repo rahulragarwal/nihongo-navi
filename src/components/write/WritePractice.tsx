@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { Card } from '../practice/ui'
 import { Speak } from '../Speak'
 import { play } from '../../lib/sfx'
+import { getRaw, setRaw } from '../../lib/storage'
 import { speak } from '../../lib/speech'
-import { recordActivity } from '../../lib/progress'
+import { award } from '../../lib/progress'
+import { XpTag } from '../today/Xp'
 import { checkStroke, pathPoints, strokesFor, toD, type Pt, type StrokeCheck } from '../../lib/strokes'
 import { DrawPad } from './DrawPad'
 import { LAST_SET, charInfo, saveScore, setChars, setOf, type CharInfo } from './sets'
@@ -37,9 +39,10 @@ export function WritePractice({ char }: { char: string }) {
   const [paths, setPaths] = useState<string[] | null | undefined>(undefined) // undefined = loading
   const [info, setInfo] = useState<CharInfo | null>(null)
   const [nav, setNav] = useState<{ prev?: string; next?: string; pos: string }>({ pos: '' })
-  const [mode, setModeState] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) as Mode | null) ?? 'trace')
+  const [mode, setModeState] = useState<Mode>(() => (getRaw(MODE_KEY) as Mode | null) ?? 'trace')
 
   const [done, setDone] = useState<Done[]>([])
+  const [xp, setXp] = useState<number | null>(null)
   const [misses, setMisses] = useState(0) // on the current stroke
   const [wrong, setWrong] = useState<Pt[] | null>(null) // last wrong attempt, shown in red
   const [show, setShow] = useState<{ i: number; key: number } | null>(null) // stroke being demonstrated
@@ -69,8 +72,8 @@ export function WritePractice({ char }: { char: string }) {
   const score = done.filter((d) => d.firstTry).length
   const pct = total ? Math.round((score / total) * 100) : 0
 
-  const reset = () => { setDone([]); setMisses(0); setWrong(null); setShow(null); setMsg(''); setHinted(false) }
-  const setMode = (m: Mode) => { localStorage.setItem(MODE_KEY, m); setModeState(m); reset() }
+  const reset = () => { setXp(null); setDone([]); setMisses(0); setWrong(null); setShow(null); setMsg(''); setHinted(false) }
+  const setMode = (m: Mode) => { setRaw(MODE_KEY, m); setModeState(m); reset() }
 
   const accept = (d: Done) => {
     const next = [...done, d]
@@ -79,7 +82,8 @@ export function WritePractice({ char }: { char: string }) {
       const right = next.filter((x) => x.firstTry).length
       const p = Math.round((right / total) * 100)
       play('level')
-      recordActivity('write', 1)
+      // Paid by how well it went: mostly first-try strokes = full, some = small, all drawn for you = nothing.
+      setXp(award('write', p >= 70 ? 'right' : right > 0 ? 'wrong' : 'reveal'))
       saveScore(char, p)
       if (info) speak(info.say)
       setMsg(p === 100 ? 'Perfect! 完璧！' : p >= 70 ? 'Nice work! よくできました！' : 'Done! Try it once more to make it stick.')
@@ -215,7 +219,7 @@ export function WritePractice({ char }: { char: string }) {
             <Card>
               <p className="text-xs font-bold tracking-widest text-muted uppercase">Finished</p>
               <p className="mt-1 text-3xl font-bold">{score} / {total} <span className="text-base font-normal text-muted">strokes right first time ({pct}%)</span></p>
-              <p aria-live="polite" className="mt-1 text-muted">{msg}</p>
+              <p aria-live="polite" className="mt-1 text-muted">{msg} {finished && <XpTag xp={xp} />}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button onClick={() => { play('tap'); reset() }} className="min-h-11 rounded-full border border-line bg-card px-4 py-2 hover:border-ink">Again</button>
                 {nav.next && <button autoFocus onClick={() => go(nav.next)} className="min-h-11 rounded-full bg-ink px-4 py-2 text-card">Next: <span lang="ja">{nav.next}</span> →</button>}

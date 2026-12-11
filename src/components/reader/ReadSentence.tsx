@@ -28,14 +28,20 @@ export function ReadSentence({ s, a, furigana, picked, onPick, translate, showEn
     <div className="group py-1.5">
       <div className="flex items-start gap-2">
         <p lang="ja" className="min-w-0 flex-1 font-display text-2xl leading-[2.1] font-bold sm:text-[1.7rem]">
-          {a ? a.words.map((w, i) => (
-            <button key={i} type="button" onClick={() => { play('tap'); speak(shown(w)); onPick(picked === i ? null : i) }}
-              aria-expanded={picked === i} title={w.gloss}
-              className={`${ROLES[w.role].text} rounded-md px-px transition-colors hover:bg-faint ${picked === i ? 'bg-faint ring-2 ring-ink/30' : ''}`}>
-              <Ruby jp={shown(w)} reading={rubyReading(w)} show={furigana} />
-            </button>
-          )) : <span className="text-muted">{s.body}</span>}
-          <span className="text-r-mark">{s.end}</span>
+          {a ? a.words.map((w, i) => {
+            const btn = (
+              <button key={i} type="button" onClick={() => { play('tap'); speak(shown(w)); onPick(picked === i ? null : i) }}
+                aria-expanded={picked === i} title={w.gloss}
+                className={`${ROLES[w.role].text} rounded-md px-px transition-colors hover:bg-faint ${picked === i ? 'bg-faint ring-2 ring-ink/30' : ''}`}>
+                <Ruby jp={shown(w)} reading={rubyReading(w)} show={furigana} />
+              </button>
+            )
+            // Keep the closing 。！？ on the same line as the last word.
+            return i === a.words.length - 1 && s.end
+              ? <span key={i} className="whitespace-nowrap">{btn}<span className="text-r-mark">{s.end}</span></span>
+              : btn
+          }) : <span className="text-muted">{s.body}<span className="text-r-mark">{s.end}</span></span>}
+          {a && !a.words.length && <span className="text-r-mark">{s.end}</span>}
         </p>
         <div className="flex shrink-0 gap-1 pt-1.5">
           {canSpeak && (

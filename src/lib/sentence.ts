@@ -3,8 +3,10 @@ import { toHiragana } from 'wanakana'
 import { PARTICLES } from '../data/particles'
 import type { Role } from '../data/roles'
 import { conjugate, type WordType } from './conjugate'
-import { deinflect, posFits, type Deinflection } from './deinflect'
-import { lookup, lookupForm, type DictEntry } from './dictionary'
+import { countedEntry, parseCounted } from './counters'
+import { correctWord } from './fixup'
+import { deinflect, formName, posFits, type Deinflection } from './deinflect'
+import { lookup, lookupForm, type DictEntry, type DictSense, toEntryKey } from './dictionary'
 import { splitInput } from './segment'
 
 export type Word = {
@@ -26,18 +28,22 @@ export type Word = {
   forms?: string
   /** What this word is a short form of, with a note. */
   short?: { full: string; note: string }
+  /** A more specific label than the role's own ("Description (… is)"). */
+  roleLabel?: string
 }
 
 /** Everyday contractions: the short spoken form and the full form it comes from. */
 const CONTRACTIONS: [RegExp, string, string][] = [
-  [/^です$/, 'であります / でございます', 'です is usually explained as a worn-down であります: で (from に + て) + あります ("exists") = "is". The long forms live on as formal である (writing) and でございます (very polite speech).'],
   [/^なん$/, 'なに (何)', 'なに shortens to なん before d, t and n sounds: なんですか, なんで.'],
   [/^じゃ/, 'では', 'じゃ is the spoken form of では: じゃない = ではない.'],
   [/^って$/, 'と / という', 'って is casual for the quoting と or という.'],
   [/ちゃ(う|った)$/, '〜てしまう', 'ちゃう / ちゃった = てしまう / てしまった: "end up doing", "did it (oops)".'],
   [/じゃ(う|った)$/, '〜でしまう', 'じゃう / じゃった = でしまう / でしまった.'],
+  [/ちゃ(いけない|だめ)$/, '〜ては', 'ちゃ = ては: 食べちゃだめ = 食べてはだめ ("you mustn\'t eat it").'],
   [/て(る|た|ます)$/, '〜ている', 'Spoken Japanese drops the い: 食べてる = 食べている.'],
+  [/とく$|といた$/, '〜ておく', 'とく = ておく ("do in advance"): 買っとく = 買っておく.'],
   [/なきゃ$/, '〜なければ', 'なきゃ = なければ ("have to", with いけない left unsaid).'],
+  [/なくちゃ$/, '〜なくては', 'なくちゃ = なくては ("have to", with いけない left unsaid).'],
   [/^すいません$/, 'すみません', 'すいません is a relaxed way to say すみません.'],
   [/^ありがと$/, 'ありがとう', 'Clipped casual ありがとう.'],
   [/^おはよう$/, 'おはようございます', 'With friends; add ございます for the polite full form.'],
@@ -46,9 +52,15 @@ const CONTRACTIONS: [RegExp, string, string][] = [
   [/^ん(だ|です)/, 'の (のだ / のです)', 'ん is the spoken form of の: んです = のです.'],
 ]
 
+/** "Short for": only when the word's main meaning is a clipped form (not a rare later sense). */
+export function abbreviationOf(e?: DictEntry): string | undefined {
+  const s = e?.senses[0]
+  return s && s.misc.includes('abbreviation') && s.xref?.length ? s.xref[0] : undefined
+}
+
 function shortFor(jp: string, e?: DictEntry, via?: Deinflection): Word['short'] {
-  const abbr = e?.senses.find((s) => s.misc.includes('abbreviation') && s.xref?.length)
-  if (abbr) return { full: abbr.xref![0], note: 'Abbreviation: the casual everyday word is a clipped form of the full one.' }
+  const abbr = abbreviationOf(e)
+  if (abbr) return { full: abbr, note: 'Abbreviation: the casual everyday word is a clipped form of the full one.' }
   for (const [re, full, note] of CONTRACTIONS) {
     // Endings like てる only count for words not found as typed (捨てる is a real verb).
     if (!re.source.startsWith('^') && e && !via) continue
@@ -111,6 +123,8 @@ const COPULA: Record<string, string> = {
   じゃありません: 'is not (polite)',
   ではありません: 'is not (formal)',
   じゃなかった: 'was not (casual)',
+  かもしれません: 'might be (polite)',
+  かもしれない: 'might be',
 }
 
 /** Role of the word in front of each particle. */
@@ -123,32 +137,109 @@ const BEFORE: Record<string, Role> = {
 const KANJI = /[㐀-鿿々]/
 
 /** Time words and adverbs that work without a particle (昨日 = "yesterday"). */
-const TIME = new Set(['昨日', '今日', '明日', '今', '毎日', '毎朝', '毎晩', '今朝', '今晩', '今夜', '今年', '去年', '来年', '先週', '来週', '今週', '先月', '来月', '今月', '朝', '昼', '夜', '週末', 'いつも', '時々', 'よく', 'また', 'もう', 'まだ', 'すぐ', 'ちょっと', 'たくさん', 'とても', 'あとで', '後で', '最近', '一緒に', '全然', '少し', '本当に'])
+const TIME = new Set(['昨日', '今日', '明日', '今', '毎日', '毎朝', '毎晩', '今朝', '今晩', '今夜', '今年', '去年', '来年', '先週', '来週', '今週', '先月', '来月', '今月', '朝', '昼', '夜', '週末', 'いつも', '時々', 'よく', 'また', 'もう', 'まだ', 'すぐ', 'ちょっと', 'たくさん', 'とても', 'あとで', '後で', '最近', '一緒に', '全然', '少し', '本当に', '一日中', 'きのう', 'きょう', 'あした', 'いま', 'まいにち', 'ぜんぶ', '全部', 'みんな', '皆'])
+
+/** Question words: "who / what" ones and "when / where / how" ones. */
+const Q_WHAT = new Set(['何', 'なに', 'なん', '誰', 'だれ', 'どれ', 'どちら', 'どっち', 'どなた'])
+const Q_DETAIL = new Set(['どこ', '何処', 'いつ', '何時', 'どう', 'いくら', 'いくつ', 'なぜ', 'どうして', 'どんな', 'どの', 'どのくらい', 'どれくらい'])
+
+// The verbs beginners meet first; their forms win over rarer words that read the same.
+const CORE_VERBS = ['いく', 'くる', 'いう', 'する', 'いる', 'ある', 'なる', 'みる', 'たべる', 'のむ', 'かう', 'よむ', 'かく', 'きく', 'はなす', 'まつ', 'つくる', 'わかる', 'おきる', 'ねる', 'かえる', 'あう', 'とる', 'でる', 'はいる', 'しる', 'すむ', 'もつ', 'あそぶ', 'およぐ', 'はたらく', 'やすむ', 'つかう', 'おしえる', 'ならう', 'わすれる', 'おぼえる', 'あける', 'しめる']
+const coreRank = (kana: string) => {
+  const i = CORE_VERBS.indexOf(kana)
+  return i < 0 ? 0 : 10 + (CORE_VERBS.length - i) / 100
+}
+const commonness = (es: DictEntry[]) => Math.max(0, ...es.map((e) => Number(e.common) || 0))
+
+/** Senses a learner should not meet first. */
+export const HIDDEN_MISC = /vulgar|X-rated|archaic|obsolete|rare/
+const HIDDEN_GLOSS = /\b(penis|dick|vagina|sexual intercourse|fuck)/i
+export const hiddenSense = (s: DictSense) => s.misc.some((m) => HIDDEN_MISC.test(m)) || s.gloss.some((g) => HIDDEN_GLOSS.test(g))
+
+/** Grammar nouns whose first dictionary sense is not the everyday one. */
+const GLOSS_FIX: Record<string, string> = {
+  ため: 'for the sake of; for; because of', こと: 'thing; matter (makes a verb a noun)', もの: 'thing; object',
+  とき: 'time; when', ところ: 'place; point (about to / just did)', はず: 'should be; expected to', つもり: 'intention; plan',
+  よう: 'like; as if; so that', ほう: 'side; direction (…the better)', まま: 'as it is; unchanged', うち: 'inside; while; home',
+}
+
+/** A short meaning for an entry: its first ordinary sense. */
+export function meaningOf(e: DictEntry): string {
+  const fix = GLOSS_FIX[e.kana[0]]
+  if (fix && (!e.kanji[0] || e.usuallyKana)) return fix
+  const s = e.senses.find((x) => !hiddenSense(x)) ?? e.senses[0]
+  return s?.gloss.slice(0, 2).join('; ') ?? ''
+}
+
+/** Of words read the same, show first those whose main reading this is, then the common ones. */
+// Everyday picks among same-sounding words (うち is "home" for beginners, not "inside")
+const PREFER: Record<string, string> = { うち: '家', はし: '箸', あめ: '雨', かみ: '紙', き: '木', め: '目', は: '歯', ひ: '日' }
+
+function rankDirect(kana: string, es: DictEntry[]): DictEntry[] {
+  const key = toEntryKey(kana)
+  const score = (e: DictEntry) => (toEntryKey(e.kana[0]) === key ? 10 : 0) + (Number(e.common) || 0) + (PREFER[key] && e.kanji.includes(PREFER[key]) ? 5 : 0)
+  return es.map((e, i) => ({ e, i, s: score(e) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.e)
+}
+
+/** A number (with or without a counter) alongside what the dictionary has for the same text. */
+function withNumber(counted: DictEntry, direct: DictEntry[]): DictEntry[] {
+  const rest = direct.filter((e) => e.pos !== 'number')
+  // A very common ordinary word that reads the same wins (にほん is 日本, not 2本)
+  const word = rest.find((e) => e.common >= 5 && !/number|counter/.test(e.pos) && !e.kanji.some((k) => /^[一二三四五六七八九十百千万０-９0-9]/.test(k)))
+  return word ? [...rest, counted] : [counted, ...rest]
+}
+
+export type FindOpts = {
+  /** Also accept a bare ます-stem (会い in 会いに行きます); only sensible inside a sentence. */
+  stem?: boolean
+}
 
 /** Find a word directly, or through its dictionary form when it is conjugated. */
-export async function findWord(text: string): Promise<{ entries: DictEntry[]; via?: Deinflection }> {
-  if (KANJI.test(text)) {
+export async function findWord(text: string, opts: FindOpts = {}): Promise<{ entries: DictEntry[]; via?: Deinflection }> {
+  if (KANJI.test(text) || /[0-9０-９]/.test(text)) {
     const direct = await lookupForm(text)
+    const counted = countedEntry(text)
+    if (counted) return { entries: withNumber(counted, direct) }
     if (direct.length || !/[ぁ-ん]$/.test(text)) return { entries: direct }
-    // Conjugated kanji verbs and adjectives: 食べました → 食べる, 高かった → 高い.
-    for (const d of deinflect(text)) {
+    // Conjugated kanji verbs and adjectives: 食べました → 食べる, 高かった → 高い, 行って → 行く (not 行う).
+    let best: { entries: DictEntry[]; via: Deinflection; score: number } | null = null
+    for (const d of deinflect(text, opts)) {
       const es = (await lookupForm(d.base)).filter((e) => posFits(e.pos, d.type))
-      if (es.length) return { entries: es, via: d }
+      if (!es.length) continue
+      const score = commonness(es) + coreRank(es[0].kana[0]) + (d.label === 'Stem' ? -0.5 : 0)
+      if (!best || score > best.score) best = { entries: es, via: d, score }
     }
-    return { entries: [] }
+    return best ? { entries: best.entries, via: best.via } : { entries: [] }
   }
-  const kana = toHiragana(text)
-  const direct = await lookup(kana)
-  if (direct.length) return { entries: direct }
-  const steps = [...deinflect(kana), ...(/てる$|でる$/.test(kana) ? deinflect(kana.slice(0, -1) + 'いる') : [])]
+  // Keep ー as typed (コーヒー): toHiragana would spell the long vowel out (こうひい) and miss it
+  const kana = /ー/.test(text) ? toEntryKey(text) : toHiragana(text)
+  const direct = rankDirect(kana, await lookup(kana))
+  const counted = countedEntry(kana)
+  if (counted) return { entries: withNumber(counted, direct) }
+  const steps = [...deinflect(kana, opts), ...(/てる$|でる$/.test(kana) ? deinflect(kana.slice(0, -1) + 'いる') : [])]
+  // Every reading, best first: the most common word wins, and the core verbs
+  // (行く, 来る, 言う, する…) beat rarer look-alikes (いきます is 行きます, not 生きます).
+  let best: { entries: DictEntry[]; via: Deinflection; score: number } | null = null
   for (const d of steps) {
     const es = (await lookup(d.base)).filter((e) => posFits(e.pos, d.type))
-    if (es.length) return { entries: es, via: d }
+    if (!es.length) continue
+    // Core verbs in list order: いって is 行って before 言って
+    const score = commonness(es) + coreRank(d.base) + (d.label === 'Stem' ? -0.5 : 0)
+    if (!best || score > best.score) best = { entries: es, via: d, score }
   }
+  // A plain dictionary hit wins unless a core verb form reads the same (いって is 行って, not 一手)
+  // (only when the direct hit is not itself a verb or adjective, and not for can/passive/causative
+  // readings: かえる stays 帰る, it is not "can buy"; nor for bare stems: あい stays 愛)
+  const coreForm = best && coreRank(best.via.base) > 0 && !/^(Can|Passive|Make|Stem)/.test(best.via.label) &&
+    direct.every((e) => /^noun|^number|^counter/.test(e.pos))
+  if (direct.length && !coreForm) return { entries: direct }
+  if (best) return { entries: best.entries, via: best.via }
+  if (direct.length) return { entries: direct }
   // Two steps, e.g. はずされた → はずされる (past) → はずす (passive).
   for (const d of steps) {
-    if (d.type !== 'ichidan') continue
+    if (d.type !== 'ichidan' || d.aux) continue
     for (const d2 of deinflect(d.base)) {
+      if (d2.aux) continue
       const es = (await lookup(d2.base)).filter((e) => posFits(e.pos, d2.type))
       if (es.length) return { entries: es, via: { ...d2, label: `${d2.label}, ${d.label}`, polite: d.polite } }
     }
@@ -158,6 +249,13 @@ export async function findWord(text: string): Promise<{ entries: DictEntry[]; vi
 
 /** Reading of a conjugated kanji form: 食べました with base 食べる (たべる) → たべました. */
 function readingOf(text: string, base: string, baseKana: string): string {
+  // 来る changes its vowel: 来た きた, 来ない こない, 来れば くれば
+  const ku = text.lastIndexOf('来')
+  if (base.endsWith('来る') && ku >= 0 && baseKana.endsWith('くる')) {
+    const rest = text.slice(ku + 1)
+    const v = /^(な|よ|られ|させ|い$|さ)/.test(rest) ? 'こ' : /^れ/.test(rest) ? 'く' : rest === 'る' || rest.startsWith('る') ? 'く' : 'き'
+    return baseKana.slice(0, -2) + v + rest
+  }
   let n = 0
   while (n < text.length && text[n] === base[n]) n++
   return baseKana.slice(0, baseKana.length - (base.length - n)) + text.slice(n)
@@ -182,9 +280,38 @@ export function tokens(input: string): string[] {
   return input.toLowerCase().replace(/[?？.!！。、,，]/g, ' ').trim().split(/\s+/).filter(Boolean)
 }
 
+const PEOPLE = new Set(['友達', 'ともだち', '家族', '先生', '母', '父', '彼', '彼女', 'みんな', '誰', '妹', '弟', '姉', '兄', '子供', '友人'])
+const isVerbish = (w: Word) => !!w.via || /verb|adjective/.test(w.entry?.pos ?? '')
+const MOTION = new Set(['いく', 'くる', 'かえる', '行く', '来る', '帰る'])
+
+/** A word read as a bare ます-stem: 会い in 会いに行きます. */
+async function asStem(w: Word): Promise<Word | null> {
+  const { entries, via } = await findWord(KANJI.test(w.typed) ? w.typed : w.reading, { stem: true })
+  if (via?.label !== 'Stem' || !entries[0]) return null
+  const e = entries[0]
+  const kana = KANJI.test(w.typed) ? readingOf(w.typed, via.base, e.kana[0]) : w.reading
+  return { ...w, entry: e, via, reading: kana, jp: KANJI.test(w.typed) ? w.typed : conjugatedJp(e, kana, via), baseJp: written(e), gloss: `${meaningOf(e)} (stem: "to …")` }
+}
+
+const SMALL_NUM = new Set(['いち', 'に', 'さん', 'よん', 'よ', 'し', 'ご', 'ろく', 'なな', 'しち', 'はち', 'きゅう', 'く', 'じゅう', 'なん'])
+/** "san ji", "nijuu sai", "sanbyaku en" typed with a space: one number word. */
+function joinCounters(parts: string[]): string[] {
+  const out: string[] = []
+  for (const t of parts) {
+    const prev = out.at(-1)
+    if (prev !== undefined) {
+      const pk = toHiragana(prev), k = toHiragana(t)
+      const num = SMALL_NUM.has(pk) || (parseCounted(pk) && !parseCounted(pk)!.counter)
+      if (num && !/[a-z]/.test(pk + k) && parseCounted(pk + k)?.counter) { out[out.length - 1] = prev + t; continue }
+    }
+    out.push(t)
+  }
+  return out
+}
+
 export async function analyze(input: string): Promise<Analysis> {
   // Japanese typed without spaces (名前は何ですか) is split into words first.
-  const parts = await splitInput(tokens(input))
+  const parts = await splitInput(joinCounters(tokens(input)))
   const question = /[?？]\s*$/.test(input)
 
   const words: Word[] = await Promise.all(parts.map(async (t, i): Promise<Word> => {
@@ -196,18 +323,45 @@ export async function analyze(input: string): Promise<Analysis> {
     }
     if (COPULA[kana]) return { typed: t, jp: kana, reading: kana, role: 'action', kind: 'copula', gloss: COPULA[kana] }
 
-    const { entries, via } = await findWord(t)
+    let { entries, via } = await findWord(t, { stem: KANJI.test(t) })
+    // Romaji with a long vowel left out (tokyo → 東京, biiru → ビール)
+    if (!entries.length && /^[a-z]+$/.test(t)) {
+      const fix = await correctWord(kana)
+      if (fix) ({ entries, via } = await findWord(fix))
+    }
     const e = entries[0]
     if (!e) return { typed: t, jp: kana, reading: kana, role: 'other', kind: 'unknown', gloss: /[a-z]/.test(kana) ? 'keep typing…' : 'not found' }
-    const meaning = e.senses[0]?.gloss.slice(0, 2).join('; ') ?? ''
-    const reading = KANJI.test(t) ? (via ? readingOf(t, via.base, e.kana[0]) : e.kana[0]) : kana
+    const meaning = meaningOf(e)
+    const written_ = KANJI.test(t) || /[0-9０-９]/.test(t)
+    const reading = written_ ? (via ? readingOf(t, via.base, e.kana[0]) : e.kana[0]) : kana
+    // Never rewrite what was typed: kana becomes kanji only when it is this word's own reading
+    const ownReading = e.kana.some((k) => toEntryKey(k) === toEntryKey(kana)) || /^[a-z]+$/.test(t)
     return {
       typed: t, reading, role: 'other', kind: 'word', entry: e, via,
-      jp: KANJI.test(t) ? t : via ? conjugatedJp(e, kana, via) : written(e),
+      // Kana typed on a Japanese keyboard stays exactly as typed; romaji is shown in its usual writing
+      jp: written_ || /[ぁ-ゟ゠-ヿ]/.test(t) ? t : via ? conjugatedJp(e, kana, via) : ownReading ? written(e) : kana,
       baseJp: via ? written(e) : undefined,
-      gloss: via ? `${meaning} (${via.label.toLowerCase()}${via.polite ? ', polite' : ''})` : meaning,
+      gloss: via ? `${meaning} (${via.en ? via.en.replace(/…-?(ing|ed)/g, '-$1').replace(/\s*…\s*/g, ' ').replace(/\s+([,)])/g, '$1').replace(/\s+/g, ' ').trim() : via.label.toLowerCase()}${via.polite && !/polite/.test(via.en) ? ', polite' : ''})` : meaning,
     }
   }))
+
+  // にほん between を and a verb is 二本 ("two bottles"), not 日本
+  for (let i = 1; i + 1 < words.length; i++) {
+    const w = words[i], prev = words[i - 1], next = words[i + 1]
+    if (w.kind !== 'word' || !/^[a-z]+$/.test(w.typed) || w.entry?.id.startsWith('num:')) continue
+    if (!(prev.kind === 'particle' && /^[をが]$/.test(prev.jp) && (isVerbish(next) || /^(ください|お願いします)$/.test(next.jp)))) continue
+    const n = countedEntry(w.reading)
+    if (n) words[i] = { ...w, entry: n, via: undefined, baseJp: undefined, jp: n.kanji[0], gloss: n.senses[0].gloss[0] }
+  }
+
+  // A noun-looking word before に + 行く / 来る is often a ます-stem: 会いに行く = "go to meet".
+  for (let i = 0; i + 2 < words.length; i++) {
+    const w = words[i], go = words[i + 2]
+    if (w.kind !== 'word' || w.via || words[i + 1].jp !== 'に') continue
+    if (!MOTION.has(go.via?.base ?? go.entry?.kana[0] ?? '')) continue
+    const s = await asStem(w)
+    if (s) words[i] = s
+  }
 
   // Roles: a word takes its role from the particle after it; the end of the sentence is the action.
   let tail = words.length
@@ -217,17 +371,61 @@ export async function analyze(input: string): Promise<Analysis> {
   // 何 is read なん before で/だ/の/と and counters' sounds (何ですか), なに elsewhere (何を).
   words.forEach((w, i) => {
     const next = words[i + 1]?.reading ?? ''
-    if (w.jp === '何' && /^[でだのとじ]/.test(next)) w.reading = 'なん'
+    if (w.jp === '何') w.reading = /^[でだのとじ]/.test(next) ? 'なん' : 'なに'
   })
+  // と joins nouns ("and") when a noun and a particle follow; otherwise it is "with" or quoting.
+  // 友達と = "with a friend": with people, と usually means "with"
+  const person = (w?: Word) => !!w && (PEOPLE.has(w.jp) || /\b(friend|person|people|mother|father|teacher|family|brother|sister|boyfriend|girlfriend|child|wife|husband|he|she|everyone)\b/.test(w.entry?.senses[0]?.gloss.join(' ') ?? ''))
+  const andAt = (j: number) => {
+    const next = words[j + 1], after = words[j + 2]
+    return words[j]?.jp === 'と' && next?.kind === 'word' && !isVerbish(next) && after?.kind === 'particle' && after.jp !== 'と' && !(person(words[j - 1]) && after.jp !== 'が' && after.jp !== 'は')
+  }
+  words.forEach((w, j) => {
+    if (w.kind !== 'particle' || w.jp !== 'と') return
+    const next = words[j + 1]
+    if (andAt(j)) w.gloss = '"and" (joins two nouns)'
+    else if (next && /^(いう|おもう|言う|思う)$/.test(next.via?.base ?? next.entry?.kana[0] ?? '')) w.gloss = 'quote marker: "…" / that …'
+    else w.gloss = '"with" (together with someone)'
+  })
+
+  const pending = new Set<number>()
   words.forEach((w, i) => {
     if (w.kind === 'particle' || w.kind === 'copula') return
     const next = words[i + 1]
-    if (next?.kind === 'particle' && BEFORE[next.jp] && !(ENDERS.has(next.jp) && i + 1 >= tail)) w.role = BEFORE[next.jp]
-    else if (i >= tail - 1) w.role = 'action'
+    const pos = w.entry?.pos ?? ''
+    if (next?.kind === 'particle' && BEFORE[next.jp] && !(ENDERS.has(next.jp) && i + 1 >= tail)) {
+      w.role = BEFORE[next.jp]
+      // 私の本を / 犬と猫が: the word takes the role of the noun it belongs to
+      if (next.jp === 'の' || next.jp === 'や' || andAt(i + 1)) pending.add(i)
+    } else if (i === tail - 1) {
+      // The predicate: a verb is the action; a noun or adjective before です describes the topic.
+      if (/^number/.test(pos)) { w.role = 'detail'; w.roleLabel = 'How many / how much' }
+      else if (Q_WHAT.has(w.jp)) { w.role = 'topic'; w.roleLabel = 'Who / what? (question word)' }
+      else if (Q_DETAIL.has(w.jp)) { w.role = 'detail'; w.roleLabel = 'When / where / how? (question word)' }
+      else {
+        w.role = 'action'
+        const verb = (w.via && w.via.type !== 'adj-i') || /^verb/.test(pos)
+        if (!verb && w.kind === 'word') w.roleLabel = 'Description (… is)'
+      }
+    }
     // A noun right before する is part of the action (勉強 + しました).
     else if (next?.kind === 'word' && (next.entry?.kana[0] === 'する' || next.via?.base === 'する')) w.role = 'action'
-    else if (TIME.has(w.jp) || /adverb/.test(w.entry?.pos ?? '')) w.role = 'detail'
+    else if (/^number/.test(pos)) { w.role = 'detail'; w.roleLabel = 'How many / how much' }
+    else if (TIME.has(w.jp) || /adverb/.test(pos)) w.role = 'detail'
+    else if (Q_DETAIL.has(w.jp)) w.role = 'detail'
+    // Greetings and interjections at the start: calling out
+    else if (i === 0 && /interjection|expression/.test(pos)) w.role = 'other'
+    else if (w.kind === 'unknown') w.role = 'other'
+    else pending.add(i)
   })
+  // Modifiers (この, 高い, 私の, 犬と) share the role of the noun they belong to; anything else is a detail.
+  for (let i = words.length - 1; i >= 0; i--) {
+    if (!pending.has(i)) continue
+    const head = words.slice(i + 1).find((x) => x.kind === 'word' || x.kind === 'unknown')
+    const keep = words[i + 1]?.kind === 'particle' && BEFORE[words[i + 1].jp] && words[i + 1].jp !== 'の' && words[i + 1].jp !== 'や' && !andAt(i + 1)
+    if (keep) continue
+    words[i].role = head && ['topic', 'object', 'detail'].includes(head.role) && head.role !== 'action' ? head.role : 'detail'
+  }
 
   const has = (jp: string) => words.some((w) => w.kind === 'particle' && w.jp === jp)
   const notes: string[] = []
@@ -245,12 +443,31 @@ export async function analyze(input: string): Promise<Analysis> {
   return { words, jp, notes }
 }
 
+/** A word-by-word literal gloss: "name · (topic) · what · is · ?". */
+export function literalGloss(a: Analysis): string {
+  const PART: Record<string, string> = {
+    は: '(topic)', が: '(subject)', を: '(object)', に: 'to / at', で: 'at / by', へ: 'toward', の: "'s", と: 'and / with', も: 'also',
+    か: '?', から: 'from', まで: 'until', ね: 'right?', よ: '!', や: 'and', より: 'than', けど: 'but', だけ: 'only', しか: 'only',
+  }
+  return a.words.map((w) => {
+    if (w.kind === 'particle') return w.jp === 'と' && /^"and"/.test(w.gloss) ? 'and' : PART[w.jp] ?? w.jp
+    if (w.kind === 'copula') return w.gloss.replace(/\s*\(.*\)$/, '')
+    if (w.kind === 'unknown') return w.jp
+    if (w.entry?.id.startsWith('num:')) return w.gloss.split(';')[0]
+    const g = w.gloss.split(/[;(]/)[0].replace(/^to be /, 'be ').replace(/^to /, '').trim()
+    // Conjugated words keep their tag: "buy (did, polite)"
+    const tag = w.via ? w.gloss.match(/\(([^()]*)\)$/)?.[1] : undefined
+    return (g || w.jp) + (tag ? ` (${tag})` : '')
+  }).join(' · ')
+}
+
 function typeOf(pos: string): WordType | null {
   if (/ichidan/.test(pos)) return 'ichidan'
   if (/godan/.test(pos)) return 'godan'
   if (/verb \(する\)/.test(pos)) return 'suru'
   if (/くる/.test(pos)) return 'kuru'
   if (/^い-adjective/.test(pos)) return 'adj-i'
+  if (/^な-adjective/.test(pos)) return 'adj-na'
   return null
 }
 
@@ -258,7 +475,7 @@ function typeOf(pos: string): WordType | null {
 export function formsOf(w: Pick<Word, 'jp' | 'kind' | 'entry' | 'via'>): string | undefined {
   if (w.kind === 'copula') return COPULA_FORMS[w.jp]
   const e = w.entry
-  if (!e || w.kind !== 'word') return undefined
+  if (!e || w.kind !== 'word' || e.id.startsWith('num:')) return undefined
   const type = w.via?.type ?? typeOf(e.pos)
   if (!type) return undefined
   const base = w.via?.base ?? e.kana[0]
@@ -266,11 +483,20 @@ export function formsOf(w: Pick<Word, 'jp' | 'kind' | 'entry' | 'via'>): string 
   const full = type === 'suru' && !base.endsWith('する') ? base + 'する' : base
   const all = conjugate(full, type) ?? []
   const show = (kana: string) => conjugatedJp(e, kana, { base, type })
-  const baseJp = show(full)
+  const baseJp = KANJI.test(base) ? full : show(full)
   if (w.via) {
-    const label = w.via.label.toLowerCase()
-    const partner = w.via.label.includes(',') ? undefined : all.find((f) => f.label === w.via!.label && !!f.polite !== w.via!.polite)
-    return `${w.via.polite ? 'polite ' : ''}${label} form of ${baseJp}${partner ? ` · ${partner.polite ? 'polite' : 'casual'}: ${show(partner.jp)}` : ''}`
+    const v = w.via
+    const name = formName(v.label, v.polite)
+    if (v.aux) {
+      const other = v.aux.pair && w.jp.endsWith(v.aux.tail) ? w.jp.slice(0, -v.aux.tail.length) + v.aux.pair : ''
+      return `${name} of ${baseJp}${other ? ` · ${v.polite ? 'casual' : 'polite'}: ${other}` : ''}`
+    }
+    const partner = v.label.includes(',') ? undefined : all.find((f) => f.label === v.label && !!f.polite !== v.polite)
+    return `${name} of ${baseJp}${partner ? ` · ${partner.polite ? 'polite' : 'casual'}: ${KANJI.test(base) ? partner.jp : show(partner.jp)}` : ''}`
+  }
+  if (type === 'adj-na') {
+    const b = written(e)
+    return `な-adjective · polite: ${b}です · past: ${b}だった · not: ${b}じゃない · before a noun: ${b}な`
   }
   if (type === 'adj-i') {
     const past = all.find((f) => f.label === 'Past' && !f.polite)
@@ -279,5 +505,29 @@ export function formsOf(w: Pick<Word, 'jp' | 'kind' | 'entry' | 'via'>): string 
   }
   const polite = all.find((f) => f.label === 'Present' && f.polite)
   const past = all.find((f) => f.label === 'Past' && !f.polite)
-  return `dictionary (casual) form${polite ? ` · polite: ${show(polite.jp)}` : ''}${past ? ` · past: ${show(past.jp)}` : ''}`
+  return `${polite ? `polite: ${show(polite.jp)} · ` : ''}plain: ${baseJp} (dictionary form)${past ? ` · past: ${show(past.jp)}` : ''}`
+}
+
+const glossCache = new Map<string, Promise<string>>()
+/**
+ * Short meaning of one part of a sentence, for hover glosses. Uses the written form first, so
+ * 暑かった is "hot", not あつかった "dealt with"; conjugated forms use their verb's meaning.
+ */
+export function glossFor(jp: string, reading?: string): Promise<string> {
+  const key = `${jp}|${reading ?? ''}`
+  let p = glossCache.get(key)
+  if (!p) {
+    p = (async () => {
+      // Grammar words are not looked up (の is "'s", not 野 "field")
+      if (COPULA[jp]) return COPULA[jp].replace(/\s*\(.*\)$/, '')
+      if (PARTICLE_SET.has(jp)) return PARTICLE_GLOSS[jp]?.replace(/\s*\(.*\)$/, '') ?? (PARTICLES.find((x) => x.mark === jp)?.role ?? 'particle')
+      if (jp === 'ん') return "(explaining: it's that…)"
+      let found = await findWord(jp, { stem: KANJI.test(jp) })
+      if (!found.entries.length && reading && reading !== jp) found = await findWord(reading)
+      const e = found.entries.find((x) => x.kanji.some((k) => k[0] === jp[0])) ?? found.entries[0]
+      return e ? meaningOf(e).split(';')[0].trim() : ''
+    })().catch(() => '')
+    glossCache.set(key, p)
+  }
+  return p
 }

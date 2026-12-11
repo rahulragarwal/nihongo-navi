@@ -31,7 +31,7 @@ const TABS: Tab[] = [
   { key: 'listening', group: 'ears', title: 'Listening', jp: '聞き取り', icon: '聞', blurb: 'Hear a sentence, pick its meaning', count: () => `${listeningPool().length} sentences`, render: () => <Listening /> },
   { key: 'translate', group: 'grammar', title: 'Translate', jp: '翻訳', icon: '訳', blurb: 'Say it in Japanese, polite or casual', count: () => `${TRANSLATE_ITEMS.length} sentences`, render: () => <Translate /> },
   { key: 'reading', group: 'read', title: 'Reading', jp: '読解', icon: '読', blurb: 'Short texts with tap-for-meaning words', count: () => `${READING_TEXTS.length} texts`, render: () => <Reading /> },
-  { key: 'dictation', group: 'ears', title: 'Dictation & cloze', jp: '書き取り', icon: '書', blurb: 'Type what you hear, or fill the missing word', count: () => `${listeningPool().length} sentences`, render: () => <Dictation /> },
+  { key: 'dictation', group: 'ears', title: 'Dictation & cloze', jp: '書き取り', icon: '書', blurb: 'Type what you hear, or fill in the missing word', count: () => `${listeningPool().length} sentences`, render: () => <Dictation /> },
   { key: 'speaking', group: 'ears', title: 'Speaking check', jp: '発音', icon: '話', blurb: 'Say a sentence and see how close it was', count: () => 'Chrome, Edge or Safari', render: () => <Speaking /> },
   { key: 'numbers', group: 'read', title: 'Numbers, time & counters', jp: '数字', icon: '数', blurb: 'Prices, 4時, はつか, さんぼん… read and hear', count: () => '5 topics · both directions', render: () => <Numbers /> },
   { key: 'games', group: 'play', title: 'Games', jp: 'ゲーム', icon: '遊', blurb: 'Kana typing, memory match, daily challenge', count: () => 'New daily challenge every day', render: () => <Games /> },
@@ -61,7 +61,7 @@ export function Practice({ tab }: { tab: string }) {
   if (!t) {
     return (
       <div>
-        <h1 className="text-2xl font-bold">Practice</h1>
+        <h1 className="text-2xl font-bold">Quizzes</h1>
         <p className="mt-1 text-muted">Short rounds with instant feedback. Each answer counts towards your daily goal.</p>
         {GROUPS.map((g) => (
           <section key={g.key} className="mt-6">

@@ -1,4 +1,6 @@
 // Export cards for Anki (File → Import) as tab-separated text, or as CSV for spreadsheets.
+// Both carry a '#' credit line: the meanings come from JMdict (CC BY-SA 4.0).
+import { DATA_ATTRIBUTION } from '../data/credits'
 
 export type ExportRow = { front: string; back: string; reading: string; tags: string[] }
 
@@ -8,14 +10,15 @@ const tagText = (tags: string[]) => tags.map((t) => t.trim().replace(/\s+/g, '_'
 
 /** Anki plain-text import with header directives (Anki 2.1.55+ reads them; older versions skip '#' lines). */
 export function toAnkiTsv(rows: ExportRow[]): string {
-  const head = ['#separator:tab', '#html:false', '#columns:Front\tBack\tReading\tTags', '#tags column:4']
+  // Anki ignores header lines it doesn't know; older versions skip all '#' lines.
+  const head = ['#separator:tab', '#html:false', '#columns:Front\tBack\tReading\tTags', '#tags column:4', `# ${clean(DATA_ATTRIBUTION)}`]
   return [...head, ...rows.map((r) => [clean(r.front), clean(r.back), clean(r.reading), tagText(r.tags)].join('\t'))].join('\n') + '\n'
 }
 
 const csvCell = (s: string) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
 
 export function toCsv(rows: ExportRow[]): string {
-  const lines = [['front', 'back', 'reading', 'tags'], ...rows.map((r) => [r.front, r.back, r.reading, tagText(r.tags)])]
+  const lines = [[`# ${DATA_ATTRIBUTION}`], ['front', 'back', 'reading', 'tags'], ...rows.map((r) => [r.front, r.back, r.reading, tagText(r.tags)])]
   // BOM so Excel opens the Japanese text as UTF-8.
   return '﻿' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n') + '\r\n'
 }

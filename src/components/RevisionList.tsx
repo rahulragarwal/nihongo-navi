@@ -8,7 +8,8 @@ type Filter = 'all' | Status
 
 const STATUS: Record<Status, { label: string; cls: string }> = {
   new: { label: 'New', cls: 'border-line text-muted' },
-  practise: { label: 'Practise', cls: 'border-r-particle/40 bg-r-particle/10 text-r-particle' },
+  practise: { label: 'Learning', cls: 'border-r-particle/40 bg-r-particle/10 text-r-particle' },
+  young: { label: 'Young', cls: 'border-r-action/30 text-r-action' },
   known: { label: 'Known', cls: 'border-r-action/40 bg-r-action/10 text-r-action' },
 }
 
@@ -41,7 +42,7 @@ export function RevisionList({ deck, kanji = KANJI, status, renderCard }: Props)
 
   const prefix = deck === 'hiragana' ? 'h:' : 'k:'
   const counts = (ids: string[]) => {
-    const c = { new: 0, practise: 0, known: 0 }
+    const c: Record<Status, number> = { new: 0, practise: 0, young: 0, known: 0 }
     ids.forEach((id) => c[status(id)]++)
     return c
   }
@@ -54,7 +55,7 @@ export function RevisionList({ deck, kanji = KANJI, status, renderCard }: Props)
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={deck === 'kanji' ? 'Search: tree, き, 木…' : 'Search: ka, か, カ…'}
         className="w-full rounded-full border border-line bg-card px-4 py-1.5 text-sm outline-none focus:border-ink sm:w-auto sm:min-w-0 sm:flex-1" />
       <div className="flex flex-wrap rounded-2xl border border-line bg-card p-0.5 text-sm sm:rounded-full">
-        {(['all', 'new', 'practise', 'known'] as Filter[]).map((f) => (
+        {(['all', 'new', 'practise', 'young', 'known'] as Filter[]).map((f) => (
           <button key={f} onClick={() => setFilter(f)}
             className={`min-h-11 rounded-full px-2.5 py-1 whitespace-nowrap sm:min-h-0 ${filter === f ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`}>
             {f === 'all' ? `All ${allIds.length}` : `${STATUS[f].label} ${c[f]}`}
@@ -67,8 +68,9 @@ export function RevisionList({ deck, kanji = KANJI, status, renderCard }: Props)
 
   // Progress bar across the deck
   const bar = (
-    <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-faint print:hidden" title={`${c.known} known · ${c.practise} to practise · ${c.new} new`}>
+    <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-faint print:hidden" title={`${c.known} known (21+ days) · ${c.young} young · ${c.practise} learning · ${c.new} new`}>
       <span className="bg-r-action" style={{ width: `${(c.known / allIds.length) * 100}%` }} />
+      <span className="bg-r-action/40" style={{ width: `${(c.young / allIds.length) * 100}%` }} />
       <span className="bg-r-particle" style={{ width: `${(c.practise / allIds.length) * 100}%` }} />
     </div>
   )

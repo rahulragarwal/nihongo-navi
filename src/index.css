@@ -24,22 +24,52 @@
   --color-r-mark: #a8a29e;      /* punctuation: grey */
 }
 
+/*
+  Theme design layer. Besides the colour tokens every theme sets:
+    --nn-accent   decoration, focus ring and text selection (>= 3:1 on the card)
+    --nn-pill     background of the active menu pill
+    --nn-on-pill  its text colour (>= 4.5:1 on --nn-pill)
+  Theme blocks work on any element, not only <html>: the theme picker puts
+  data-theme / data-mode on its preview tiles to show each theme for real,
+  so every theme block sets its own surfaces, display font and accent.
+*/
+:root { --nn-accent: #2563eb; --nn-pill: var(--color-ink); --nn-on-pill: var(--color-card); }
+
+/* Flag band of the World themes; other themes use their accent (used by the picker tiles). */
+[data-theme] { --nn-band: var(--nn-accent); }
+
 /* ---------- Themes (light) ---------- */
+[data-theme="neutral"] {
+  --color-paper: #fafaf9; --color-card: #ffffff; --color-line: #e7e5e4;
+  --color-ink: #1c1917; --color-muted: #716a65; --color-faint: #f5f5f4;
+  --font-display: "Shippori Mincho", "Yu Mincho", serif;
+  --nn-accent: #2563eb; --nn-pill: #1c1917; --nn-on-pill: #ffffff;
+}
 [data-theme="paper"] {
   --color-paper: #f6f1e7; --color-card: #fffdf8; --color-line: #e6dccb;
-  --color-ink: #2a241c; --color-muted: #7a7064; --color-faint: #f1ebe0;
+  --color-ink: #2a241c; --color-muted: #75695c; --color-faint: #f1ebe0;
+  --font-display: "Shippori Mincho", "Yu Mincho", serif;
+  /* shu-iro: the vermilion of a hanko seal */
+  --nn-accent: #b0412b; --nn-pill: #2a241c; --nn-on-pill: #fffdf8;
 }
 [data-theme="slate"] {
   --color-paper: #f8fafc; --color-card: #ffffff; --color-line: #e2e8f0;
-  --color-ink: #0f172a; --color-muted: #64748b; --color-faint: #f1f5f9;
+  --color-ink: #0f172a; --color-muted: #5d6c82; --color-faint: #f1f5f9;
+  --font-display: "Shippori Mincho", "Yu Mincho", serif;
+  --nn-accent: #2f5fd0; --nn-pill: #0f172a; --nn-on-pill: #ffffff;
 }
 [data-theme="sakura"] {
   --color-paper: #fdf7f8; --color-card: #ffffff; --color-line: #f1dfe3;
-  --color-ink: #2b1d21; --color-muted: #86707a; --color-faint: #faeef1;
+  --color-ink: #2b1d21; --color-muted: #79636d; --color-faint: #faeef1;
+  --color-r-particle: #c2185b;
+  --font-display: "Zen Old Mincho", "Shippori Mincho", serif;
+  --nn-accent: #c2185b; --nn-pill: #c2185b; --nn-on-pill: #ffffff;
 }
 [data-theme="contrast"] {
   --color-paper: #ffffff; --color-card: #ffffff; --color-line: #1c1917;
   --color-ink: #000000; --color-muted: #3f3f46; --color-faint: #f4f4f5;
+  --font-display: "Shippori Mincho", "Yu Mincho", serif;
+  --nn-accent: #000000; --nn-pill: #000000; --nn-on-pill: #ffffff;
 }
 
 /* ---------- Dark mode ---------- */
@@ -53,19 +83,25 @@
   --color-r-particle: #ff7eb6;
   --color-r-other: #56c8de;
   --color-r-mark: #8a847d;
+  --nn-accent: #7aa7ff; --nn-pill: #f2efea; --nn-on-pill: #1d1b1a;
   color-scheme: dark;
 }
 [data-mode="dark"][data-theme="paper"] {
   --color-paper: #16130f; --color-card: #201c16; --color-line: #3a3329; --color-faint: #29241d; --color-ink: #f3ece0; --color-muted: #a89d8c;
+  --nn-accent: #e58466; --nn-pill: #f3ece0; --nn-on-pill: #201c16;
 }
 [data-mode="dark"][data-theme="slate"] {
   --color-paper: #0b1120; --color-card: #111a2e; --color-line: #24304a; --color-faint: #18223a; --color-ink: #e8eefa; --color-muted: #94a3b8;
+  --nn-accent: #7aa2ff; --nn-pill: #e8eefa; --nn-on-pill: #111a2e;
 }
 [data-mode="dark"][data-theme="sakura"] {
   --color-paper: #171114; --color-card: #21181c; --color-line: #3b2b32; --color-faint: #2a1f24; --color-ink: #f7eaef; --color-muted: #b39ca6;
+  --color-r-particle: #ff8cbc;
+  --nn-accent: #ff8cbc; --nn-pill: #ff8cbc; --nn-on-pill: #21181c;
 }
 [data-mode="dark"][data-theme="contrast"] {
   --color-paper: #000000; --color-card: #000000; --color-line: #f4f4f5; --color-faint: #18181b; --color-ink: #ffffff; --color-muted: #d4d4d8;
+  --nn-accent: #ffffff; --nn-pill: #ffffff; --nn-on-pill: #000000;
 }
 
 /* ---------- Colour-blind-safe text palette (Okabe–Ito based) ---------- */
@@ -90,53 +126,133 @@ html { background: var(--color-paper); color: var(--color-ink); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-muted); font-weight: 400; }
 
+/* ---------- Shared finish: focus, selection, scrollbars, active menu pill ---------- */
+:focus-visible { outline: 2px solid var(--nn-accent); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--nn-accent) 26%, transparent); }
+html { scrollbar-color: color-mix(in srgb, var(--nn-accent) 40%, var(--color-line)) var(--color-paper); }
+header nav a.bg-ink { background-color: var(--nn-pill); color: var(--nn-on-pill); }
+
 /* =====================================================================
    Character themes. Each keeps particles clearly apart from objects.
+   Decoration sits at the edges (fixed page background, card corners)
+   at low opacity, never behind running text.
    ===================================================================== */
+
+/* ---------- Neutral: quiet paper-white, soft lift ---------- */
+[data-theme="neutral"] :is(section, article).bg-card { box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 6px 20px -14px rgba(28, 25, 23, 0.18); }
+[data-mode="dark"][data-theme="neutral"] :is(section, article).bg-card { box-shadow: none; }
+
+/* ---------- Washi paper: fibres, sumi ink and a vermilion seal ---------- */
+[data-theme="paper"] body {
+  /* long kozo fibres laid in the sheet */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.018 .16' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .48  0 0 0 0 .40  0 0 0 0 .28  0 0 0 1.1 -.52'/></filter><rect width='100%' height='100%' filter='url(%23f)' opacity='.3'/></svg>");
+  background-attachment: fixed;
+}
+[data-mode="dark"][data-theme="paper"] body {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.018 .16' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .95  0 0 0 0 .9  0 0 0 0 .8  0 0 0 1.1 -.55'/></filter><rect width='100%' height='100%' filter='url(%23f)' opacity='.18'/></svg>");
+}
+[data-theme="paper"] .rounded-2xl.bg-card { box-shadow: 0 1px 0 var(--color-line), 0 10px 24px -20px rgba(80, 60, 30, 0.45); }
+[data-theme="paper"] header > a:first-child::after {
+  /* hanko seal beside the name */
+  content: ""; align-self: center; width: 0.95rem; height: 0.95rem; border-radius: 3px; transform: rotate(-4deg);
+  background: var(--nn-accent); box-shadow: inset 0 0 0 2px var(--nn-accent), inset 0 0 0 3.5px var(--color-card);
+}
+
+/* ---------- Slate: drafting-table grid, crisp cards ---------- */
+[data-theme="slate"] body {
+  background-image: radial-gradient(circle, rgba(15, 23, 42, 0.09) 1px, transparent 1.3px);
+  background-size: 22px 22px; background-attachment: fixed;
+}
+[data-mode="dark"][data-theme="slate"] body { background-image: radial-gradient(circle, rgba(232, 238, 250, 0.07) 1px, transparent 1.3px); }
+[data-theme="slate"] .rounded-2xl.bg-card { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -16px rgba(15, 23, 42, 0.22); }
+[data-mode="dark"][data-theme="slate"] .rounded-2xl.bg-card { box-shadow: 0 8px 24px -16px #000; }
+[data-theme="slate"] :is(section, article).bg-card {
+  /* a short accent tab on the top edge */
+  background-image: linear-gradient(var(--nn-accent), var(--nn-accent));
+  background-size: 2.5rem 3px; background-position: 1.25rem 0; background-repeat: no-repeat;
+}
 
 /* ---------- Nature: forest, moss, paper ---------- */
 [data-theme="nature"] {
   --color-paper: #f1f0e4; --color-card: #fbfaf3; --color-line: #d9d6c1;
-  --color-ink: #223022; --color-muted: #66715e; --color-faint: #ebe9da;
-  --color-r-topic: #1d5fa8; --color-r-object: #9a6b12; --color-r-action: #3f7a12;
+  --color-ink: #223022; --color-muted: #616c59; --color-faint: #ebe9da;
+  --color-r-topic: #1d5fa8; --color-r-object: #926510; --color-r-action: #3a7111;
   --color-r-detail: #7044b8; --color-r-particle: #c2357a; --color-r-other: #11788a;
   --font-display: "Klee One", "Shippori Mincho", serif;
+  --nn-accent: #3f7a12; --nn-pill: #2f5d12; --nn-on-pill: #fbfaf3;
 }
 [data-theme="nature"] body {
   background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><g fill='%234d7c0f' opacity='.13'><path d='M8 112C14 70 46 32 112 18C104 70 66 104 8 112Z'/><path d='M0 120C30 96 62 70 96 34' stroke='%234d7c0f' stroke-width='2' fill='none'/></g></svg>"),
     radial-gradient(ellipse 60% 40% at 10% 0%, rgba(77, 124, 15, 0.10), transparent 70%),
     radial-gradient(ellipse 50% 40% at 100% 100%, rgba(77, 124, 15, 0.10), transparent 70%);
+  background-repeat: no-repeat; background-size: 180px 180px, auto, auto; background-position: left -40px bottom -30px, 0 0, 0 0;
   background-attachment: fixed;
+}
+[data-theme="nature"] .rounded-2xl.bg-card { border-radius: 1.25rem 0.5rem 1.25rem 0.5rem; }
+[data-theme="nature"] :is(section, article).bg-card {
+  /* a leaf in the corner */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g fill='none' stroke='%233f7a12' stroke-width='1.6' opacity='.4' stroke-linecap='round'><path d='M10 54C14 30 32 12 58 8C56 34 38 52 10 54Z'/><path d='M10 54L44 20M22 42l-1-9M30 34l-1-10M22 42l9 1M30 34l10 0'/></g></svg>");
+  background-repeat: no-repeat; background-size: 46px 46px; background-position: right 8px bottom 8px;
 }
 [data-mode="dark"][data-theme="nature"] {
   --color-paper: #101712; --color-card: #18211a; --color-line: #2c3a2e;
   --color-ink: #e9efe2; --color-muted: #9aa893; --color-faint: #1f2a21;
   --color-r-topic: #7fb2ff; --color-r-object: #e3b75a; --color-r-action: #8fd16a;
   --color-r-detail: #c2a2ff; --color-r-particle: #ff86c0; --color-r-other: #63cbdc;
+  --nn-accent: #8fd16a; --nn-pill: #8fd16a; --nn-on-pill: #101712;
+}
+[data-mode="dark"][data-theme="nature"] body {
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><g fill='%238fd16a' opacity='.08'><path d='M8 112C14 70 46 32 112 18C104 70 66 104 8 112Z'/></g></svg>"),
+    radial-gradient(ellipse 60% 40% at 10% 0%, rgba(143, 209, 106, 0.07), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 100% 100%, rgba(143, 209, 106, 0.06), transparent 70%);
+}
+[data-mode="dark"][data-theme="nature"] :is(section, article).bg-card {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g fill='none' stroke='%238fd16a' stroke-width='1.6' opacity='.3' stroke-linecap='round'><path d='M10 54C14 30 32 12 58 8C56 34 38 52 10 54Z'/><path d='M10 54L44 20M22 42l-1-9M30 34l-1-10M22 42l9 1M30 34l10 0'/></g></svg>");
 }
 
-/* ---------- Enoshima: sand, sea, island sunset ---------- */
+/* ---------- Enoshima: sand, sea, island sunset; seigaiha waves ---------- */
 [data-theme="enoshima"] {
   --color-paper: #f5efe3; --color-card: #fffdf8; --color-line: #e0d6c2;
-  --color-ink: #12304a; --color-muted: #5f7389; --color-faint: #efe7d7;
-  --color-r-topic: #1b5fb0; --color-r-object: #a5600f; --color-r-action: #0d7a63;
-  --color-r-detail: #6d3fc0; --color-r-particle: #d63a7a; --color-r-other: #0e7490;
+  --color-ink: #12304a; --color-muted: #54677c; --color-faint: #efe7d7;
+  --color-r-topic: #1b5fb0; --color-r-object: #9c5a0e; --color-r-action: #0d7a63;
+  --color-r-detail: #6d3fc0; --color-r-particle: #c9356f; --color-r-other: #0e7490;
   --font-sans: "Zen Maru Gothic", "Zen Kaku Gothic New", system-ui, sans-serif;
   --font-display: "Zen Maru Gothic", "Shippori Mincho", serif;
+  --nn-accent: #0e7490; --nn-pill: #0e5f78; --nn-on-pill: #ffffff;
+  --nn-waves: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><defs><g id='s' fill='%23f5efe3' stroke='%230e7490' stroke-width='1.1'><circle r='19'/><circle r='14'/><circle r='9'/><circle r='4'/></g></defs><use href='%23s'/><use href='%23s' x='40'/><use href='%23s' x='20' y='10'/><use href='%23s' y='20'/><use href='%23s' x='40' y='20'/></svg>");
 }
 [data-theme="enoshima"] body {
   /* sky at the top, sea at the bottom */
   background-image:
     linear-gradient(180deg, rgba(255, 170, 120, 0.18) 0%, transparent 22%),
-    linear-gradient(0deg, rgba(14, 116, 144, 0.16) 0%, transparent 28%);
+    linear-gradient(0deg, rgba(14, 116, 144, 0.12) 0%, transparent 28%);
   background-attachment: fixed;
 }
+[data-theme="enoshima"] body::before {
+  /* a band of seigaiha waves along the bottom of the screen */
+  content: ""; position: fixed; inset: auto 0 0 0; height: 96px; z-index: 0; pointer-events: none;
+  background-image: var(--nn-waves); background-size: 40px 20px; opacity: 0.3;
+  mask-image: linear-gradient(0deg, #000 20%, transparent);
+}
+[data-theme="enoshima"] #root { position: relative; z-index: 1; }
+[data-theme="enoshima"] :is(section, article).bg-card { box-shadow: inset 0 -3px 0 0 color-mix(in srgb, var(--nn-accent) 55%, transparent); }
 [data-mode="dark"][data-theme="enoshima"] {
   --color-paper: #0b1826; --color-card: #10233a; --color-line: #1f3a58;
   --color-ink: #eef5fb; --color-muted: #93a9bf; --color-faint: #142b45;
   --color-r-topic: #7cb7ff; --color-r-object: #f0b866; --color-r-action: #4fd6b3;
   --color-r-detail: #b9a0ff; --color-r-particle: #ff8cbc; --color-r-other: #5fd0e6;
+  --nn-accent: #5fd0e6; --nn-pill: #5fd0e6; --nn-on-pill: #0b1826;
+  --nn-waves: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><defs><g id='s' fill='%230b1826' stroke='%235fd0e6' stroke-width='1.1'><circle r='19'/><circle r='14'/><circle r='9'/><circle r='4'/></g></defs><use href='%23s'/><use href='%23s' x='40'/><use href='%23s' x='20' y='10'/><use href='%23s' y='20'/><use href='%23s' x='40' y='20'/></svg>");
 }
+[data-mode="dark"][data-theme="enoshima"] body {
+  /* moon over the water */
+  background-image:
+    radial-gradient(circle at 90% 12%, rgba(255, 236, 200, 0.12) 0 38px, transparent 40px),
+    linear-gradient(0deg, rgba(95, 208, 230, 0.08) 0%, transparent 28%);
+}
+[data-mode="dark"][data-theme="enoshima"] body::before { opacity: 0.22; }
 
 /* ---------- Akihabara: neon signs at night ---------- */
 [data-theme="akihabara"] {
@@ -146,6 +262,7 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
   --color-r-detail: #b388ff; --color-r-particle: #ff3ea5; --color-r-other: #00f0ff; --color-r-mark: #7a7a9a;
   --font-sans: "M PLUS Rounded 1c", "Zen Kaku Gothic New", system-ui, sans-serif;
   --font-display: "Mochiy Pop One", "M PLUS Rounded 1c", sans-serif;
+  --nn-accent: #ff3ea5; --nn-pill: #ff3ea5; --nn-on-pill: #0b0b14;
   color-scheme: dark;
 }
 [data-theme="akihabara"] body {
@@ -157,7 +274,13 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
   background-attachment: fixed;
 }
 [data-theme="akihabara"] .bg-card { box-shadow: 0 0 0 1px rgba(255, 62, 165, 0.25), 0 0 24px -8px rgba(0, 240, 255, 0.35); }
-
+[data-theme="akihabara"] :is(section, article).bg-card {
+  /* a neon tube along the top edge */
+  background-image: linear-gradient(90deg, transparent, #ff3ea5 15%, #00f0ff 85%, transparent);
+  background-size: 100% 2px; background-repeat: no-repeat; background-position: 0 0;
+}
+[data-theme="akihabara"] header > a:first-child .font-display { text-shadow: 0 0 10px rgba(255, 62, 165, 0.55), 0 0 2px rgba(255, 62, 165, 0.8); }
+[data-theme="akihabara"] header nav a.bg-ink { box-shadow: 0 0 14px rgba(255, 62, 165, 0.6); }
 
 /* ---------- 8-bit: retro RPG screen ---------- */
 [data-theme="8bit"] {
@@ -168,6 +291,7 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
   --font-sans: "DotGothic16", "Zen Kaku Gothic New", monospace;
   --font-display: "DotGothic16", monospace;
   --nn-arcade: "Press Start 2P", "DotGothic16", monospace;
+  --nn-accent: #ffcd75; --nn-pill: #ffcd75; --nn-on-pill: #1a1c2c;
   --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-xl: 0; --radius-2xl: 0; --radius-3xl: 0;
   color-scheme: dark;
   -webkit-font-smoothing: none;
@@ -202,13 +326,14 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
 [data-theme="8bit"] .font-extrabold { font-weight: 400; }
 [data-theme="8bit"] .font-display { text-shadow: 3px 3px 0 #000; }
 [data-theme="8bit"] ruby rt { text-shadow: none; }
+[data-theme="8bit"] :focus-visible { outline: 3px dashed #ffcd75; outline-offset: 3px; }
 
 /* arcade lettering for labels, headings and the menu */
 [data-theme="8bit"] :is(.uppercase, nav a, h2, h3) {
   font-family: var(--nn-arcade); font-size: 10px; line-height: 1.6; letter-spacing: 0.02em;
 }
 [data-theme="8bit"] h2.font-display { font-size: 18px; }
-[data-theme="8bit"] nav a { font-size: 9px; padding-top: 0.7rem; padding-bottom: 0.7rem; }
+[data-theme="8bit"] nav a { font-size: 11px; padding-top: 0.7rem; padding-bottom: 0.7rem; }
 [data-theme="8bit"] nav a.bg-ink { background: #ffcd75; color: #1a1c2c; }
 [data-theme="8bit"] nav a.bg-ink::before { content: "▶ "; }
 
@@ -235,10 +360,6 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
 @media (prefers-reduced-motion: reduce) { .nn-wave > span { animation: none; } }
 
 /* ---------- Sakura: cherry blossoms, petals drifting down ---------- */
-[data-theme="sakura"] {
-  --color-r-particle: #c2185b;
-  --font-display: "Zen Old Mincho", "Shippori Mincho", serif;
-}
 [data-theme="sakura"] body {
   background-image:
     radial-gradient(ellipse 60% 40% at 100% 0%, rgba(244, 143, 177, 0.22), transparent 70%),
@@ -265,6 +386,13 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
   to { background-position: 130px 430px, 100px 430px, 250px 720px; }
 }
 [data-theme="sakura"] #root { position: relative; z-index: 1; }
+[data-theme="sakura"] .rounded-2xl.bg-card { box-shadow: 0 8px 24px -18px rgba(194, 24, 91, 0.35); }
+[data-theme="sakura"] :is(section, article).bg-card {
+  /* one blossom resting in the corner */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><g fill='%23f48fb1' opacity='.32'><circle cx='30' cy='18' r='9'/><circle cx='41.4' cy='26.3' r='9'/><circle cx='37.1' cy='39.7' r='9'/><circle cx='22.9' cy='39.7' r='9'/><circle cx='18.6' cy='26.3' r='9'/></g><circle cx='30' cy='30' r='3.5' fill='%23c2185b' opacity='.4'/></svg>");
+  background-repeat: no-repeat; background-size: 64px 64px; background-position: right -14px bottom -14px;
+}
+[data-mode="dark"][data-theme="sakura"] .rounded-2xl.bg-card { box-shadow: none; }
 
 /* ---------- Midnight Drift: Tokyo street racing at night (original theme) ---------- */
 [data-theme="drift"] {
@@ -273,6 +401,7 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
   --color-r-topic: #4da3ff; --color-r-object: #ffb02e; --color-r-action: #2cf0b5;
   --color-r-detail: #a985ff; --color-r-particle: #ff3d7f; --color-r-other: #22d3ee; --color-r-mark: #6c7396;
   --font-display: "Reggae One", "Zen Kaku Gothic New", sans-serif;
+  --nn-accent: #22d3ee; --nn-pill: #ff3d7f; --nn-on-pill: #07080f;
   color-scheme: dark;
 }
 [data-theme="drift"] body {
@@ -294,7 +423,13 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
 @keyframes nn-streak { to { background-position: -900px 0, -1300px 0, -700px 0; } }
 [data-theme="drift"] #root { position: relative; z-index: 1; }
 [data-theme="drift"] h1, [data-theme="drift"] h2.font-display, [data-theme="drift"] header .font-display { font-style: italic; transform: skewX(-8deg); }
-[data-theme="drift"] :is(section, article).bg-card { box-shadow: inset 3px 0 0 -1px rgba(255, 61, 127, 0.55), 0 10px 30px -18px rgba(34, 211, 238, 0.45); }
+[data-theme="drift"] :is(section, article).bg-card {
+  box-shadow: inset 3px 0 0 -1px rgba(255, 61, 127, 0.55), 0 10px 30px -18px rgba(34, 211, 238, 0.45);
+  /* racing chevrons in the corner */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20'><g fill='none' stroke-width='3'><path d='M4 2l8 8-8 8' stroke='%23ff3d7f' opacity='.25'/><path d='M18 2l8 8-8 8' stroke='%23ff3d7f' opacity='.4'/><path d='M32 2l8 8-8 8' stroke='%2322d3ee' opacity='.45'/></g></svg>");
+  background-repeat: no-repeat; background-size: 42px 14px; background-position: right 14px bottom 12px;
+}
+[data-theme="drift"] header nav a.bg-ink { border-radius: 0.4rem; transform: skewX(-10deg); }
 
 /* ---------- Shinobi: ninja under Meiji-era woodblock blues ---------- */
 [data-theme="ninja"] {
@@ -304,42 +439,71 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
   --color-r-topic: #7fb2ff; --color-r-object: #e8b04b; --color-r-action: #5fd3a0;
   --color-r-detail: #b79cff; --color-r-particle: #ff5a5f; --color-r-other: #63c7d9; --color-r-mark: #7b8aa3;
   --font-display: "Yuji Syuku", "Shippori Mincho", serif;
+  --nn-accent: #ff5a5f; --nn-pill: #b81d31; --nn-on-pill: #efe6d2;
   color-scheme: dark;
 }
 [data-theme="ninja"] body {
+  /* moon, mist and an asanoha (hemp-leaf) lattice */
   background-image:
     radial-gradient(circle at 97% 30%, rgba(239, 230, 210, 0.12) 0 56px, transparent 58px),
     linear-gradient(0deg, rgba(154, 168, 191, 0.10) 0%, transparent 30%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 9px);
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='52'><path d='M0 0H30M0 26H30M0 52H30M0 0L15 26L0 52M30 0L15 26L30 52M15 8.67L0 0M15 8.67L30 0M15 8.67L15 26M15 43.33L15 26M15 43.33L0 52M15 43.33L30 52M0 17.33L0 0M0 17.33L15 26M0 17.33L-15 26M30 17.33L30 0M30 17.33L15 26M30 17.33L45 26M0 34.67L15 26M0 34.67L0 52M0 34.67L-15 26M30 34.67L15 26M30 34.67L30 52M30 34.67L45 26' stroke='%23efe6d2' stroke-width='.6' fill='none' opacity='.06'/></svg>");
+  background-size: auto, auto, 30px 52px;
   background-attachment: fixed;
 }
-[data-theme="ninja"] :is(section, article).bg-card { box-shadow: inset 0 2px 0 0 rgba(215, 38, 61, 0.55); }
+[data-theme="ninja"] :is(section, article).bg-card {
+  box-shadow: inset 0 2px 0 0 rgba(215, 38, 61, 0.6), 0 12px 28px -20px #000;
+  /* a red shuriken in the corner */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><g opacity='.35'><path d='M20 2l4 14 14 4-14 4-4 14-4-14-14-4 14-4z' fill='%23d7263d'/><circle cx='20' cy='20' r='3' fill='%2313213a'/></g></svg>");
+  background-repeat: no-repeat; background-size: 26px 26px; background-position: right 12px bottom 12px;
+}
+[data-theme="ninja"] .rounded-2xl.bg-card { border-radius: 0.5rem; }
 
 /* ---------- Castle: white plaster, black tiles, gold trim ---------- */
 [data-theme="castle"] {
   --color-paper: #f4f1ea; --color-card: #fcfbf8; --color-line: #d9d3c6;
-  --color-ink: #23272e; --color-muted: #6b6f78; --color-faint: #ece8de;
-  --color-r-topic: #1f4fa3; --color-r-object: #9a6b12; --color-r-action: #1d6b4f;
+  --color-ink: #23272e; --color-muted: #61656e; --color-faint: #ece8de;
+  --color-r-topic: #1f4fa3; --color-r-object: #926510; --color-r-action: #1d6b4f;
   --color-r-detail: #6a3fb0; --color-r-particle: #c0264b; --color-r-other: #0f6d80;
   --font-display: "Shippori Antique B1", "Shippori Mincho", serif;
+  --nn-accent: #8f6c1c; --nn-pill: #23272e; --nn-on-pill: #fcfbf8;
+  --nn-gold: #b08d3c;
 }
 [data-theme="castle"] body {
+  /* roof tiles along the top, shoji lattice in the walls */
   background-image:
     radial-gradient(circle at 50% 100%, #3a3f48 0 9px, transparent 10px),
     linear-gradient(180deg, #2b2f36 0 10px, #b08d3c 10px 12px, transparent 12px),
     linear-gradient(0deg, rgba(120, 112, 96, 0.16) 0, transparent 120px),
-    repeating-linear-gradient(90deg, transparent 0 79px, rgba(90, 80, 64, 0.06) 79px 80px);
-  background-size: 22px 20px, 100% 20px, 100% 100%, 80px 100%;
-  background-repeat: repeat-x, repeat-x, no-repeat, repeat;
+    repeating-linear-gradient(90deg, transparent 0 79px, rgba(90, 80, 64, 0.07) 79px 80px),
+    repeating-linear-gradient(0deg, transparent 0 119px, rgba(90, 80, 64, 0.05) 119px 120px);
+  background-size: 22px 20px, 100% 20px, 100% 100%, 80px 100%, 100% 120px;
+  background-repeat: repeat-x, repeat-x, no-repeat, repeat, repeat;
   background-attachment: fixed;
 }
-[data-theme="castle"] :is(section, article).bg-card { box-shadow: inset 0 3px 0 0 #2b2f36, 0 1px 0 0 #b08d3c; }
+[data-theme="castle"] :is(section, article).bg-card {
+  box-shadow: inset 0 3px 0 0 #2b2f36, 0 1px 0 0 var(--nn-gold);
+  /* gold kanagu fittings on the four corners */
+  background-image:
+    linear-gradient(var(--nn-gold), var(--nn-gold)), linear-gradient(var(--nn-gold), var(--nn-gold)),
+    linear-gradient(var(--nn-gold), var(--nn-gold)), linear-gradient(var(--nn-gold), var(--nn-gold)),
+    linear-gradient(var(--nn-gold), var(--nn-gold)), linear-gradient(var(--nn-gold), var(--nn-gold)),
+    linear-gradient(var(--nn-gold), var(--nn-gold)), linear-gradient(var(--nn-gold), var(--nn-gold));
+  background-size: 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px;
+  background-position: left 8px top 9px, left 8px top 9px, right 8px top 9px, right 8px top 9px,
+    left 8px bottom 8px, left 8px bottom 8px, right 8px bottom 8px, right 8px bottom 8px;
+  background-repeat: no-repeat;
+}
+[data-theme="castle"] .rounded-2xl.bg-card { border-radius: 0.6rem; }
+[data-theme="castle"] header nav a.bg-ink { box-shadow: inset 0 -2px 0 var(--nn-gold); }
 [data-mode="dark"][data-theme="castle"] {
   /* the castle lit up at night */
   --color-paper: #12141a; --color-card: #1b1e26; --color-line: #33373f;
   --color-ink: #f3efe6; --color-muted: #a3a6ad; --color-faint: #22252e;
   --color-r-topic: #86b0ff; --color-r-object: #e6bd62; --color-r-action: #5ed3a8;
   --color-r-detail: #bda2ff; --color-r-particle: #ff7a9a; --color-r-other: #5ccbe0;
+  --nn-accent: #e0b85a; --nn-pill: #e0b85a; --nn-on-pill: #12141a;
+  --nn-gold: #c9a24a;
 }
 [data-mode="dark"][data-theme="castle"] body {
   background-image:
@@ -350,13 +514,14 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
   background-size: 22px 20px, 100% 20px, 100% 100%, 100% 100%;
   background-repeat: repeat-x, repeat-x, no-repeat, no-repeat;
 }
-[data-mode="dark"][data-theme="castle"] :is(section, article).bg-card { box-shadow: inset 0 3px 0 0 #050608, 0 1px 0 0 #c9a24a; }
+[data-mode="dark"][data-theme="castle"] :is(section, article).bg-card { box-shadow: inset 0 3px 0 0 #050608, 0 1px 0 0 var(--nn-gold); }
+[data-mode="dark"][data-theme="castle"] header nav a.bg-ink { box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
   [data-theme="sakura"] body::after, [data-theme="drift"] body::after { animation: none; }
 }
 @media (max-width: 639px) {
-  [data-theme="8bit"] nav a { font-size: 8px; padding-left: 0.35rem; padding-right: 0.35rem; }
+  [data-theme="8bit"] nav a { font-size: 11px; letter-spacing: -0.02em; padding-left: 0.35rem; padding-right: 0.35rem; }
 }
 
 /* Scrollable chip rows on phones fade out at the right edge, so it's clear there is more */
@@ -376,19 +541,28 @@ html[data-size="xl"] { font-size: 125%; }
 .nn-vertical > div { padding-inline: 0.5rem; }
 .nn-vertical button { writing-mode: inherit; }
 
-/* ---------- India: saffron, white & green, rangoli ---------- */
+/* Thin flag bands across the top of the screen (World themes). */
+:is([data-theme="india"], [data-theme="usa"], [data-theme="uk"], [data-theme="france"], [data-theme="korea"]) body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; z-index: 50; pointer-events: none;
+  background: var(--nn-band);
+}
+
+/* ---------- India: saffron, white & green, rangoli and mehndi ---------- */
 [data-theme="india"] {
   --color-paper: #fbf5e9; --color-card: #fffdf7; --color-line: #ecdcc0;
-  --color-ink: #2b1a0c; --color-muted: #7a6650; --color-faint: #f6ecd9;
-  --color-r-topic: #0b3d91; --color-r-object: #b5650d; --color-r-action: #0f7a0f;
+  --color-ink: #2b1a0c; --color-muted: #75614b; --color-faint: #f6ecd9;
+  --color-r-topic: #0b3d91; --color-r-object: #a65c0b; --color-r-action: #0f7a0f;
   --color-r-detail: #7b2fa6; --color-r-particle: #c8186e; --color-r-other: #0e7490;
   --font-display: "Kaisei Decol", "Shippori Mincho", serif;
+  --nn-accent: #b8570c; --nn-pill: #e8892b; --nn-on-pill: #2b1a0c;
+  --nn-band: linear-gradient(90deg, #e8892b 0 33.3%, #ffffff 33.3% 66.6%, #138808 66.6%);
+  --nn-rangoli: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g opacity='0.28'><g id='p'><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(45 60 60)'/></g><use href='%23p' transform='rotate(90 60 60)'/><use href='%23p' transform='rotate(180 60 60)'/><use href='%23p' transform='rotate(270 60 60)'/><circle cx='60' cy='60' r='14' fill='%23fbf5e9' stroke='%230b3d91' stroke-width='3'/><g fill='%23d4a017'><circle cx='102.5' cy='77.6' r='4'/><circle cx='77.6' cy='102.5' r='4'/><circle cx='42.4' cy='102.5' r='4'/><circle cx='17.5' cy='77.6' r='4'/><circle cx='17.5' cy='42.4' r='4'/><circle cx='42.4' cy='17.5' r='4'/><circle cx='77.6' cy='17.5' r='4'/><circle cx='102.5' cy='42.4' r='4'/></g><circle cx='60' cy='60' r='5' fill='%230b3d91'/></g></svg>");
+  --nn-paisley: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g fill='none' stroke='%23c45f00' stroke-width='1.5' opacity='.45' stroke-linecap='round'><path d='M20 58C6 54 4 36 14 26C24 16 42 14 50 24C58 34 50 46 40 42C32 39 34 30 42 31'/><path d='M22 52C12 48 12 36 19 30C27 23 40 23 45 30'/></g><circle cx='42' cy='31' r='2' fill='%23138808' opacity='.5'/><g fill='%23d4a017' opacity='.55'><circle cx='10' cy='16' r='1.6'/><circle cx='18' cy='10' r='1.6'/><circle cx='28' cy='7' r='1.6'/></g></svg>");
 }
 [data-theme="india"] body {
   /* saffron glow above, green below, faint rangoli in two corners */
   background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g opacity='0.28'><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(0 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(45 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(90 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(135 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(180 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(225 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(270 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(315 60 60)'/><circle cx='60' cy='60' r='14' fill='%23fbf5e9' stroke='%230b3d91' stroke-width='3'/><circle cx='102.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='77.6' cy='102.5' r='4' fill='%23d4a017'/><circle cx='42.4' cy='102.5' r='4' fill='%23d4a017'/><circle cx='17.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='17.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='42.4' cy='17.5' r='4' fill='%23d4a017'/><circle cx='77.6' cy='17.5' r='4' fill='%23d4a017'/><circle cx='102.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='60' cy='60' r='5' fill='%230b3d91'/></g></svg>"),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g opacity='0.28'><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(0 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(45 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(90 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(135 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(180 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(225 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(270 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(315 60 60)'/><circle cx='60' cy='60' r='14' fill='%23fbf5e9' stroke='%230b3d91' stroke-width='3'/><circle cx='102.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='77.6' cy='102.5' r='4' fill='%23d4a017'/><circle cx='42.4' cy='102.5' r='4' fill='%23d4a017'/><circle cx='17.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='17.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='42.4' cy='17.5' r='4' fill='%23d4a017'/><circle cx='77.6' cy='17.5' r='4' fill='%23d4a017'/><circle cx='102.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='60' cy='60' r='5' fill='%230b3d91'/></g></svg>"),
+    var(--nn-rangoli), var(--nn-rangoli),
     linear-gradient(180deg, rgba(232, 137, 43, 0.16) 0%, transparent 24%),
     linear-gradient(0deg, rgba(19, 136, 8, 0.12) 0%, transparent 26%);
   background-repeat: no-repeat;
@@ -396,22 +570,21 @@ html[data-size="xl"] { font-size: 125%; }
   background-position: right -70px top -70px, left -50px bottom -50px, 0 0, 0 0;
   background-attachment: fixed;
 }
-/* A thin tricolour band across the top. */
-[data-theme="india"] body::before {
-  content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; z-index: 50; pointer-events: none;
-  background: linear-gradient(90deg, #e8892b 0 33.3%, #ffffff 33.3% 66.6%, #138808 66.6%);
+[data-theme="india"] :is(section, article).bg-card {
+  border-top: 3px solid color-mix(in srgb, #e8892b 55%, transparent);
+  /* a mehndi paisley in the corner */
+  background-image: var(--nn-paisley); background-repeat: no-repeat; background-size: 52px 52px; background-position: right 8px bottom 8px;
 }
-[data-theme="india"] :is(section, article).bg-card { border-top: 3px solid color-mix(in srgb, #e8892b 55%, transparent); }
 [data-mode="dark"][data-theme="india"] {
   --color-paper: #120d1c; --color-card: #1b1428; --color-line: #33284a;
   --color-ink: #fbf1e0; --color-muted: #b4a48c; --color-faint: #221a32;
   --color-r-topic: #7fb0ff; --color-r-object: #ffb35c; --color-r-action: #6fdc6f;
   --color-r-detail: #d29cff; --color-r-particle: #ff7fb8; --color-r-other: #5fd0e6;
+  --nn-accent: #ffa24d; --nn-pill: #ffa24d; --nn-on-pill: #1b1428;
 }
 [data-mode="dark"][data-theme="india"] body {
   background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g opacity='0.28'><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(0 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(45 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(90 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(135 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(180 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(225 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(270 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(315 60 60)'/><circle cx='60' cy='60' r='14' fill='%23fbf5e9' stroke='%230b3d91' stroke-width='3'/><circle cx='102.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='77.6' cy='102.5' r='4' fill='%23d4a017'/><circle cx='42.4' cy='102.5' r='4' fill='%23d4a017'/><circle cx='17.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='17.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='42.4' cy='17.5' r='4' fill='%23d4a017'/><circle cx='77.6' cy='17.5' r='4' fill='%23d4a017'/><circle cx='102.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='60' cy='60' r='5' fill='%230b3d91'/></g></svg>"),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g opacity='0.28'><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(0 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(45 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(90 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(135 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(180 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(225 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(270 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(315 60 60)'/><circle cx='60' cy='60' r='14' fill='%23fbf5e9' stroke='%230b3d91' stroke-width='3'/><circle cx='102.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='77.6' cy='102.5' r='4' fill='%23d4a017'/><circle cx='42.4' cy='102.5' r='4' fill='%23d4a017'/><circle cx='17.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='17.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='42.4' cy='17.5' r='4' fill='%23d4a017'/><circle cx='77.6' cy='17.5' r='4' fill='%23d4a017'/><circle cx='102.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='60' cy='60' r='5' fill='%230b3d91'/></g></svg>"),
+    var(--nn-rangoli), var(--nn-rangoli),
     radial-gradient(ellipse 70% 30% at 50% 0%, rgba(232, 137, 43, 0.18), transparent 70%),
     radial-gradient(ellipse 70% 30% at 50% 100%, rgba(19, 136, 8, 0.16), transparent 70%);
 }
@@ -423,92 +596,320 @@ html[data-size="xl"] { font-size: 125%; }
   --color-r-topic: #1f4bb0; --color-r-object: #a35c00; --color-r-action: #0d7a46;
   --color-r-detail: #6b3fb8; --color-r-particle: #b22234; --color-r-other: #0e7490;
   --font-display: "RocknRoll One", "Zen Kaku Gothic New", sans-serif;
+  --nn-accent: #b22234; --nn-pill: #b22234; --nn-on-pill: #ffffff;
+  --nn-band: repeating-linear-gradient(90deg, #b22234 0 24px, #ffffff 24px 48px);
+  --nn-star: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><polygon points='24,4 29.4,17.6 44,18.3 32.6,27.6 36.4,41.7 24,33.7 11.6,41.7 15.4,27.6 4,18.3 18.6,17.6' fill='none' stroke='%233c3b6e' stroke-width='1.8' opacity='.3' stroke-linejoin='round'/></svg>");
 }
 [data-theme="usa"] body {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='110' viewBox='0 0 150 110'><g opacity='0.22'><polygon points='14.0,8.0 15.4,12.1 19.7,12.1 16.3,14.7 17.5,18.9 14.0,16.4 10.5,18.9 11.7,14.7 8.3,12.1 12.6,12.1' fill='%233c3b6e'/><polygon points='40.0,8.0 41.4,12.1 45.7,12.1 42.3,14.7 43.5,18.9 40.0,16.4 36.5,18.9 37.7,14.7 34.3,12.1 38.6,12.1' fill='%233c3b6e'/><polygon points='66.0,8.0 67.4,12.1 71.7,12.1 68.3,14.7 69.5,18.9 66.0,16.4 62.5,18.9 63.7,14.7 60.3,12.1 64.6,12.1' fill='%233c3b6e'/><polygon points='92.0,8.0 93.4,12.1 97.7,12.1 94.3,14.7 95.5,18.9 92.0,16.4 88.5,18.9 89.7,14.7 86.3,12.1 90.6,12.1' fill='%233c3b6e'/><polygon points='118.0,8.0 119.4,12.1 123.7,12.1 120.3,14.7 121.5,18.9 118.0,16.4 114.5,18.9 115.7,14.7 112.3,12.1 116.6,12.1' fill='%233c3b6e'/><polygon points='27.0,32.0 28.4,36.1 32.7,36.1 29.3,38.7 30.5,42.9 27.0,40.4 23.5,42.9 24.7,38.7 21.3,36.1 25.6,36.1' fill='%233c3b6e'/><polygon points='53.0,32.0 54.4,36.1 58.7,36.1 55.3,38.7 56.5,42.9 53.0,40.4 49.5,42.9 50.7,38.7 47.3,36.1 51.6,36.1' fill='%233c3b6e'/><polygon points='79.0,32.0 80.4,36.1 84.7,36.1 81.3,38.7 82.5,42.9 79.0,40.4 75.5,42.9 76.7,38.7 73.3,36.1 77.6,36.1' fill='%233c3b6e'/><polygon points='105.0,32.0 106.4,36.1 110.7,36.1 107.3,38.7 108.5,42.9 105.0,40.4 101.5,42.9 102.7,38.7 99.3,36.1 103.6,36.1' fill='%233c3b6e'/><polygon points='131.0,32.0 132.4,36.1 136.7,36.1 133.3,38.7 134.5,42.9 131.0,40.4 127.5,42.9 128.7,38.7 125.3,36.1 129.6,36.1' fill='%233c3b6e'/><polygon points='14.0,56.0 15.4,60.1 19.7,60.1 16.3,62.7 17.5,66.9 14.0,64.4 10.5,66.9 11.7,62.7 8.3,60.1 12.6,60.1' fill='%233c3b6e'/><polygon points='40.0,56.0 41.4,60.1 45.7,60.1 42.3,62.7 43.5,66.9 40.0,64.4 36.5,66.9 37.7,62.7 34.3,60.1 38.6,60.1' fill='%233c3b6e'/><polygon points='66.0,56.0 67.4,60.1 71.7,60.1 68.3,62.7 69.5,66.9 66.0,64.4 62.5,66.9 63.7,62.7 60.3,60.1 64.6,60.1' fill='%233c3b6e'/><polygon points='92.0,56.0 93.4,60.1 97.7,60.1 94.3,62.7 95.5,66.9 92.0,64.4 88.5,66.9 89.7,62.7 86.3,60.1 90.6,60.1' fill='%233c3b6e'/><polygon points='118.0,56.0 119.4,60.1 123.7,60.1 120.3,62.7 121.5,66.9 118.0,64.4 114.5,66.9 115.7,62.7 112.3,60.1 116.6,60.1' fill='%233c3b6e'/><polygon points='27.0,80.0 28.4,84.1 32.7,84.1 29.3,86.7 30.5,90.9 27.0,88.4 23.5,90.9 24.7,86.7 21.3,84.1 25.6,84.1' fill='%233c3b6e'/><polygon points='53.0,80.0 54.4,84.1 58.7,84.1 55.3,86.7 56.5,90.9 53.0,88.4 49.5,90.9 50.7,86.7 47.3,84.1 51.6,84.1' fill='%233c3b6e'/><polygon points='79.0,80.0 80.4,84.1 84.7,84.1 81.3,86.7 82.5,90.9 79.0,88.4 75.5,90.9 76.7,86.7 73.3,84.1 77.6,84.1' fill='%233c3b6e'/><polygon points='105.0,80.0 106.4,84.1 110.7,84.1 107.3,86.7 108.5,90.9 105.0,88.4 101.5,90.9 102.7,86.7 99.3,84.1 103.6,84.1' fill='%233c3b6e'/><polygon points='131.0,80.0 132.4,84.1 136.7,84.1 133.3,86.7 134.5,90.9 131.0,88.4 127.5,90.9 128.7,86.7 125.3,84.1 129.6,84.1' fill='%233c3b6e'/></g></svg>"), linear-gradient(180deg, rgba(178, 34, 52, 0.07) 0%, transparent 18%), linear-gradient(0deg, rgba(60, 59, 110, 0.07) 0%, transparent 18%);
-  background-repeat: no-repeat; background-size: 150px 110px, auto, auto; background-position: right 12px top 12px, 0 0, 0 0;
+  /* a star field top right, faint stripes along the bottom */
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='110' viewBox='0 0 150 110'><defs><polygon id='s' points='0,-5 1.4,-0.9 5.7,-0.9 2.3,1.7 3.5,5.9 0,3.4 -3.5,5.9 -2.3,1.7 -5.7,-0.9 -1.4,-0.9'/></defs><g opacity='0.22' fill='%233c3b6e'><use href='%23s' x='14' y='13'/><use href='%23s' x='40' y='13'/><use href='%23s' x='66' y='13'/><use href='%23s' x='92' y='13'/><use href='%23s' x='118' y='13'/><use href='%23s' x='27' y='37'/><use href='%23s' x='53' y='37'/><use href='%23s' x='79' y='37'/><use href='%23s' x='105' y='37'/><use href='%23s' x='131' y='37'/><use href='%23s' x='14' y='61'/><use href='%23s' x='40' y='61'/><use href='%23s' x='66' y='61'/><use href='%23s' x='92' y='61'/><use href='%23s' x='118' y='61'/><use href='%23s' x='27' y='85'/><use href='%23s' x='53' y='85'/><use href='%23s' x='79' y='85'/><use href='%23s' x='105' y='85'/><use href='%23s' x='131' y='85'/></g></svg>"),
+    repeating-linear-gradient(0deg, rgba(178, 34, 52, 0.06) 0 12px, transparent 12px 24px),
+    linear-gradient(180deg, rgba(178, 34, 52, 0.06) 0%, transparent 18%);
+  background-repeat: no-repeat; background-size: 150px 110px, 100% 72px, auto; background-position: right 12px top 12px, left bottom, 0 0;
   background-attachment: fixed;
 }
-[data-theme="usa"] body::before {
-  content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; z-index: 50; pointer-events: none;
-  background: repeating-linear-gradient(90deg, #b22234 0 24px, #ffffff 24px 48px);
+[data-theme="usa"] .rounded-2xl.bg-card { box-shadow: 0 2px 0 0 color-mix(in srgb, #3c3b6e 18%, transparent); }
+[data-theme="usa"] :is(section, article).bg-card {
+  border-top: 3px solid #3c3b6e;
+  background-image: var(--nn-star); background-repeat: no-repeat; background-size: 36px 36px; background-position: right 12px bottom 12px;
 }
 [data-mode="dark"][data-theme="usa"] {
   --color-paper: #0d1428; --color-card: #141d38; --color-line: #2a355a;
   --color-ink: #f2f4fb; --color-muted: #a3abc6; --color-faint: #19234a;
   --color-r-topic: #7fb0ff; --color-r-object: #ffb85c; --color-r-action: #5fdc9a;
   --color-r-detail: #c4a2ff; --color-r-particle: #ff6b7d; --color-r-other: #5fd0e6;
+  --nn-accent: #ff6b7d; --nn-pill: #ff6b7d; --nn-on-pill: #0d1428;
+  --nn-star: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><polygon points='24,4 29.4,17.6 44,18.3 32.6,27.6 36.4,41.7 24,33.7 11.6,41.7 15.4,27.6 4,18.3 18.6,17.6' fill='none' stroke='%23f2f4fb' stroke-width='1.8' opacity='.22' stroke-linejoin='round'/></svg>");
 }
+[data-mode="dark"][data-theme="usa"] body {
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='110' viewBox='0 0 150 110'><defs><polygon id='s' points='0,-5 1.4,-0.9 5.7,-0.9 2.3,1.7 3.5,5.9 0,3.4 -3.5,5.9 -2.3,1.7 -5.7,-0.9 -1.4,-0.9'/></defs><g opacity='0.2' fill='%23f2f4fb'><use href='%23s' x='14' y='13'/><use href='%23s' x='40' y='13'/><use href='%23s' x='66' y='13'/><use href='%23s' x='92' y='13'/><use href='%23s' x='118' y='13'/><use href='%23s' x='27' y='37'/><use href='%23s' x='53' y='37'/><use href='%23s' x='79' y='37'/><use href='%23s' x='105' y='37'/><use href='%23s' x='131' y='37'/><use href='%23s' x='14' y='61'/><use href='%23s' x='40' y='61'/><use href='%23s' x='66' y='61'/><use href='%23s' x='92' y='61'/><use href='%23s' x='118' y='61'/><use href='%23s' x='27' y='85'/><use href='%23s' x='53' y='85'/><use href='%23s' x='79' y='85'/><use href='%23s' x='105' y='85'/><use href='%23s' x='131' y='85'/></g></svg>"),
+    repeating-linear-gradient(0deg, rgba(255, 107, 125, 0.06) 0 12px, transparent 12px 24px),
+    linear-gradient(180deg, rgba(255, 107, 125, 0.06) 0%, transparent 18%);
+}
+[data-mode="dark"][data-theme="usa"] :is(section, article).bg-card { border-top-color: #ff6b7d; }
 
-/* ---------- UK: London red, navy, cream ---------- */
+/* ---------- UK: London red, navy, cream; Westminster tracery ---------- */
 [data-theme="uk"] {
   --color-paper: #f5f1ea; --color-card: #fffdf9; --color-line: #e2dbcf;
-  --color-ink: #12223f; --color-muted: #66708a; --color-faint: #efe9de;
-  --color-r-topic: #1d4ea8; --color-r-object: #9a5b00; --color-r-action: #1d6b3a;
+  --color-ink: #12223f; --color-muted: #5b6580; --color-faint: #efe9de;
+  --color-r-topic: #1d4ea8; --color-r-object: #935700; --color-r-action: #1d6b3a;
   --color-r-detail: #6a3aa8; --color-r-particle: #c8102e; --color-r-other: #0e6e80;
   --font-display: "Shippori Mincho B1", "Shippori Mincho", serif;
+  --nn-accent: #c8102e; --nn-pill: #c8102e; --nn-on-pill: #ffffff;
+  --nn-band: linear-gradient(90deg, #012169 0 40%, #ffffff 40% 45%, #c8102e 45% 55%, #ffffff 55% 60%, #012169 60%);
+  --nn-quatrefoil: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'><g fill='none' stroke='%2312223f' stroke-width='1.4' opacity='.25'><circle cx='28' cy='18' r='10'/><circle cx='38' cy='28' r='10'/><circle cx='28' cy='38' r='10'/><circle cx='18' cy='28' r='10'/><path d='M28 22v12M22 28h12' stroke='%23c8102e'/></g></svg>");
 }
 [data-theme="uk"] body {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='220' viewBox='0 0 80 220'><g opacity='0.09' fill='%2312223f'><rect x='28' y='60' width='24' height='160'/><rect x='24' y='54' width='32' height='10'/><polygon points='26,54 40,10 54,54'/><rect x='38' y='0' width='4' height='12'/><circle cx='40' cy='80' r='9' fill='%23f5f1ea'/><circle cx='40' cy='80' r='7' fill='none' stroke='%2312223f' stroke-width='1.5'/></g></svg>"), linear-gradient(180deg, rgba(200, 16, 46, 0.07) 0%, transparent 22%);
   background-repeat: no-repeat; background-size: 64px 176px, auto; background-position: right 6px bottom 0, 0 0;
   background-attachment: fixed;
 }
-[data-theme="uk"] body::before {
-  content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; z-index: 50; pointer-events: none;
-  background: linear-gradient(90deg, #012169 0 40%, #ffffff 40% 45%, #c8102e 45% 55%, #ffffff 55% 60%, #012169 60%);
+[data-theme="uk"] :is(section, article).bg-card {
+  border-top: 3px solid color-mix(in srgb, #c8102e 55%, transparent);
+  /* a hairline inner rule, like a printed timetable, and Gothic tracery in the corner */
+  box-shadow: inset 0 0 0 4px var(--color-card), inset 0 0 0 5px color-mix(in srgb, var(--color-ink) 10%, transparent);
+  background-image: var(--nn-quatrefoil); background-repeat: no-repeat; background-size: 40px 40px; background-position: right 12px bottom 12px;
 }
-[data-theme="uk"] :is(section, article).bg-card { border-top: 3px solid color-mix(in srgb, #c8102e 45%, transparent); }
+[data-theme="uk"] .rounded-2xl.bg-card { border-radius: 0.75rem; }
 [data-mode="dark"][data-theme="uk"] {
   --color-paper: #0e1626; --color-card: #152036; --color-line: #2a3754;
   --color-ink: #f4efe6; --color-muted: #a8b0c4; --color-faint: #1a2642;
   --color-r-topic: #82b0ff; --color-r-object: #f0b45a; --color-r-action: #6fd39a;
   --color-r-detail: #c2a0ff; --color-r-particle: #ff6f86; --color-r-other: #5fd0e6;
+  --nn-accent: #ff6f86; --nn-pill: #ff6f86; --nn-on-pill: #0e1626;
+  --nn-quatrefoil: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'><g fill='none' stroke='%23f4efe6' stroke-width='1.4' opacity='.2'><circle cx='28' cy='18' r='10'/><circle cx='38' cy='28' r='10'/><circle cx='28' cy='38' r='10'/><circle cx='18' cy='28' r='10'/><path d='M28 22v12M22 28h12' stroke='%23ff6f86'/></g></svg>");
+}
+[data-mode="dark"][data-theme="uk"] body {
+  /* Big Ben at night, the clock face lit */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='220' viewBox='0 0 80 220'><g opacity='0.12' fill='%23f4efe6'><rect x='28' y='60' width='24' height='160'/><rect x='24' y='54' width='32' height='10'/><polygon points='26,54 40,10 54,54'/><rect x='38' y='0' width='4' height='12'/><circle cx='40' cy='80' r='8' fill='%23ffe9a8'/></g></svg>"), linear-gradient(180deg, rgba(255, 111, 134, 0.06) 0%, transparent 22%);
 }
 
-/* ---------- France: bleu, blanc, rouge; Paris ---------- */
+/* ---------- France: bleu, blanc, rouge; Paris, Art Nouveau ---------- */
 [data-theme="france"] {
   --color-paper: #faf7f2; --color-card: #ffffff; --color-line: #e3e0ea;
   --color-ink: #1b2541; --color-muted: #646c85; --color-faint: #f1eff5;
   --color-r-topic: #0055a4; --color-r-object: #9c5d00; --color-r-action: #1b7a43;
-  --color-r-detail: #6c3cb4; --color-r-particle: #d1344a; --color-r-other: #0e7490;
+  --color-r-detail: #6c3cb4; --color-r-particle: #cc2f45; --color-r-other: #0e7490;
   --font-display: "Kaisei Tokumin", "Shippori Mincho", serif;
+  --nn-accent: #0055a4; --nn-pill: #0055a4; --nn-on-pill: #ffffff;
+  --nn-band: linear-gradient(90deg, #0055a4 0 33.3%, #ffffff 33.3% 66.6%, #ef4135 66.6%);
+  --nn-curl: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g fill='none' stroke='%230055a4' stroke-width='1.4' opacity='.35' stroke-linecap='round'><path d='M62 62C62 32 46 12 18 8C30 14 36 24 34 34C32 44 20 44 20 36C20 30 28 30 28 35'/><path d='M62 62C48 54 40 46 42 34'/><path d='M62 62C56 50 56 44 60 36'/></g><circle cx='18' cy='8' r='2.2' fill='%23ef4135' opacity='.5'/></svg>");
 }
 [data-theme="france"] body {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='220' viewBox='0 0 120 220'><g opacity='0.14' fill='%231b2541'><polygon points='60,0 63,30 57,30'/><polygon points='55,30 65,30 72,90 48,90'/><rect x='44' y='90' width='32' height='6'/><path d='M46 96 L74 96 L96 218 L78 218 Q60 160 42 218 L24 218 Z'/><rect x='34' y='150' width='52' height='5'/></g></svg>"), radial-gradient(ellipse 60% 35% at 0% 0%, rgba(0, 85, 164, 0.10), transparent 70%), radial-gradient(ellipse 60% 35% at 100% 0%, rgba(239, 65, 53, 0.08), transparent 70%);
   background-repeat: no-repeat; background-size: 120px 220px, auto, auto; background-position: left 20px bottom 0, 0 0, 0 0;
   background-attachment: fixed;
 }
-[data-theme="france"] body::before {
-  content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; z-index: 50; pointer-events: none;
-  background: linear-gradient(90deg, #0055a4 0 33.3%, #ffffff 33.3% 66.6%, #ef4135 66.6%);
+[data-theme="france"] :is(section, article).bg-card {
+  /* a tricolour ribbon on the top edge and an Art Nouveau vine in the corner */
+  background-image: linear-gradient(90deg, #0055a4 0 33.3%, transparent 33.3% 66.6%, #ef4135 66.6%), var(--nn-curl);
+  background-size: 4.5rem 3px, 54px 54px; background-position: 1.25rem 0, right 6px bottom 6px; background-repeat: no-repeat;
 }
 [data-mode="dark"][data-theme="france"] {
   --color-paper: #0f1424; --color-card: #171e33; --color-line: #2b3452;
   --color-ink: #f5f3ee; --color-muted: #a9aec4; --color-faint: #1c2440;
   --color-r-topic: #7db3ff; --color-r-object: #f3b45e; --color-r-action: #6ad69c;
   --color-r-detail: #c7a4ff; --color-r-particle: #ff7a8a; --color-r-other: #5fd0e6;
+  --nn-accent: #7db3ff; --nn-pill: #7db3ff; --nn-on-pill: #0f1424;
+  --nn-curl: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g fill='none' stroke='%237db3ff' stroke-width='1.4' opacity='.3' stroke-linecap='round'><path d='M62 62C62 32 46 12 18 8C30 14 36 24 34 34C32 44 20 44 20 36C20 30 28 30 28 35'/><path d='M62 62C48 54 40 46 42 34'/><path d='M62 62C56 50 56 44 60 36'/></g><circle cx='18' cy='8' r='2.2' fill='%23ff7a8a' opacity='.5'/></svg>");
+}
+[data-mode="dark"][data-theme="france"] body {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='220' viewBox='0 0 120 220'><g opacity='0.14' fill='%23f5f3ee'><polygon points='60,0 63,30 57,30'/><polygon points='55,30 65,30 72,90 48,90'/><rect x='44' y='90' width='32' height='6'/><path d='M46 96 L74 96 L96 218 L78 218 Q60 160 42 218 L24 218 Z'/><rect x='34' y='150' width='52' height='5'/></g></svg>"), radial-gradient(ellipse 60% 35% at 0% 0%, rgba(0, 85, 164, 0.16), transparent 70%), radial-gradient(ellipse 60% 35% at 100% 0%, rgba(239, 65, 53, 0.10), transparent 70%);
 }
 
-/* ---------- Korea: taegeuk red & blue on white ---------- */
+/* ---------- Korea: taegeuk red & blue, dancheong colours ---------- */
 [data-theme="korea"] {
   --color-paper: #fbfaf7; --color-card: #ffffff; --color-line: #e5e3de;
   --color-ink: #1a1a1a; --color-muted: #6b6b6b; --color-faint: #f3f2ee;
   --color-r-topic: #003478; --color-r-object: #9e5a00; --color-r-action: #17773d;
   --color-r-detail: #6d3ab0; --color-r-particle: #cd2e3a; --color-r-other: #0e7490;
   --font-display: "Kiwi Maru", "Zen Maru Gothic", serif;
+  --nn-accent: #cd2e3a; --nn-pill: #003478; --nn-on-pill: #ffffff;
+  --nn-band: linear-gradient(90deg, #cd2e3a 0 50%, #003478 50%);
+  /* dancheong: the painted bands under temple eaves (obangsaek + green) */
+  --nn-dancheong: repeating-linear-gradient(90deg, #1f7a5a 0 18px, #cd2e3a 18px 22px, #e1a82a 22px 26px, #003478 26px 40px, #f3f2ee 40px 43px, #cd2e3a 43px 47px);
 }
 [data-theme="korea"] body {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'><g opacity='0.2'><circle cx='100' cy='100' r='40' fill='%23003478'/><path d='M60 100 A40 40 0 0 1 140 100 A20 20 0 0 1 100 100 A20 20 0 0 0 60 100 Z' fill='%23cd2e3a'/><g fill='%231a1a1a'><rect x='20' y='20' width='34' height='5' transform='rotate(-35 37 22)'/><rect x='20' y='30' width='34' height='5' transform='rotate(-35 37 32)'/><rect x='146' y='170' width='34' height='5' transform='rotate(-35 163 172)'/><rect x='146' y='180' width='14' height='5' transform='rotate(-35 153 182)'/><rect x='166' y='180' width='14' height='5' transform='rotate(-35 173 182)'/></g></g></svg>");
   background-repeat: no-repeat; background-size: 200px 200px; background-position: right -50px bottom -40px;
   background-attachment: fixed;
 }
-[data-theme="korea"] body::before {
-  content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; z-index: 50; pointer-events: none;
-  background: linear-gradient(90deg, #cd2e3a 0 50%, #003478 50%);
+[data-theme="korea"] :is(section, article).bg-card {
+  background-image: var(--nn-dancheong); background-size: 100% 5px; background-position: 0 0; background-repeat: no-repeat;
 }
+[data-theme="korea"] .rounded-2xl.bg-card { border-radius: 0.875rem; }
 [data-mode="dark"][data-theme="korea"] {
   --color-paper: #121212; --color-card: #1b1b1d; --color-line: #303034;
   --color-ink: #f3f3f1; --color-muted: #a4a4a8; --color-faint: #222225;
   --color-r-topic: #7fb2ff; --color-r-object: #f2b45c; --color-r-action: #69d496;
   --color-r-detail: #c4a3ff; --color-r-particle: #ff7180; --color-r-other: #5fd0e6;
+  --nn-accent: #ff7180; --nn-pill: #7fb2ff; --nn-on-pill: #121212;
+  --nn-dancheong: repeating-linear-gradient(90deg, #2f9a74 0 18px, #e0505b 18px 22px, #e1a82a 22px 26px, #3d6fc0 26px 40px, #303034 40px 43px, #e0505b 43px 47px);
+}
+[data-mode="dark"][data-theme="korea"] body {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'><g opacity='0.22'><circle cx='100' cy='100' r='40' fill='%233d6fc0'/><path d='M60 100 A40 40 0 0 1 140 100 A20 20 0 0 1 100 100 A20 20 0 0 0 60 100 Z' fill='%23e0505b'/><g fill='%23f3f3f1'><rect x='20' y='20' width='34' height='5' transform='rotate(-35 37 22)'/><rect x='20' y='30' width='34' height='5' transform='rotate(-35 37 32)'/><rect x='146' y='170' width='34' height='5' transform='rotate(-35 163 172)'/><rect x='146' y='180' width='14' height='5' transform='rotate(-35 153 182)'/><rect x='166' y='180' width='14' height='5' transform='rotate(-35 173 182)'/></g></g></svg>");
+}
+
+/* ---------- High contrast: no decoration, strong focus ---------- */
+[data-theme="contrast"] :focus-visible { outline: 3px solid var(--nn-accent); outline-offset: 3px; box-shadow: 0 0 0 6px var(--color-card); }
+[data-theme="contrast"] ::selection { background: #ffe500; color: #000; }
+
+/* =====================================================================
+   Animated scenery themes. The moving scene itself lives in
+   src/components/scene (loaded only for these themes); here are the
+   colour tokens, the glassy cards that keep text readable over it, and
+   the still previews on the theme picker tiles.
+   ===================================================================== */
+
+/* ---------- 夜明け Dawn sky: light by day, dark from sunset (set by the time, not Mode) ---------- */
+[data-theme="dawn"] {
+  --color-paper: #e9eef8; --color-card: rgb(255 255 255 / 0.86); --color-line: rgb(40 48 90 / 0.16);
+  --color-ink: #18203a; --color-muted: #3b4059; --color-faint: rgb(238 241 250 / 0.85);
+  --color-r-topic: #2456c8; --color-r-object: #96590a; --color-r-action: #0b7150;
+  --color-r-detail: #6c3cc4; --color-r-particle: #c02a6e; --color-r-other: #0d6c83; --color-r-mark: #8a8aa0;
+  --font-display: "Shippori Mincho", "Yu Mincho", serif;
+  --nn-accent: #5b4fc4; --nn-pill: #2b2f5e; --nn-on-pill: #ffffff;
+}
+[data-mode="dark"][data-theme="dawn"] {
+  --color-paper: #0b1230; --color-card: rgb(16 22 50 / 0.82); --color-line: rgb(200 210 255 / 0.16);
+  --color-ink: #eef1fb; --color-muted: #b7bfd8; --color-faint: rgb(30 38 74 / 0.75);
+  --color-r-topic: #8db4ff; --color-r-object: #f0bd62; --color-r-action: #5fdcaa;
+  --color-r-detail: #c2a6ff; --color-r-particle: #ff8cbf; --color-r-other: #66d0e4; --color-r-mark: #8a90aa;
+  --nn-accent: #f5b97a; --nn-pill: #f5c58f; --nn-on-pill: #141a33;
+}
+
+/* ---------- 漢字の空 Floating kana: pale sky, characters drifting up ---------- */
+[data-theme="kana"] {
+  --color-paper: #e6f0fa; --color-card: rgb(255 255 255 / 0.86); --color-line: rgb(30 60 100 / 0.15);
+  --color-ink: #1b2a3d; --color-muted: #485a6e; --color-faint: rgb(236 244 252 / 0.85);
+  --color-r-topic: #1f58b8; --color-r-object: #93580c; --color-r-action: #0b7150;
+  --color-r-detail: #6a3cc0; --color-r-particle: #c02a6e; --color-r-other: #0d6c83; --color-r-mark: #8796a8;
+  --font-display: "Klee One", "Shippori Mincho", serif;
+  --nn-accent: #2f68b3; --nn-pill: #1f3f6b; --nn-on-pill: #ffffff;
+}
+[data-mode="dark"][data-theme="kana"] {
+  --color-paper: #0e1730; --color-card: rgb(18 26 50 / 0.82); --color-line: rgb(190 210 255 / 0.15);
+  --color-ink: #eaf0fa; --color-muted: #afbbd0; --color-faint: rgb(28 38 68 / 0.75);
+  --color-r-topic: #8db4ff; --color-r-object: #f0bd62; --color-r-action: #5fdcaa;
+  --color-r-detail: #c2a6ff; --color-r-particle: #ff8cbf; --color-r-other: #66d0e4; --color-r-mark: #8a96b0;
+  --nn-accent: #9cc0ff; --nn-pill: #9cc0ff; --nn-on-pill: #0e1730;
+}
+
+/* ---------- 海 Ocean: sea glass ---------- */
+[data-theme="ocean"] {
+  --color-paper: #dcf0eb; --color-card: rgb(252 255 254 / 0.86); --color-line: rgb(15 80 80 / 0.16);
+  --color-ink: #0f2e33; --color-muted: #355557; --color-faint: rgb(232 246 242 / 0.85);
+  --color-r-topic: #1b5cad; --color-r-object: #8c5508; --color-r-action: #0a6e52;
+  --color-r-detail: #693dbd; --color-r-particle: #bd3069; --color-r-other: #0b6a80; --color-r-mark: #7d9896;
+  --font-sans: "Zen Maru Gothic", "Zen Kaku Gothic New", system-ui, sans-serif;
+  --font-display: "Zen Maru Gothic", "Shippori Mincho", serif;
+  --nn-accent: #0f7c74; --nn-pill: #0f5e63; --nn-on-pill: #ffffff;
+}
+[data-mode="dark"][data-theme="ocean"] {
+  --color-paper: #061a22; --color-card: rgb(8 34 44 / 0.82); --color-line: rgb(150 230 220 / 0.15);
+  --color-ink: #e4f6f3; --color-muted: #a6ccc9; --color-faint: rgb(12 46 58 / 0.75);
+  --color-r-topic: #86b8ff; --color-r-object: #f0bd62; --color-r-action: #5fdcaa;
+  --color-r-detail: #c2a6ff; --color-r-particle: #ff8cbf; --color-r-other: #6fd8e8; --color-r-mark: #7fa3a0;
+  --nn-accent: #5fe0cf; --nn-pill: #5fe0cf; --nn-on-pill: #061a22;
+}
+
+/* ---------- 蛍 Fireflies: summer night over rice fields (dark only) ---------- */
+[data-theme="fireflies"] {
+  --color-paper: #070d0d; --color-card: rgb(13 22 21 / 0.82); --color-line: rgb(210 230 180 / 0.14);
+  --color-ink: #f0f3e6; --color-muted: #aebaa9; --color-faint: rgb(24 36 32 / 0.75);
+  --color-r-topic: #8db4ff; --color-r-object: #f0c060; --color-r-action: #8ee07a;
+  --color-r-detail: #c3a6ff; --color-r-particle: #ff8ab8; --color-r-other: #6fd3e0; --color-r-mark: #87937f;
+  --font-display: "Zen Old Mincho", "Shippori Mincho", serif;
+  --nn-accent: #e3ee72; --nn-pill: #dfe96a; --nn-on-pill: #0b120f;
+  color-scheme: dark;
+}
+
+/* ---------- 雪 Snowfall: winter sky and a paper lantern ---------- */
+[data-theme="snow"] {
+  --color-paper: #dce5ee; --color-card: rgb(255 255 255 / 0.86); --color-line: rgb(30 40 60 / 0.15);
+  --color-ink: #1c2433; --color-muted: #475266; --color-faint: rgb(238 242 247 / 0.85);
+  --color-r-topic: #1f58b8; --color-r-object: #92570a; --color-r-action: #0b7150;
+  --color-r-detail: #6a3cc0; --color-r-particle: #bf2b62; --color-r-other: #0d6c83; --color-r-mark: #8a94a4;
+  --font-display: "Zen Old Mincho", "Shippori Mincho", serif;
+  --nn-accent: #b83f2a; --nn-pill: #1c2433; --nn-on-pill: #ffffff;
+}
+[data-mode="dark"][data-theme="snow"] {
+  --color-paper: #0c1424; --color-card: rgb(18 26 42 / 0.82); --color-line: rgb(200 215 240 / 0.15);
+  --color-ink: #eef2f8; --color-muted: #b0bacb; --color-faint: rgb(28 38 58 / 0.75);
+  --color-r-topic: #8db4ff; --color-r-object: #f0bd62; --color-r-action: #5fdcaa;
+  --color-r-detail: #c2a6ff; --color-r-particle: #ff8cbf; --color-r-other: #66d0e4; --color-r-mark: #8a94a8;
+  --nn-accent: #ffb36b; --nn-pill: #ffb36b; --nn-on-pill: #0c1424;
+}
+
+/* Glass: the scene shows through cards, softly blurred so text stays crisp. Top-level cards,
+   the menu and the footer only; nested cards already sit on glass. */
+html[data-scene] body { background: none; }
+html[data-scene] :is(.rounded-2xl, .rounded-xl).bg-card:not(.bg-card .bg-card),
+html[data-scene] header nav, html[data-scene] #root footer {
+  -webkit-backdrop-filter: blur(12px) saturate(1.15); backdrop-filter: blur(12px) saturate(1.15);
+}
+html[data-scene] #root footer {
+  margin-bottom: 1rem; padding: 0.9rem 1rem 1.1rem; border: 1px solid var(--color-line); border-radius: 1rem;
+  background: var(--color-card);
+}
+@media (max-width: 639px) { html[data-scene] .bg-paper\/90 { background-color: color-mix(in srgb, var(--color-paper) 62%, transparent); } }
+html[data-scene] :is(section, article).bg-card { box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.35); }
+/* Text that sits straight on the scene (intros, the welcome line) gets a soft halo in the page colour. */
+html[data-scene] #root :is(p, span, h1, h2).text-muted:not(.bg-card *, footer *),
+html[data-scene] #root header > a:first-child {
+  text-shadow: 0 0 10px var(--color-paper), 0 0 2px var(--color-paper);
+}
+/* Dialogs and sheets sit over the page itself: make them solid (the card colour laid over the page colour). */
+html[data-scene] [role="dialog"].bg-card { background-color: var(--color-paper); background-image: linear-gradient(var(--color-card), var(--color-card)); }
+/* No glass support: solid cards. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-scene] { --color-card: var(--color-paper); }
+}
+
+/* Picker tiles: a still preview of each scene. */
+.nn-tile-scene { position: relative; }
+[data-theme="dawn"].nn-tile-scene {
+  background:
+    radial-gradient(circle at 74% 62%, #fff6e0 0 7%, rgba(255, 190, 130, 0.6) 9%, transparent 30%),
+    linear-gradient(180deg, #b9b8e6, #efc9d6 60%, #fddcbc) !important;
+}
+[data-mode="dark"][data-theme="dawn"].nn-tile-scene {
+  background:
+    radial-gradient(circle at 78% 26%, #fffbea 0 6%, rgba(255, 246, 214, 0.25) 8%, transparent 14%),
+    radial-gradient(circle at 20% 20%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 45% 12%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 60% 38%, #fff 0 1px, transparent 1.5px),
+    linear-gradient(180deg, #070c20, #1c2a52) !important;
+}
+[data-theme="kana"].nn-tile-scene { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34'><g fill='%232c5a92' font-family='serif' opacity='.45'><text x='6' y='14' font-size='11' transform='rotate(-12 10 10)'>あ</text><text x='44' y='12' font-size='9' transform='rotate(10 48 8)'>字</text><text x='50' y='30' font-size='8'>の</text></g></svg>"), linear-gradient(180deg, #d3e6f8, #f4f5f3) !important; }
+[data-mode="dark"][data-theme="kana"].nn-tile-scene { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34'><g fill='%23c9dcff' font-family='serif' opacity='.45'><text x='6' y='14' font-size='11' transform='rotate(-12 10 10)'>あ</text><text x='44' y='12' font-size='9' transform='rotate(10 48 8)'>字</text><text x='50' y='30' font-size='8'>の</text></g></svg>"), linear-gradient(180deg, #0a1226, #1a2340) !important; }
+[data-theme="ocean"].nn-tile-scene { background: radial-gradient(ellipse 60% 40% at 50% 112%, #94d2c6 70%, transparent 72%), radial-gradient(ellipse 50% 40% at 10% 105%, #a8dcd2 70%, transparent 72%), linear-gradient(180deg, #e9f6f3, #c6e7e0) !important; }
+[data-mode="dark"][data-theme="ocean"].nn-tile-scene { background: radial-gradient(ellipse 60% 40% at 50% 112%, #0f505c 70%, transparent 72%), radial-gradient(ellipse 50% 40% at 10% 105%, #0d4550 70%, transparent 72%), linear-gradient(180deg, #04131a, #092e38) !important; }
+[data-theme="fireflies"].nn-tile-scene {
+  background:
+    radial-gradient(circle at 22% 70%, rgba(232, 246, 120, 0.9) 0 1.5px, rgba(232, 246, 120, 0.25) 3px, transparent 6px),
+    radial-gradient(circle at 70% 58%, rgba(232, 246, 120, 0.9) 0 1.5px, rgba(232, 246, 120, 0.25) 3px, transparent 6px),
+    radial-gradient(circle at 86% 80%, rgba(232, 246, 120, 0.7) 0 1px, transparent 4px),
+    linear-gradient(180deg, #03070f, #0a1719 70%, #07110e 70%) !important;
+}
+[data-theme="snow"].nn-tile-scene {
+  background:
+    radial-gradient(circle at 15% 25%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 40% 60%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 65% 20%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 85% 50%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 78%, rgba(255, 170, 80, 0.8) 0 3px, transparent 9px),
+    linear-gradient(180deg, #c0cedd, #e6ecf2 75%, #f3f6f9 75%) !important;
+}
+[data-mode="dark"][data-theme="snow"].nn-tile-scene {
+  background:
+    radial-gradient(circle at 15% 25%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 40% 60%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 65% 20%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 85% 50%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 78%, rgba(255, 170, 80, 0.9) 0 3px, transparent 10px),
+    linear-gradient(180deg, #070d1a, #172238 75%, #24324e 75%) !important;
+}
+/* A hint of the motion: one small mote drifting across the tile. */
+.nn-tile-scene::after {
+  content: ""; position: absolute; left: 30%; top: 70%; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--nn-accent); opacity: 0; animation: nn-tile-mote 4.5s ease-in-out infinite;
+}
+@keyframes nn-tile-mote { 0% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translate(14px, -26px); opacity: 0; } }
+[data-theme="snow"].nn-tile-scene::after { background: #fff; animation-direction: reverse; }
+html[data-motion="off"] .nn-tile-scene::after { animation: none; }
+
+/* Decoration never prints. */
+@media print {
+  body { background-image: none !important; }
+  body::before, body::after { display: none !important; }
+  .bg-card { background-image: none !important; box-shadow: none !important; }
+}
+
+/* a11y: reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .nn-confetti, .nn-pop, .nn-guide, .animate-pulse { animation: none !important; transition: none !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { goWord } from '../../lib/route'
 import { applyTransfer, readTransfer } from '../../lib/transfer'
 import { reloadSrs } from '../../lib/srs'
+import { setRaw } from '../../lib/storage'
 
 /**
  * #/share/p:<data>  progress sent from another device (see TransferPanel)
@@ -52,7 +53,7 @@ function SharedText({ text }: { text: string }) {
       <p lang="ja" className="mt-2 font-display text-2xl leading-relaxed font-bold whitespace-pre-wrap">{clean}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {short && <button onClick={() => goWord(clean)} className="rounded-full bg-ink px-4 py-2 text-sm text-card">Look it up →</button>}
-        <button onClick={() => { localStorage.setItem('nn-reader-text', clean); location.hash = '#/read' }}
+        <button onClick={() => { setRaw('nn-reader-text', clean); location.hash = '#/read' }}
           className={`rounded-full px-4 py-2 text-sm ${short ? 'border border-line hover:border-ink' : 'bg-ink text-card'}`}>Open in the Reader →</button>
       </div>
     </Box>

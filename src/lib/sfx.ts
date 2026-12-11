@@ -128,6 +128,7 @@ const GAYAGEUM: Kit = {
 const KITS: Record<string, Kit> = {
   india: SITAR, usa: JUKEBOX, uk: BIGBEN, france: MUSETTE, korea: GAYAGEUM,
   sakura: KOTO, castle: KOTO, ninja: SHINOBI, nature: WATER, enoshima: WATER, '8bit': CHIP, akihabara: NEON, drift: DRIFT,
+  dawn: KOTO, kana: SOFT, ocean: WATER, fireflies: SHINOBI, snow: SOFT,
 }
 
 let ctx: AudioContext | null = null
@@ -229,6 +230,22 @@ export function play(name: Sfx, force = false) {
  * their own sound (correct, wrong, flip…) win: the tap is skipped if a sound just played.
  */
 export function installClickSounds() {
+  // Phones only let audio start inside a tap: create and wake the audio context on the first
+  // touch/click (and again after a call or the app was in the background), playing one silent
+  // sample, which is what unlocks Web Audio on iPhone.
+  const unlock = () => {
+    try {
+      ctx ??= new AudioContext()
+      out ??= chain(ctx)
+      if (ctx.state !== 'running') void ctx.resume()
+      const b = ctx.createBufferSource()
+      b.buffer = ctx.createBuffer(1, 1, 22050)
+      b.connect(ctx.destination)
+      b.start(0)
+    } catch { /* no audio on this device */ }
+  }
+  for (const ev of ['touchend', 'pointerdown', 'keydown'] as const) document.addEventListener(ev, unlock, { capture: true, passive: true })
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') void ctx.resume() })
   document.addEventListener('click', (e) => {
     const el = (e.target as Element | null)?.closest('button, a[href], input[type=checkbox], input[type=radio], summary, [role=tab]')
     if (!el || el.closest('[data-sfx=off]') || (el as HTMLButtonElement).disabled) return

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { matches, ROUND, shuffle, TRANSLATE_ITEMS, type TransItem, type TransVersion } from '../../data/practice'
 import { convert } from '../../lib/romaji'
 import { Speak } from '../Speak'
-import { Round, Ruby, Verdict } from './ui'
+import { RomajiLine } from './Furigana'
+import { Round, Ruby, Verdict, type AnswerFn } from './ui'
 
 type Q = { item: TransItem; target: 'polite' | 'casual' }
 
@@ -13,13 +14,14 @@ function VersionRow({ label, v, active }: { label: string; v: TransVersion; acti
         <p className="text-xs font-bold tracking-widest text-muted uppercase">{label}{active && ' · asked for'}</p>
         <p lang="ja" className="font-display text-xl leading-loose font-extrabold"><Ruby jp={v.jp} reading={v.reading.replace(/\s/g, '')} /></p>
         <p lang="ja" className="text-sm text-muted">{v.reading}</p>
+        <RomajiLine reading={v.reading} />
       </div>
       <Speak text={v.jp} size="sm" />
     </div>
   )
 }
 
-function Question({ q, answer, answered }: { q: Q; answer: (ok: boolean) => void; answered: boolean }) {
+function Question({ q, answer, answered }: { q: Q; answer: AnswerFn; answered: boolean }) {
   const [text, setText] = useState('')
   const [result, setResult] = useState<null | { ok: boolean; other: boolean; shown: boolean }>(null)
   const conv = convert(text)
@@ -31,7 +33,7 @@ function Question({ q, answer, answered }: { q: Q; answer: (ok: boolean) => void
     setResult({ ok, other: !ok && matches(text, other), shown: false })
     answer(ok)
   }
-  const show = () => { setResult({ ok: false, other: false, shown: true }); answer(false) }
+  const show = () => { setResult({ ok: false, other: false, shown: true }); answer(false, 'reveal') }
   return (
     <div>
       <p className="flex flex-wrap items-center gap-2 text-xs font-bold tracking-widest text-muted uppercase">

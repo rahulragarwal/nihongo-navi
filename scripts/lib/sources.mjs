@@ -87,3 +87,36 @@ export async function fetchJlptNew() {
     download('https://raw.githubusercontent.com/davidluzgouveia/kanji-data/master/kanji.json', 'kanji-data.json'),
   )
 }
+
+/** Tatoeba "detailed" exports: same sentences plus the contributor's username, needed
+ *  for CC BY 2.0 FR attribution. Optional: without them sentences carry only their id. */
+export async function fetchTatoebaDetails() {
+  return tryIt('Tatoeba sentence authors', async () => {
+    const get = async (rel, name) => bunzip(await download(TATOEBA + rel, name))
+    const jpn = await get('per_language/jpn/jpn_sentences_detailed.tsv.bz2', 'jpn_sentences_detailed.tsv.bz2')
+    const eng = await get('per_language/eng/eng_sentences_detailed.tsv.bz2', 'eng_sentences_detailed.tsv.bz2')
+    return { jpn, eng }
+  })
+}
+
+/** Tatoeba sentence tags (tags.csv: sentence id, tag name), used to skip sentences
+ *  marked as needing correction or as offensive. */
+export async function fetchTatoebaTags() {
+  return tryIt('Tatoeba tags', async () => {
+    const dir = await extractTar(await download(TATOEBA + 'tags.tar.bz2', 'tags.tar.bz2'), 'bz2')
+    const f = listFiles(dir).find((x) => /tags\.csv$/.test(x))
+    if (!f) throw new Error('tags.csv missing in archive')
+    return f
+  })
+}
+
+/** JLPT vocabulary lists N5–N1 (open-anki-jlpt-decks by Jamie Sinclair, MIT; based on
+ *  Jonathan Waller's tanos.co.uk lists). CSV: expression,reading,meaning,tags,guid */
+export async function fetchJlptVocab() {
+  return tryIt('JLPT vocabulary lists', async () => {
+    const base = 'https://raw.githubusercontent.com/jamsinclair/open-anki-jlpt-decks/main/src/'
+    const out = {}
+    for (const n of [5, 4, 3]) out[n] = await download(`${base}n${n}.csv`, `jlpt-vocab-n${n}.csv`)
+    return out
+  })
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // After `vite build` (runs automatically as npm "postbuild"):
-//  1. dist/sw.js: fills in the app-shell precache list (entry JS/CSS from dist/index.html)
-//     and a BUILD id, so each deploy gets a fresh shell cache and old ones are deleted.
+//  1. dist/sw.js: fills in the precache list (every JS/CSS chunk in dist/assets except the huge
+//     optional ones: web-llm > 2 MB and tesseract), a few small core data files, and a BUILD id.
 //  2. dist/data/offline.json: the "Save for offline" packs with file lists and sizes
 //     (read by src/lib/offline.ts).
 import { createHash } from 'node:crypto'
@@ -14,19 +14,33 @@ if (!existsSync(join(DIST, 'index.html'))) { console.error('build-sw: run vite b
 
 // ---------------------------------------------------------------- 1. service worker
 const html = readFileSync(join(DIST, 'index.html'), 'utf8')
-const assets = [...new Set([...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+const entry = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
   .map((m) => m[1])
   .filter((u) => u.startsWith(`${BASE}assets/`))
-  .map((u) => `./${u.slice(BASE.length)}`))]
-const build = createHash('sha256').update(html).digest('hex').slice(0, 10)
+  .map((u) => `./${u.slice(BASE.length)}`)
+// Every lazy route chunk too, so all routes work offline after the first visit and an open tab can
+// still load its chunks after a deploy. Skipped: anything over 2 MB (web-llm) and tesseract.js.
+const BIG = 2 * 1024 * 1024
+const skipped = []
+const chunks = readdirSync(join(DIST, 'assets')).filter((n) => /\.(js|css)$/.test(n)).filter((n) => {
+  const p = join(DIST, 'assets', n)
+  const skip = statSync(p).size > BIG || (n.endsWith('.js') && readFileSync(p, 'utf8').includes('tesseract.js-core'))
+  if (skip) skipped.push(n)
+  return !skip
+}).map((n) => `./assets/${n}`)
+const assets = [...new Set([...entry, ...chunks])]
+const build = createHash('sha256').update(html + assets.join()).digest('hex').slice(0, 10)
+// Small data files the flashcards and kana pages need; precached into the data cache (best effort).
+const CORE_DATA = ['meta.json', 'kanji.json', 'strokes-kana.json', 'vocab-n5.json', 'words/index.json'].filter((n) => existsSync(join(DIST, 'data', n))).map((n) => `./data/${n}`)
 const swPath = join(DIST, 'sw.js')
 let sw = readFileSync(swPath, 'utf8')
-if (!/^const BUILD = /m.test(sw) || !/^const ASSETS = /m.test(sw)) { console.error('build-sw: placeholders not found in dist/sw.js'); process.exit(1) }
+if (!/^const BUILD = /m.test(sw) || !/^const ASSETS = /m.test(sw) || !/^const CORE_DATA = /m.test(sw)) { console.error('build-sw: placeholders not found in dist/sw.js'); process.exit(1) }
 sw = sw.replace(/^const BUILD = .*$/m, `const BUILD = '${build}'`)
   .replace(/^const ASSETS = .*$/m, `const ASSETS = ${JSON.stringify(assets)}`)
+  .replace(/^const CORE_DATA = .*$/m, `const CORE_DATA = ${JSON.stringify(CORE_DATA)}`)
 writeFileSync(swPath, sw)
 const shellBytes = assets.reduce((n, a) => n + statSync(join(DIST, a)).size, 0)
-console.log(`sw.js: build ${build}, precaches ${assets.length} assets (${(shellBytes / 1024).toFixed(0)} KB) + index, icons`)
+console.log(`sw.js: build ${build}, precaches ${assets.length} assets (${(shellBytes / 1024).toFixed(0)} KB) + index, icons, ${CORE_DATA.length} core data files; skipped ${skipped.join(', ') || 'none'}`)
 
 // ---------------------------------------------------------------- 2. offline packs
 const DATA = join(DIST, 'data')

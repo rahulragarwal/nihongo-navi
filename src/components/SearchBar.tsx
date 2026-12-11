@@ -4,6 +4,10 @@ import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent as KeyE
 // Draw a kanji to search: stroke data and recogniser load only when opened.
 const DrawSearch = lazy(() => import('./write/DrawSearch').then((m) => ({ default: m.DrawSearch })))
 import { suggest, type Suggestion } from '../lib/suggest'
+import { looksEnglish } from '../lib/english'
+
+/** One hint used everywhere for the search box. */
+const PLACEHOLDER = "taberu, 食べる, or 'water'"
 
 type Props = { value: string; onChange: (v: string) => void; onCommit: (v: string) => void }
 
@@ -31,7 +35,9 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
   // Japanese keyboards use Enter to confirm a kana→kanji conversion; don't search then.
   const composing = useRef(false)
   const open = focused && value.trim().length > 0 && closedFor !== value
-  const list = useSuggestions(value, open)
+  const all = useSuggestions(value, open)
+  // English typed ("where is"): romaji word guesses (よう, 陽…) are noise; keep phrases only.
+  const list = /[a-z]/i.test(value) && !/[ぁ-ヿ一-龯]/.test(value) && looksEnglish(value) ? all.filter((s) => s.kind === 'phrase') : all
   const shown = open && list.length > 0
   const sel = active < list.length ? active : -1
 
@@ -66,11 +72,12 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
     <div className="relative">
       <form
         onSubmit={(e) => { e.preventDefault(); if (composing.current) return; setClosedFor(value); onCommit(value); ref.current?.blur() }}
-        className={`flex items-center gap-2 rounded-2xl border bg-card px-4 py-2.5 shadow-sm transition ${focused ? 'border-ink ring-4 ring-ink/5' : 'border-line'}`}
+        className={`flex items-center gap-2 rounded-2xl border bg-card py-1 pr-1.5 pl-3 shadow-sm sm:px-4 sm:py-2.5 transition ${focused ? 'border-ink ring-4 ring-ink/5' : 'border-line'}`}
       >
         <span aria-hidden className="font-display text-xl text-muted">あ</span>
         <input
           ref={ref}
+          id="nn-search"
           value={value}
           onChange={(e) => change(e.target.value)}
           onFocus={() => setFocused(true)}
@@ -78,19 +85,19 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
           onKeyDown={onKeyDown}
           onCompositionStart={() => { composing.current = true }}
           onCompositionEnd={() => { setTimeout(() => { composing.current = false }, 0) }}
-          placeholder={t('Romaji, kana, kanji or English: taberu')}
-          aria-label="Word or sentence in romaji, kana, kanji or English"
+          placeholder={t(PLACEHOLDER)}
+          aria-label={t('Search: a word or sentence in romaji, kana, kanji or English')}
           role="combobox" aria-expanded={shown} aria-controls="nn-suggest" aria-autocomplete="list"
           aria-activedescendant={sel >= 0 ? `nn-sug-${sel}` : undefined}
           autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="search"
           className="min-w-0 flex-1 bg-transparent py-2 text-xl outline-none placeholder:text-muted/70"
         />
         {value && (
-          <button type="button" onClick={() => { change(''); ref.current?.focus() }} aria-label="Clear"
-            className="rounded-full px-2 text-xl leading-none text-muted hover:text-ink">×</button>
+          <button type="button" onClick={() => { change(''); ref.current?.focus() }} aria-label={t('Clear')}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl leading-none text-muted hover:text-ink sm:h-9 sm:w-9">×</button>
         )}
-        <button type="button" onClick={() => setDrawing(true)} title="Draw a kanji to search" aria-label="Draw a kanji to search"
-          className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-full border border-line px-2.5 text-sm text-muted hover:border-ink hover:text-ink sm:h-9">✎<span className="sr-only sm:not-sr-only">Draw</span></button>
+        <button type="button" onClick={() => setDrawing(true)} title={t('Draw a kanji to search')} aria-label={t('Draw a kanji to search')}
+          className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-line px-2.5 text-sm text-muted hover:border-ink hover:text-ink sm:h-9">✎<span className="sr-only sm:not-sr-only">{t('Draw')}</span></button>
         <kbd className="hidden rounded border border-line px-1.5 text-xs text-muted lg:inline">/</kbd>
       </form>
       {drawing && (
@@ -100,7 +107,7 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
       )}
 
       {shown && (
-        <ul id="nn-suggest" role="listbox" aria-label="Suggestions"
+        <ul id="nn-suggest" role="listbox" aria-label={t('Suggestions')}
           className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-[60vh] overflow-y-auto rounded-2xl border border-line bg-card p-1 shadow-lg">
           {list.map((s, i) => (
             <li key={`${s.kind}-${s.value}-${i}`} id={`nn-sug-${i}`} role="option" aria-selected={i === sel}
@@ -108,13 +115,12 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(s)}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-baseline gap-3 rounded-xl px-3 py-2 ${i === sel ? 'bg-faint' : ''}`}>
+              className={`flex min-h-11 cursor-pointer items-baseline gap-3 rounded-xl px-3 py-2 ${i === sel ? 'bg-faint' : ''}`}>
               <span lang="ja" className="shrink-0 font-display text-lg font-extrabold">{s.jp}</span>
               {s.kind === 'word' && s.reading !== s.jp && <span lang="ja" className="shrink-0 text-sm text-muted">{s.reading}</span>}
               <span className="min-w-0 flex-1 truncate text-sm text-muted">{s.en}</span>
-              <span className="shrink-0 text-[11px] font-bold tracking-wide text-muted uppercase">
-                {s.kind === 'phrase' ? 'phrase' : s.commit ? 'word' : 'insert'}
-              </span>
+              {/* Picking this one puts the word into the sentence being typed instead of opening it. */}
+              {!s.commit && <span className="shrink-0 text-xs text-muted">{t('add to sentence')}</span>}
             </li>
           ))}
         </ul>

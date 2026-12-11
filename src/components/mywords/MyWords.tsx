@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { exportRows } from '../../lib/anki'
 import { add, cardId, remove, update, useMyWords, type MyWord } from '../../lib/mywords'
 import { toggleBookmark, useNotes } from '../../lib/notes'
-import { statusOf } from '../../lib/srs'
+import { STATUS_LABEL, statusOf } from '../../lib/srs'
 import { Ruby } from '../practice/ui'
 import { Speak } from '../Speak'
 
 const STATUS = {
   new: 'border-line text-muted',
   practise: 'border-r-particle/40 bg-r-particle/10 text-r-particle',
+  young: 'border-r-action/30 text-r-action',
   known: 'border-r-action/40 bg-r-action/10 text-r-action',
 } as const
 
@@ -91,7 +92,7 @@ export function MyWords({ arg }: { arg: string }) {
                       <span className="block">{w.en}</span>
                       {w.tags?.length ? <span className="text-xs text-muted">{w.tags.map((t) => `#${t}`).join(' ')}</span> : null}
                     </span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${STATUS[st]}`}>{st === 'practise' ? 'Practise' : st === 'known' ? 'Known' : 'New'}</span>
+                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${STATUS[st]}`}>{STATUS_LABEL[st]}</span>
                     <span className="flex items-center gap-1">
                       <Speak text={w.reading || w.jp} size="sm" slow={false} />
                       <button onClick={() => setEditing(isEditing ? null : w.jp)} aria-label={`Note for ${w.jp}`} title="Add a note"

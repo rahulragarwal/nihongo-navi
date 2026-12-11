@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { furigana } from '../../lib/furigana'
 import type { ChoiceState } from '../../data/practice'
-import { recordActivity } from '../../lib/progress'
+import { award, type Outcome, payRoundBonus, type RoundBonus } from '../../lib/progress'
 import { play } from '../../lib/sfx'
 import { canSpeak } from '../../lib/speech'
 import { convert } from '../../lib/romaji'
+import { RoundSummary, XpTag } from '../today/Xp'
 
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <div className={`rounded-2xl border border-line bg-card p-4 sm:p-5 ${className}`}>{children}</div>
@@ -43,31 +44,40 @@ export function Verdict({ ok, children }: { ok: boolean; children?: ReactNode })
   )
 }
 
-type Result = { label: string; ok: boolean }
+type Result = { label: string; ok: boolean; xp: number }
+
+/** How an answer was reached: 'reveal' = the learner pressed "Show answer" (no XP). */
+export type AnswerFn = (correct: boolean, how?: 'reveal') => void
 
 /**
  * One round of questions: progress, score, a Next button after each answer, and a summary.
- * The item component calls `answer(correct)` once when the learner has answered.
+ * The item component calls `answer(correct)` once when the learner has answered (`answer(false, 'reveal')` for
+ * "Show answer"). XP is paid by outcome, with bonuses at the end; `lesson` adds a "Review the lesson" link to misses.
  */
-export function Round<T>({ make, kind = 'practice', label, render }: {
+export function Round<T>({ make, kind = 'practice', label, render, lesson }: {
   make: () => T[]
   kind?: string
   label: (item: T) => string
-  render: (item: T, answer: (correct: boolean) => void, answered: boolean) => ReactNode
+  render: (item: T, answer: AnswerFn, answered: boolean) => ReactNode
+  lesson?: { href: string; label: string }
 }) {
   const [deck, setDeck] = useState(make)
   const [i, setI] = useState(0)
   const [results, setResults] = useState<Result[]>([])
   const answered = results.length > i
   const score = results.filter((r) => r.ok).length
-  const answer = (ok: boolean) => {
+  const [roundBonus, setRoundBonus] = useState<RoundBonus | null>(null)
+  const answer: AnswerFn = (ok, how) => {
     if (answered) return
-    recordActivity(kind)
+    const outcome: Outcome = ok ? 'right' : how === 'reveal' ? 'reveal' : 'wrong'
+    const xp = award(kind, outcome)
     play(ok ? 'correct' : 'wrong')
-    if (i + 1 === deck.length) window.setTimeout(() => play('level'), 450)
-    setResults((r) => [...r, { label: label(deck[i]), ok }])
+    const next = [...results, { label: label(deck[i]), ok, xp }]
+    // Last question: pay the round bonuses now, so leaving the summary can't pay twice.
+    if (i + 1 === deck.length) { window.setTimeout(() => play('level'), 450); setRoundBonus(payRoundBonus(next.filter((r) => r.ok).length, deck.length)) }
+    setResults(next)
   }
-  const restart = () => { setDeck(make()); setI(0); setResults([]) }
+  const restart = () => { setDeck(make()); setI(0); setResults([]); setRoundBonus(null) }
 
   if (i >= deck.length) {
     const missed = results.filter((r) => !r.ok)
@@ -81,8 +91,11 @@ export function Round<T>({ make, kind = 'practice', label, render }: {
           <>
             <p className="mt-4 text-xs font-bold tracking-widest text-muted uppercase">To look at again</p>
             <ul className="mt-1 space-y-1 text-sm">{missed.map((m, n) => <li key={n} lang="ja" className="font-display font-bold">{m.label}</li>)}</ul>
+            {lesson && <a href={lesson.href} className="mt-2 inline-block text-sm underline hover:text-ink">{lesson.label}</a>}
           </>
         )}
+        <RoundSummary xp={results.reduce((n, r) => n + r.xp, 0)}
+          extra={[{ label: 'Round finished', xp: roundBonus?.finish ?? 0 }, { label: 'Perfect round', xp: roundBonus?.perfect ?? 0 }]} />
         <div className="mt-5 flex flex-wrap gap-2">
           <button onClick={restart} className="rounded-full bg-ink px-4 py-2 text-card">New round</button>
           <a href="#/practice" className="rounded-full border border-line px-4 py-2 hover:border-ink">All practice</a>
@@ -103,7 +116,9 @@ export function Round<T>({ make, kind = 'practice', label, render }: {
       <Card>
         <div key={i}>{render(deck[i], answer, answered)}</div>
         {answered && (
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+            {!results[i].ok && lesson && <a href={lesson.href} className="mr-auto text-sm text-muted underline hover:text-ink">{lesson.label}</a>}
+            <XpTag xp={results[i].xp} />
             <button autoFocus onClick={() => setI(i + 1)} className="rounded-full bg-ink px-5 py-2 text-card">{i + 1 < deck.length ? 'Next →' : 'See results'}</button>
           </div>
         )}

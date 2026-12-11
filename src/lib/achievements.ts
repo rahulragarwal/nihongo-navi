@@ -1,7 +1,8 @@
 // Badges. Checked after every activity; newly unlocked ones raise a toast.
 import { KANA_BASIC } from '../data/learn'
 import { onProgress, stats, totals } from './progress'
-import { statusOf } from './srs'
+import { allStates, statusOf } from './srs'
+import { getJSON, getRaw, isObject, setJSON } from './storage'
 
 export type Badge = { id: string; icon: string; title: string; desc: string; check: () => boolean }
 
@@ -9,12 +10,12 @@ const basic = KANA_BASIC.flat().filter(Boolean)
 const knownAll = (prefix: string) => basic.every((r) => statusOf(prefix + r) === 'known')
 const knownKanji = () => {
   let n = 0
-  try { const s = JSON.parse(localStorage.getItem('nihongo-navi:srs') ?? '{}'); for (const id of Object.keys(s)) if (id.startsWith('kj:') && statusOf(id) === 'known') n++ } catch { /* none */ }
+  for (const id of Object.keys(allStates())) if (id.startsWith('kj:') && statusOf(id) === 'known') n++
   return n
 }
 
 export const BADGES: Badge[] = [
-  { id: 'tour', icon: '🧭', title: 'Navigator', desc: "Finish Navi's Quest, the tour game", check: () => localStorage.getItem('nihongo-navi:tour') === 'done' },
+  { id: 'tour', icon: '🧭', title: 'Navigator', desc: "Finish Navi's Quest, the tour game", check: () => getRaw('nihongo-navi:tour') === 'done' },
   { id: 'first', icon: '🌱', title: 'First step', desc: 'Answer your first card or exercise', check: () => totals().xp >= 1 },
   { id: 'goal', icon: '🎯', title: 'On target', desc: 'Reach your daily goal', check: () => totals().daysMet >= 1 },
   { id: 'streak3', icon: '🔥', title: 'Warming up', desc: '3-day streak', check: () => stats().streak >= 3 },
@@ -32,7 +33,7 @@ export const BADGES: Badge[] = [
 
 const KEY = 'nihongo-navi:badges'
 export function unlocked(): Record<string, string> {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} }
+  return getJSON<Record<string, string>>(KEY, {}, isObject)
 }
 
 type Listener = (b: Badge | { id: 'level'; icon: string; title: string; desc: string }) => void
@@ -48,7 +49,7 @@ export function checkAchievements() {
   for (const b of BADGES) {
     if (!have[b.id] && b.check()) { have[b.id] = new Date().toISOString(); changed = true; listeners.forEach((f) => f(b)) }
   }
-  if (changed) localStorage.setItem(KEY, JSON.stringify(have))
+  if (changed) setJSON(KEY, have)
   const s = stats()
   if (s.level > lastLevel) listeners.forEach((f) => f({ id: 'level', icon: '⬆️', title: `Level ${s.level}!`, desc: `${s.xp} XP` }))
   if (!lastGoalMet && s.done >= s.goal) listeners.forEach((f) => f({ id: 'level', icon: '🎯', title: 'Daily goal reached', desc: `${s.done} today` }))

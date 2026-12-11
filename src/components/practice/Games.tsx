@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { today } from '../../lib/progress'
+import { dailyState } from '../../lib/today'
 import { Daily } from './Daily'
 import { KanaTyping } from './KanaTyping'
 import { MemoryMatch } from './MemoryMatch'
@@ -7,12 +7,9 @@ import { Pills } from './ui'
 
 type Game = 'daily' | 'typing' | 'memory'
 
-const doneToday = () => {
-  try { return JSON.parse(localStorage.getItem('nihongo-navi:daily') ?? 'null')?.date === today() } catch { return false }
-}
 
 export function Games() {
-  const [game, setGame] = useState<Game>(() => (doneToday() ? 'typing' : 'daily'))
+  const [game, setGame] = useState<Game>(() => (dailyState().done ? 'typing' : 'daily'))
   return (
     <div className="space-y-3">
       <Pills label="Game" value={game} onChange={setGame} options={[

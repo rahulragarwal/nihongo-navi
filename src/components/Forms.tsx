@@ -1,16 +1,20 @@
-import { toRomaji } from 'wanakana'
-import { LEVELS, type Entry } from '../data/samples'
+import { useSound } from '../lib/i18n'
+import { LEVELS, type Entry, type Level } from '../data/samples'
+
+// Beginners need polite and plain first; honorific, humble, formal and very casual after.
+const ORDER: Level[] = ['polite', 'plain', 'respect', 'humble', 'formal', 'rough']
 import { speak } from '../lib/speech'
 
-/** The word from most formal to most casual. Tap a row to hear it. */
+/** The word's forms, polite and plain first. Tap a row to hear it. */
 export function Forms({ entry }: { entry: Entry }) {
+  const sound = useSound()
   return (
     <section className="rounded-2xl border border-line bg-card p-4 sm:p-5">
       <h3 className="flex items-center justify-between text-xs font-bold tracking-widest text-muted uppercase">
-        <span>Forms</span><span className="font-normal normal-case tracking-normal">formal ↓ casual · tap to hear</span>
+        <span>Forms</span><span className="font-normal normal-case tracking-normal">polite and plain first · tap to hear</span>
       </h3>
       <ol className="mt-3 space-y-1">
-        {entry.forms.map((f) => {
+        {[...entry.forms].sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level)).map((f) => {
           const kana = f.reading || f.jp
           return (
             <li key={f.jp}>
@@ -24,7 +28,7 @@ export function Forms({ entry }: { entry: Entry }) {
                   </span>
                   <span className="block text-sm">
                     {kana !== f.jp && <span lang="ja" className="mr-2 text-muted">{kana}</span>}
-                    <span className="font-medium text-ink">{toRomaji(kana)}</span>
+                    <span className="font-medium text-ink">{sound(kana)}</span>
                   </span>
                   <span className="block text-sm text-muted">{f.note}</span>
                 </span>

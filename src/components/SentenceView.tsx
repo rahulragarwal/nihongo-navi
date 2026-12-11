@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ROLES } from '../data/roles'
 import { furigana } from '../lib/furigana'
 import { soundOf } from '../lib/romaji'
-import { analyze, type Analysis } from '../lib/sentence'
+import { analyze, literalGloss, type Analysis } from '../lib/sentence'
 import { useSettings } from '../lib/settings'
 import { variantsOf } from '../lib/variants'
 import { SentenceCard, type Mode } from './SentenceCard'
@@ -11,6 +11,7 @@ import { Translation } from './tutor/Translation'
 import { speak, useAutoSpeak } from '../lib/speech'
 import { toHiragana } from 'wanakana'
 import { play } from '../lib/sfx'
+import { useSound } from '../lib/i18n'
 
 /** Read a tapped word aloud. */
 const say = (jp: string) => { play('tap'); speak(jp) }
@@ -28,6 +29,7 @@ export function SentenceView({ input }: { input: string }) {
   const [res, setRes] = useState<{ input: string; a: Analysis } | null>(null)
   const [tab, setTab] = useState<Tab>('words')
   const [settings] = useSettings()
+  const sound = useSound()
   useEffect(() => {
     let live = true
     analyze(input).then((a) => { if (live) setRes({ input, a }) })
@@ -57,6 +59,12 @@ export function SentenceView({ input }: { input: string }) {
           ))}
           <span className="text-r-mark">{a.jp.at(-1)}</span>
         </p>
+        {/* Word-for-word meaning straight from the dictionary, before any machine translation */}
+        <p className="mt-2 text-sm">
+          <span className="mr-2 text-xs font-bold tracking-widest text-muted uppercase">Word for word</span>
+          <span className="text-ink">{literalGloss(a)}</span>
+        </p>
+        <p className="mt-1 text-xs text-muted">Tip: tap any Japanese word to hear it.</p>
         {a.notes.length > 0 && (
           <ul className="mt-3 space-y-1 rounded-xl bg-faint px-3 py-2 text-sm">
             {a.notes.map((n) => <li key={n}>{n}</li>)}
@@ -69,7 +77,7 @@ export function SentenceView({ input }: { input: string }) {
         <div role="tablist" aria-label="Sentence view" className="flex flex-wrap rounded-2xl border border-line bg-card p-0.5 sm:inline-flex sm:flex-nowrap sm:rounded-full">
           {TABS.map((t) => (
             <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { play('tap'); setTab(t.key) }}
-              className={`shrink-0 rounded-full px-3 py-1 text-sm whitespace-nowrap transition ${tab === t.key ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`}>
+              className={`min-h-11 shrink-0 rounded-full px-3 py-1 text-sm whitespace-nowrap transition sm:min-h-0 ${tab === t.key ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`}>
               {t.label}
             </button>
           ))}
@@ -85,11 +93,11 @@ export function SentenceView({ input }: { input: string }) {
                 const body = (
                   <>
                     <span lang="ja" className={`font-display text-xl font-extrabold ${color}`}>{w.jp}</span>
-                    <span className="text-xs font-medium text-ink">{soundOf(w.jp, w.reading, w.role === 'particle' ? 'particle' : undefined) || w.typed}</span>
+                    <span className="text-xs font-medium text-ink">{sound(soundOf(w.jp, w.reading, w.role === 'particle' ? 'particle' : undefined) || w.typed)}</span>
                     <span className="max-w-40 text-xs leading-snug text-muted">{w.gloss}</span>
                     {w.short && <span className="max-w-56 text-xs leading-snug">short for <b lang="ja" className="font-display">{w.short.full}</b></span>}
                     {w.forms && <span lang="ja" className="max-w-56 border-t border-line pt-1 text-xs leading-snug text-muted">{w.forms}</span>}
-                    <span className={`mt-auto pt-1 text-[10px] font-bold tracking-wide uppercase ${color}`}>{w.kind === 'particle' ? 'particle' : r.label}</span>
+                    <span className={`mt-auto pt-1 text-[10px] font-bold tracking-wide uppercase ${color}`}>{w.kind === 'particle' ? 'particle' : w.roleLabel ?? r.label}</span>
                   </>
                 )
                 const box = 'flex h-full min-w-16 flex-col gap-0.5 rounded-xl border bg-card px-3 py-2 text-left'

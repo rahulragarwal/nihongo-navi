@@ -12,6 +12,8 @@ const KEY = 'nn-reader-text'
 const FURI_KEY = 'nn-reader-furigana'
 const MAX_SENTENCES = 200
 
+/** On/off chip: filled when pressed, with a check so state doesn't rely on colour alone. */
+const CHIP = (on: boolean) => `inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-sm sm:min-h-0 ${on ? 'border-ink bg-ink text-card' : 'border-line bg-card text-muted hover:border-ink hover:text-ink'}`
 const PILL = 'min-h-11 rounded-full border border-line bg-card px-4 py-2 text-sm hover:border-ink sm:min-h-0'
 
 /** Reader: paste Japanese, read it sentence by sentence with colours, readings and tap-to-look-up. */
@@ -21,7 +23,7 @@ export function Reader(_props: { arg: string }) {
   const [furigana, setFurigana] = useState(() => localStorage.getItem(FURI_KEY) !== 'off')
   // 縦書き: top to bottom, right to left, like books and newspapers.
   const [vertical, setVertical] = useState(() => localStorage.getItem('nn-reader-vertical') === 'on')
-  const toggleVertical = () => setVertical((v) => { localStorage.setItem('nn-reader-vertical', v ? 'off' : 'on'); return !v })
+  const toggleVertical = () => { play('tap'); setVertical((v) => { localStorage.setItem('nn-reader-vertical', v ? 'off' : 'on'); return !v }) }
   const [image, setImage] = useState(false)
   const [cache, setCache] = useState<Record<string, Analysis>>({})
   const [picked, setPicked] = useState<{ s: number; w: number } | null>(null)
@@ -96,11 +98,13 @@ export function Reader(_props: { arg: string }) {
       {flat.length > 0 && (
         <section className="rounded-2xl border border-line bg-card p-4 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={toggleFuri} aria-pressed={furigana} className={`${PILL} ${furigana ? 'border-ink' : ''}`}>
-              <ruby lang="ja" className="font-display">漢<rt className="text-[0.55em]">かん</rt></ruby> Readings {furigana ? 'on' : 'off'}
+            <button type="button" onClick={toggleFuri} aria-pressed={furigana} className={CHIP(furigana)}>
+              <span aria-hidden className="w-3 text-center">{furigana ? '✓' : ''}</span>
+              <ruby lang="ja" className="font-display" aria-hidden>漢<rt className="text-[0.55em]">かん</rt></ruby> Readings
             </button>
-            <button type="button" onClick={toggleVertical} aria-pressed={vertical} className={`${PILL} ${vertical ? 'border-ink' : ''}`}>
-              <span lang="ja" className="font-display">縦</span> Vertical {vertical ? 'on' : 'off'}
+            <button type="button" onClick={toggleVertical} aria-pressed={vertical} className={CHIP(vertical)}>
+              <span aria-hidden className="w-3 text-center">{vertical ? '✓' : ''}</span>
+              <span lang="ja" className="font-display" aria-hidden>縦</span> Vertical
             </button>
             {canSpeak && <button type="button" onClick={() => speak(whole)} className={PILL}>🔊 Read it all</button>}
             {canSpeak && <button type="button" onClick={() => speak(whole, true)} className={PILL}>🐢 Slowly</button>}

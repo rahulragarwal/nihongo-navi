@@ -26,7 +26,21 @@ export type DictEntry = {
   sentences: string[]
 }
 
-export type DictSentence = Sentence & { id: string; enText: string }
+/** A Tatoeba example. `id` is the Tatoeba sentence id (https://tatoeba.org/en/sentences/show/<id>). */
+export type DictSentence = Sentence & {
+  id: string
+  enText: string
+  /** 'tatoeba' for sentences from Tatoeba (CC BY 2.0 FR: show a credit link). */
+  src?: 'tatoeba'
+  /** Tatoeba username of the Japanese sentence's author. */
+  by?: string
+  /** Tatoeba id and author of the English translation. */
+  enId?: string
+  enBy?: string
+}
+
+/** Link to a sentence on Tatoeba, for the CC BY credit. */
+export const tatoebaUrl = (id: string) => `https://tatoeba.org/en/sentences/show/${encodeURIComponent(id)}`
 
 export type KanjiData = {
   k: string
@@ -47,7 +61,18 @@ export type KanjiData = {
 }
 
 const BASE = `${import.meta.env.BASE_URL}data/`
-const SENTENCE_SHARDS = 64
+
+/** words/index.json: how the data is split (see scripts/build-data.mjs). */
+type DataLayout = {
+  v: number
+  sentenceShards: number
+  /** forms/<first char % formShards>.json; 0 = one forms.json (older data). */
+  formShards: number
+  /** First-kana hex → for parts 1, 2… of words/<hex>-<n>.json, the first key in it minus its first kana. */
+  split: Record<string, string[]>
+}
+/** Data built before index.json existed: one file per first kana, forms.json, 64 sentence shards. */
+const OLD_LAYOUT: DataLayout = { v: 1, sentenceShards: 64, formShards: 0, split: {} }
 
 const cache = new Map<string, Promise<unknown>>()
 
@@ -61,6 +86,30 @@ function getJson<T>(path: string, fallback: T): Promise<T> {
     cache.set(path, p)
   }
   return p
+}
+
+const layout = (): Promise<DataLayout> =>
+  getJson<DataLayout | null>('words/index.json', null).then((l) => (l && l.v >= 2 ? l : OLD_LAYOUT))
+
+/** The words files that can hold readings starting with `prefix` (hiragana); exact keys live in one file. */
+async function wordFiles(prefix: string): Promise<string[]> {
+  const hex = prefix.codePointAt(0)!.toString(16)
+  const starts = (await layout()).split[hex]
+  if (!starts) return [`words/${hex}.json`]
+  const rest = prefix.slice(1)
+  // part n holds keys whose rest is in [starts[n-1], starts[n]); plain string comparison, as in the build
+  let first = 0
+  while (first < starts.length && starts[first] <= rest) first++
+  let last = first
+  while (last < starts.length && starts[last].startsWith(rest)) last++
+  return Array.from({ length: last - first + 1 }, (_, i) => `words/${hex}-${first + i}.json`)
+}
+
+/** Kanji writing → hiragana key (only the shard for the writing's first character is fetched). */
+async function formKey(text: string): Promise<string | undefined> {
+  const l = await layout()
+  const file = l.formShards ? `forms/${text.codePointAt(0)! % l.formShards}.json` : 'forms.json'
+  return (await getJson<Record<string, string>>(file, {}))[text]
 }
 
 /** Katakana → hiragana (ー and other characters unchanged). Keys of the word index use this. */
@@ -79,7 +128,7 @@ const KANJI = /[㐀-鿿豈-﫿々〆]/
 export async function lookup(hiragana: string): Promise<DictEntry[]> {
   const key = toEntryKey(hiragana)
   if (!key) return []
-  const shard = await getJson<Record<string, DictEntry[]>>(`words/${key.codePointAt(0)!.toString(16)}.json`, {})
+  const shard = await getJson<Record<string, DictEntry[]>>((await wordFiles(key))[0], {})
   return shard[key] ?? []
 }
 
@@ -88,8 +137,7 @@ export async function lookupForm(text: string): Promise<DictEntry[]> {
   const t = text.trim()
   if (!t) return []
   if (!KANJI.test(t)) return lookup(t)
-  const forms = await getJson<Record<string, string>>('forms.json', {})
-  const key = forms[t]
+  const key = await formKey(t)
   if (!key) return []
   const all = await lookup(key)
   const exact = all.filter((e) => e.kanji.includes(t))
@@ -100,7 +148,8 @@ export async function lookupForm(text: string): Promise<DictEntry[]> {
 export async function formsStartingWith(prefix: string, max = 6): Promise<DictEntry[]> {
   const t = prefix.trim()
   if (!t || !KANJI.test(t)) return []
-  const forms = await getJson<Record<string, string>>('forms.json', {})
+  const l = await layout()
+  const forms = await getJson<Record<string, string>>(l.formShards ? `forms/${t.codePointAt(0)! % l.formShards}.json` : 'forms.json', {})
   const keys = Object.keys(forms).filter((k) => k.startsWith(t)).sort((a, b) => a.length - b.length).slice(0, 40)
   const found = new Map<string, DictEntry>()
   for (const k of keys) {
@@ -111,8 +160,9 @@ export async function formsStartingWith(prefix: string, max = 6): Promise<DictEn
 
 /** Sentences by Tatoeba id, in the order asked for; unknown ids are skipped. */
 export async function getSentences(ids: string[]): Promise<DictSentence[]> {
+  const n = (await layout()).sentenceShards
   const shards = await Promise.all(
-    ids.map((id) => getJson<Record<string, DictSentence>>(`sentences/${Number(id) % SENTENCE_SHARDS}.json`, {})),
+    ids.map((id) => getJson<Record<string, DictSentence>>(`sentences/${Number(id) % n}.json`, {})),
   )
   const out: DictSentence[] = []
   ids.forEach((id, i) => {
@@ -131,6 +181,7 @@ export async function loadKanji(): Promise<KanjiData[]> {
 export async function entriesStartingWith(prefix: string): Promise<[string, DictEntry[]][]> {
   const key = toEntryKey(prefix)
   if (!key) return []
-  const shard = await getJson<Record<string, DictEntry[]>>(`words/${key.codePointAt(0)!.toString(16)}.json`, {})
-  return Object.entries(shard).filter(([k]) => k.startsWith(key))
+  const files = await wordFiles(key)
+  const shards = await Promise.all(files.map((f) => getJson<Record<string, DictEntry[]>>(f, {})))
+  return shards.flatMap((shard) => Object.entries(shard).filter(([k]) => k.startsWith(key)))
 }

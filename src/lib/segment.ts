@@ -3,17 +3,20 @@
 // particles cost extra, so 何|です|か beats 何で|す|か.
 import { isJapanese, toHiragana } from 'wanakana'
 import { findWord } from './sentence'
+import { correctWord } from './fixup'
 
 const PARTICLES = new Set(['は', 'が', 'を', 'に', 'で', 'と', 'も', 'の', 'へ', 'か', 'ね', 'よ', 'や', 'わ', 'ぞ', 'さ', 'な',
   'から', 'まで', 'より', 'けど', 'だけ', 'しか', 'って', 'には', 'では', 'とは', 'へは', 'でも', 'にも'])
-const COPULA = new Set(['です', 'でした', 'だ', 'だった', 'でしょう', 'だろう', 'ではありません', 'じゃない', 'じゃありません', 'である', 'ます', 'ません', 'ました'])
-const MAX = 10
+const COPULA = new Set(['です', 'でした', 'だ', 'だった', 'でしょう', 'だろう', 'ではありません', 'じゃない', 'じゃありません', 'である', 'ます', 'ません', 'ました', 'かもしれません', 'かもしれない'])
+// Long enough for a verb with its helper ending: 行かなければなりません
+const MAX = 16
+const GREETINGS = new Set(['今日は', '今晩は', 'こんにちは', 'こんばんは'])
 
 const known = new Map<string, Promise<boolean>>()
 function isWord(piece: string): Promise<boolean> {
   let p = known.get(piece)
   if (!p) {
-    p = findWord(piece).then((r) => r.entries.length > 0).catch(() => false)
+    p = findWord(piece, { stem: /[㐀-鿿々]/.test(piece) }).then((r) => r.entries.length > 0).catch(() => false)
     known.set(piece, p)
   }
   return p
@@ -23,7 +26,11 @@ function isWord(piece: string): Promise<boolean> {
 export async function needsSplit(token: string): Promise<boolean> {
   if (token.length < 3) return false
   const t = /[a-z]/i.test(token) ? toHiragana(token.toLowerCase()) : token
-  if (!isJapanese(t.replace(/[ー〜]/g, ''))) return false
+  if (!isJapanese(t.replace(/[ー〜0-9０-９]/g, ''))) return false
+  // Romaji with a long vowel left out (biiru → ビール) is one word, not 美 + いる
+  if (/[a-z]/i.test(token) && !(await isWord(token)) && (await correctWord(t))) return false
+  // A whole clause the dictionary happens to know (雨が降っている via 雨が降る) still reads better split
+  if (/[㐀-鿿][がをはに][㐀-鿿]/.test(t)) return true
   return !(await isWord(token))
 }
 
@@ -59,7 +66,16 @@ export async function segment(token: string): Promise<string[]> {
       let cost: number
       // Keep です/ます and a sentence-end particle apart: です|か, not ですか.
       if (/^(です|でした|ます|ました|ません|だ)(か|ね|よ|よね)$/.test(piece)) continue
-      if (grammar) cost = 1
+      // 高い|です, not 高いです: keep です apart when what comes before it is a word itself
+      if (piece.length > 2 && /(です|でした)$/.test(piece) && okAt.get(`${i}:${j - (piece.endsWith('です') ? 2 : 3)}`)) continue
+      // Never swallow a particle between two kanji words (雨|が|降る, not 雨が降る)
+      if (/[㐀-鿿][がをはに][㐀-鿿]/.test(piece)) continue
+      // 今日は / 今晩は are greetings only on their own (今日は、… or the whole input); inside a
+      // sentence they are 今日 + は (今日は雨です = "today it rains")
+      if (GREETINGS.has(piece) && !(i === 0 && (j === n || /[、。！!,]/.test(s[j])))) continue
+      if (grammar) cost = COPULA.has(piece) ? 0.9 : 1
+      // ん rarely starts a word (なん|です, not な|んです)
+      else if (piece.startsWith('ん') && okAt.get(`${i}:${j}`)) cost = 2.5
       else if (okAt.get(`${i}:${j}`)) cost = piece.length === 1 && !/[㐀-鿿々]/.test(piece) ? 2.5 : 1
       else if (j === i + 1) cost = 6 // an unknown character stands alone
       else continue

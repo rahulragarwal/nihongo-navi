@@ -8,9 +8,13 @@ function japaneseVoice(): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis?.getVoices() ?? []
   const ja = voices.filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith('ja'))
   // Prefer higher-quality online/natural voices when the browser offers them.
-  cached = ja.find((v) => /natural|online|google/i.test(v.name)) ?? ja[0] ?? null
+  // Phones: an on-device voice (network voices often stay silent on mobile data). Desktop: the
+  // nicer natural/online voices.
+  cached = (mobile ? ja.find((v) => v.localService) : ja.find((v) => /natural|online|google/i.test(v.name))) ?? ja[0] ?? null
   return cached
 }
+
+const mobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
 
 export const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
 
@@ -22,13 +26,41 @@ export function speak(text: string, slow = false) {
   if (!canSpeak) return
   lastSpoke = performance.now()
   const synth = window.speechSynthesis
-  synth.cancel()
   const u = new SpeechSynthesisUtterance(text)
   u.lang = 'ja-JP'
   const v = japaneseVoice()
   if (v) u.voice = v
   u.rate = slow ? 0.6 : 0.95
-  synth.speak(u)
+  current = u // keep a reference: Chrome can drop an utterance that gets garbage-collected
+  u.onend = () => { if (current === u) current = null }
+  // Android Chrome drops a speak() that comes straight after cancel(): wait a moment when
+  // something is still playing. A paused engine (after the app was in the background) is resumed.
+  if (synth.speaking || synth.pending) {
+    synth.cancel()
+    setTimeout(() => { synth.resume(); synth.speak(u) }, 80)
+  } else {
+    synth.resume()
+    synth.speak(u)
+  }
+}
+
+let current: SpeechSynthesisUtterance | null = null
+
+/**
+ * iPhone and some Android browsers only allow speech that starts inside a tap. Speak one
+ * silent utterance on the first touch so later read-aloud (after a search, or a tap handled a
+ * moment later) is allowed too, and load the voice list early.
+ */
+function unlockSpeech() {
+  if (!canSpeak) return
+  const once = () => {
+    const u = new SpeechSynthesisUtterance(' ')
+    u.volume = 0
+    window.speechSynthesis.speak(u)
+    window.speechSynthesis.getVoices()
+    for (const ev of ['touchend', 'click', 'keydown']) document.removeEventListener(ev, once, true)
+  }
+  for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, once, true)
 }
 
 export function hasJapaneseVoice() {
@@ -59,6 +91,8 @@ export function useAutoSpeak(text: string | undefined) {
  */
 export function installTapToSpeak() {
   if (!canSpeak) return
+  unlockSpeech()
+  window.speechSynthesis.getVoices()
   document.addEventListener('click', (e) => {
     const target = e.target as Element | null
     const el = target?.closest('[lang="ja"]')
@@ -68,9 +102,18 @@ export function installTapToSpeak() {
     const run = runAt(e.clientX, e.clientY)
     setTimeout(() => {
       if (performance.now() - lastSpoke < 150) return
-      // The tapped ruby base, or the smallest Japanese element, without furigana.
-      const copy = el.cloneNode(true) as Element
-      copy.querySelectorAll('rt, rp').forEach((r) => r.remove())
+      // The smallest element around the tap that holds Japanese (one word of a sentence, not the
+      // whole line), without furigana. A tap on a reading or label goes to its word.
+      const jaOf = (n: Element) => {
+        const c = n.cloneNode(true) as Element
+        c.querySelectorAll('rt, rp').forEach((r) => r.remove())
+        return c
+      }
+      let copy = jaOf(el)
+      for (let n: Element | null = target; n && n !== el; n = n.parentElement) {
+        const c = jaOf(n)
+        if (JA.test(c.textContent ?? '')) { copy = c; break }
+      }
       // Keep only the Japanese: romaji and English glosses shown under words are skipped.
       const text = copy.textContent?.replace(/[^\u3005\u3040-\u30ff\u3400-\u9fff\uff10-\uff19、。？！]/g, '')
       if (!text || !/[\u3040-\u30ff\u3400-\u9fff]/.test(text) || text.length > 300) return

@@ -1,7 +1,30 @@
-// Offline helpers: service worker registration and "save everything" for the dictionary data.
+// Offline helpers: service worker registration, "save everything" for the dictionary data,
+// export / import / reset of progress, and the automatic local backups (see storage.ts).
+import { allKeys, getRaw, listSnapshots, removeKey, restoreSnapshot, setRaw, takeSnapshot, type SnapshotInfo } from './storage'
+
+export { listSnapshots, restoreSnapshot, type SnapshotInfo }
+
+/** True while the learner is typing (a reload then would lose what they typed). */
+function busy(): boolean {
+  const el = document.activeElement as HTMLElement | null
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+}
 
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  // A new version took over (after a deploy). Reload into it, but never while the learner is typing:
+  // then wait for the next route change instead. Progress is in localStorage, so nothing is lost.
+  const hadController = !!navigator.serviceWorker.controller
+  let reloading = false
+  const reload = () => { if (!reloading) { reloading = true; location.reload() } }
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return // first install: this page is already the current version
+    if (!busy() && document.visibilityState === 'visible' && !document.querySelector('[data-session-active]')) reload()
+    else {
+      window.addEventListener('hashchange', reload, { once: true })
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') reload() }, { once: true })
+    }
+  })
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => { /* offline support is optional */ })
   })
@@ -90,25 +113,28 @@ const PREFIX = 'nihongo-navi:'
 /** Everything this app stores in the browser, as one JSON file. */
 export function exportProgress(): string {
   const data: Record<string, string> = {}
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i)!
-    if (k.startsWith(PREFIX)) data[k] = localStorage.getItem(k)!
+  for (const k of allKeys()) {
+    if (!k.startsWith(PREFIX)) continue
+    const v = getRaw(k)
+    if (v !== null) data[k] = v
   }
   return JSON.stringify({ app: 'nihongo-navi', version: 1, exported: new Date().toISOString(), data }, null, 2)
 }
 
+/** Restore a backup file / transfer link. The current progress is snapshotted first (undo from Stats). */
 export function importProgress(json: string): number {
   const parsed = JSON.parse(json)
-  if (parsed?.app !== 'nihongo-navi' || typeof parsed.data !== 'object') throw new Error('Not a nihongo-navi backup')
+  if (parsed?.app !== 'nihongo-navi' || typeof parsed.data !== 'object' || parsed.data === null) throw new Error('Not a nihongo-navi backup')
+  takeSnapshot('before import')
   let n = 0
   for (const [k, v] of Object.entries(parsed.data)) {
-    if (k.startsWith(PREFIX) && typeof v === 'string') { localStorage.setItem(k, v); n++ }
+    if (k.startsWith(PREFIX) && typeof v === 'string' && setRaw(k, v)) n++
   }
   return n
 }
 
+/** Erase progress (settings stay). A snapshot is taken first, so "Restore from automatic backup" can undo it. */
 export function resetProgress() {
-  const keys: string[] = []
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (k.startsWith(PREFIX) && k !== PREFIX + 'settings') keys.push(k) }
-  keys.forEach((k) => localStorage.removeItem(k))
+  takeSnapshot('before reset')
+  allKeys().filter((k) => k.startsWith(PREFIX) && k !== PREFIX + 'settings' && !k.includes(':corrupt-')).forEach(removeKey)
 }

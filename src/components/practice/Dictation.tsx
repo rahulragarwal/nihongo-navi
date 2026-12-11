@@ -5,7 +5,8 @@ import { SAMPLES, type Sentence } from '../../data/samples'
 import { diffKana, kanaKey, similarity } from '../../lib/drills'
 import { canSpeak, speak } from '../../lib/speech'
 import { Speak } from '../Speak'
-import { Choice, KanaInput, NoVoiceNote, Pills, Round, Ruby, Verdict } from './ui'
+import { RomajiLine, SentenceRuby } from './Furigana'
+import { Choice, KanaInput, NoVoiceNote, Pills, Round, Ruby, Verdict, type AnswerFn } from './ui'
 import { useHasVoice } from './useHasVoice'
 
 // ---------------------------------------------------------------------
@@ -28,7 +29,7 @@ function Diff({ target, typed }: { target: string; typed: string }) {
   )
 }
 
-function DictationQ({ item, answer, answered, voice }: { item: ListenItem; answer: (ok: boolean) => void; answered: boolean; voice: boolean }) {
+function DictationQ({ item, answer, answered, voice }: { item: ListenItem; answer: AnswerFn; answered: boolean; voice: boolean }) {
   const [text, setText] = useState('')
   const [result, setResult] = useState<null | { ok: boolean; typed: string; target: string }>(null)
   useEffect(() => { if (voice) speak(item.jp) }, [item, voice])
@@ -40,7 +41,7 @@ function DictationQ({ item, answer, answered, voice }: { item: ListenItem; answe
     // Diff against whichever accepted spelling (は or わ for the particle…) is closest to what was typed.
     const target = acceptedAnswers(item).map(kanaKey).sort((a, b) => similarity(b, typed) - similarity(a, typed))[0]
     setResult({ ok, typed, target })
-    answer(ok)
+    answer(ok, giveUp ? 'reveal' : undefined)
   }
 
   return (
@@ -65,8 +66,9 @@ function DictationQ({ item, answer, answered, voice }: { item: ListenItem; answe
         <Verdict ok={result.ok}>
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
-              <p lang="ja" className="font-display text-xl font-extrabold">{item.jp}</p>
+              <p lang="ja" className="font-display text-xl leading-loose font-extrabold"><SentenceRuby jp={item.jp} reading={item.reading} /></p>
               <p lang="ja" className="text-sm text-muted">{item.reading}</p>
+              <RomajiLine reading={item.reading} />
               <p className="mt-1">{item.en}</p>
             </div>
             <Speak text={item.jp} size="sm" />
@@ -159,7 +161,7 @@ export function Dictation() {
       ]} />
       {mode === 'dictation' ? (
         <>
-          {!voice && <NoVoiceNote extra="Dictation needs a voice; until then the sentence is shown so you can practise typing it." />}
+          {!voice && <NoVoiceNote extra="Dictation needs a voice; until then the sentence is shown so you can practice typing it." />}
           <Round<ListenItem> key="d" kind="listen" make={() => shuffle(pool).slice(0, ROUND)} label={(it) => `${it.jp}  ${it.en}`}
             render={(item, answer, answered) => <DictationQ item={item} answer={answer} answered={answered} voice={voice} />} />
         </>

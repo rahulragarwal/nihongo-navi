@@ -1,4 +1,4 @@
-import { CREDITS } from '../data/credits'
+import { CREDITS, DATA_CHANGES } from '../data/credits'
 
 export function Credits() {
   return (
@@ -25,6 +25,18 @@ export function Credits() {
           </li>
         ))}
       </ul>
+      <section className="rounded-2xl border border-line bg-card p-4">
+        <h3 className="font-display text-lg font-bold text-ink">What we changed</h3>
+        <p className="mt-1 text-sm text-muted">The licences ask us to say how the data was adapted:</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">
+          {DATA_CHANGES.map((c) => <li key={c}>{c}</li>)}
+        </ul>
+        <p className="mt-3 text-sm text-muted">
+          The app's code is MIT-licensed. The data files (<code>data/</code>) are shared under CC BY-SA 4.0, KanjiVG
+          parts under CC BY-SA 3.0 and Tatoeba sentences under CC BY 2.0 FR; every example sentence links to its page on
+          Tatoeba. Details: <a href={`${import.meta.env.BASE_URL}data/LICENSE.txt`} target="_blank" rel="noreferrer" className="underline">data/LICENSE.txt</a>.
+        </p>
+      </section>
       <p className="text-xs text-muted">
         Fonts from Google Fonts (SIL Open Font License). Speech uses your device's built-in Japanese voice.
       </p>

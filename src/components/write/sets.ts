@@ -21,6 +21,22 @@ const SMALL = 'ぁぃぅぇぉっゃゅょゎ'
 export const HIRAGANA = [...BASIC + VOICED + SMALL]
 export const KATAKANA = HIRAGANA.map((c) => String.fromCodePoint(c.codePointAt(0)! + 0x60))
 
+/** A headed block of the kana chart; each row has 5 cells, null = no character there. */
+export type KanaSection = { title: string; rows: (string | null)[][] }
+
+// Gojūon chart rows, with gaps where a sound doesn't exist (や _ ゆ _ よ, わ _ _ _ を, ん).
+const CHART: { title: string; rows: string[] }[] = [
+  { title: 'Basic sounds', rows: ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や_ゆ_よ', 'らりるれろ', 'わ___を', 'ん____'] },
+  { title: 'Dakuten & handakuten (゛ ゜)', rows: ['がぎぐげご', 'ざじずぜぞ', 'だぢづでど', 'ばびぶべぼ', 'ぱぴぷぺぽ'] },
+  { title: 'Small kana', rows: ['ぁぃぅぇぉ', 'ゃ_ゅ_ょ', 'ゎ_っ__'] },
+]
+
+/** Kana laid out as a proper chart, for hiragana or katakana. */
+export function kanaSections(key: 'hiragana' | 'katakana'): KanaSection[] {
+  const conv = (c: string) => (c === '_' ? null : key === 'katakana' ? String.fromCodePoint(c.codePointAt(0)! + 0x60) : c)
+  return CHART.map((sec) => ({ title: sec.title, rows: sec.rows.map((r) => [...r].map(conv)) }))
+}
+
 /** The characters of a set (kanji are loaded from kanji.json). */
 export async function setChars(key: SetKey): Promise<string[]> {
   if (key === 'hiragana') return HIRAGANA

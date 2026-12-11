@@ -1,5 +1,5 @@
 // Short English meanings to print under each word of a sentence.
-import { findWord } from './sentence'
+import { glossFor } from './sentence'
 
 const PARTICLE: Record<string, string> = {
   は: 'topic', が: 'subject', を: 'object', に: 'to / at', で: 'at / by', へ: 'toward', の: "'s / of",
@@ -27,11 +27,8 @@ export function glossOf(jp: string, reading: string | undefined, role: string): 
   const key = `${jp}|${reading ?? ''}`
   let p = cache.get(key)
   if (!p) {
-    p = findWord(reading || jp).then(({ entries }) => {
-      // Of words that sound the same, prefer the one written like this part (髪 not 紙 for 髪).
-      const e = entries.find((x) => x.kanji.some((k) => k[0] === jp[0])) ?? entries[0]
-      return e?.senses[0]?.gloss[0] ? shortGloss(e.senses[0].gloss[0]) : ''
-    }).catch(() => '')
+    // glossFor looks at the written form first and ranks same-sounding words (来た is "to come", not "north")
+    p = glossFor(jp, reading).then((g) => (g ? shortGloss(g) : '')).catch(() => '')
     cache.set(key, p)
   }
   return p

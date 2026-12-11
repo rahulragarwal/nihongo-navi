@@ -5,9 +5,10 @@ import { DRILL_WORDS, MATCH_WORDS } from '../../data/practice-drills'
 import { SAMPLES } from '../../data/samples'
 import { diffKana, kanaKey, similarity } from '../../lib/drills'
 import { play } from '../../lib/sfx'
+import { getRaw, setRaw } from '../../lib/storage'
 import { speak } from '../../lib/speech'
 import { Speak } from '../Speak'
-import { Card, Round, Ruby, Verdict } from './ui'
+import { Card, Round, Ruby, Verdict, type AnswerFn } from './ui'
 
 // Minimal typings: SpeechRecognition is not in TypeScript's DOM lib.
 type RecResult = { transcript: string; confidence: number }
@@ -66,7 +67,7 @@ function scoreOf(heard: string, item: Item) {
   return Math.max(similarity(strip(heard), strip(item.jp)), similarity(toKana(heard), kanaKey(item.reading)))
 }
 
-function Question({ item, answer, answered }: { item: Item; answer: (ok: boolean) => void; answered: boolean }) {
+function Question({ item, answer, answered }: { item: Item; answer: AnswerFn; answered: boolean }) {
   const [state, setState] = useState<'idle' | 'listening' | 'done'>('idle')
   const [heard, setHeard] = useState<{ text: string; score: number } | null>(null)
   const [error, setError] = useState('')
@@ -111,7 +112,7 @@ function Question({ item, answer, answered }: { item: Item; answer: (ok: boolean
           {state === 'listening' ? '● Listening… tap to stop' : heard ? '🎤 Try again' : '🎤 Tap and speak'}
         </button>
         {!answered && heard && <button type="button" onClick={() => answer(heard.score >= 0.85)} className="min-h-11 rounded-full border border-line px-4 py-2 text-sm hover:border-ink">Move on</button>}
-        {!answered && !heard && <button type="button" onClick={() => answer(false)} className="min-h-11 rounded-full border border-line px-4 py-2 text-sm text-muted hover:border-ink">Skip</button>}
+        {!answered && !heard && <button type="button" onClick={() => answer(false, 'reveal')} className="min-h-11 rounded-full border border-line px-4 py-2 text-sm text-muted hover:border-ink">Skip</button>}
       </div>
       {error && <p className="mt-3 text-sm text-r-particle">{error}</p>}
       {heard && (
@@ -128,12 +129,12 @@ function Question({ item, answer, answered }: { item: Item; answer: (ok: boolean
 }
 
 export function Speaking() {
-  const [ok, setOk] = useState(() => localStorage.getItem(OK_KEY) === '1')
+  const [ok, setOk] = useState(() => getRaw(OK_KEY) === '1')
   if (!Rec) {
     return (
       <Card>
         <p className="font-bold">Speech recognition isn't available in this browser</p>
-        <p className="mt-1 text-muted">Speaking check needs a browser with built-in speech-to-text, such as Chrome, Edge or Safari. Firefox doesn't offer it yet. You can still practise speaking aloud: try <a className="underline" href="#/practice/listening">Listening</a> or <a className="underline" href="#/practice/dictation">Dictation</a> and repeat after the voice.</p>
+        <p className="mt-1 text-muted">Speaking check needs a browser with built-in speech-to-text, such as Chrome, Edge or Safari. Firefox doesn't offer it yet. You can still practice speaking aloud: try <a className="underline" href="#/practice/listening">Listening</a> or <a className="underline" href="#/practice/dictation">Dictation</a> and repeat after the voice.</p>
       </Card>
     )
   }
@@ -143,7 +144,7 @@ export function Speaking() {
         <p className="font-bold">Before you start</p>
         <p className="mt-1">Your browser sends the audio to its speech service (e.g. Google in Chrome) to turn it into text.</p>
         <p className="mt-1 text-muted">Nihongo Navi itself never stores or sends your voice. The microphone is only on while the button says "Listening".</p>
-        <button onClick={() => { localStorage.setItem(OK_KEY, '1'); setOk(true) }} className="mt-4 min-h-11 rounded-full bg-ink px-5 py-2 text-card">OK, let's speak</button>
+        <button onClick={() => { setRaw(OK_KEY, '1'); setOk(true) }} className="mt-4 min-h-11 rounded-full bg-ink px-5 py-2 text-card">OK, let's speak</button>
       </Card>
     )
   }

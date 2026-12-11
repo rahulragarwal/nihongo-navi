@@ -10,8 +10,10 @@ const OUT = 'public/data/en'
 
 /** "to eat (food)" → "eat"; "the station" → "station". */
 export function normGloss(g) {
-  return g.toLowerCase()
-    .replace(/\([^)]*\)/g, ' ')
+  let t = g.toLowerCase()
+  // Innermost brackets first, so nested ones go too: "dog (Canis (lupus) familiaris)" → "dog"
+  while (/\([^()]*\)/.test(t)) t = t.replace(/\([^()]*\)/g, ' ')
+  return t
     .replace(/[“”"!?.]/g, '')
     .replace(/^(to|a|an|the) /, '')
     .replace(/\s+/g, ' ')
@@ -27,7 +29,7 @@ const add = (key, jp, kana, score) => {
   if ((list.get(k)?.[2] ?? -1) < score) list.set(k, [jp, kana, score])
 }
 
-for (const file of readdirSync(WORDS)) {
+for (const file of readdirSync(WORDS).filter((f) => f !== 'index.json')) {
   const shard = JSON.parse(readFileSync(join(WORDS, file), 'utf8'))
   for (const entries of Object.values(shard)) {
     for (const e of entries) {

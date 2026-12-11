@@ -3,16 +3,19 @@ import { toRomaji } from 'wanakana'
 import { choiceState, PARTICLE_ITEMS } from '../../data/practice'
 import { DRILL_WORDS, KANA_ROWS, MATCH_WORDS, toKatakana } from '../../data/practice-drills'
 import { dayReading, drillForms, DRILL_COUNTERS, FORM_INFO, numberReading, seededRandom, shuffleWith, type FormKey } from '../../lib/drills'
-import { recordActivity, today } from '../../lib/progress'
+import { award, bonus, BONUS, claimed, today, xpFor } from '../../lib/progress'
+import { DAILY_KEY as KEY, type DailySaved as Saved } from '../../lib/today'
+import { getJSON, isObject, setJSON } from '../../lib/storage'
+import { RoundSummary, XpTag } from '../today/Xp'
 import { play } from '../../lib/sfx'
 import { speak } from '../../lib/speech'
 import { Speak } from '../Speak'
+import { RomajiLine } from './Furigana'
+import { partReadings } from './readings'
 import { Card, Choice, Ruby, Verdict } from './ui'
 
 type DQ = { kind: string; prompt: string; jp?: string; reading?: string; sub?: string; choices: string[]; answer: string; accept?: string[]; why: string }
 
-const KEY = 'nihongo-navi:daily'
-type Saved = { date: string; picks: string[] }
 
 const VOICING: [RegExp, string][] = [[/ぽ/, 'ほ'], [/ぼ/, 'ほ'], [/ほ/, 'ぼ'], [/ぴ/, 'ひ'], [/び/, 'ひ'], [/ひ/, 'ぴ'], [/ぱ/, 'は'], [/ば/, 'は'], [/は/, 'ぱ'], [/っ/, 'ち'], [/が/, 'か'], [/か/, 'が'], [/ょ/, '']]
 
@@ -33,7 +36,8 @@ function makeDaily(date: string): DQ[] {
     qs.push({ kind: 'Word', prompt: 'What does it mean?', jp, reading, choices: opts(en, words.slice(2).map((w) => w[2])), answer: en, why: `${jp} (${reading}) = ${en}` })
   }
   for (const p of shuffleWith(PARTICLE_ITEMS, r).slice(0, 2)) {
-    qs.push({ kind: 'Particle', prompt: p.en, jp: `${p.before}＿${p.after}`, choices: shuffleWith(p.choices, r), answer: p.answer, accept: p.accept, why: p.why })
+    const parts = partReadings(p.before, p.answer, p.after, p.reading)
+    qs.push({ kind: 'Particle', prompt: p.en, jp: `${p.before}＿${p.after}`, reading: parts ? `${parts.before}＿${parts.after}` : undefined, choices: shuffleWith(p.choices, r), answer: p.answer, accept: p.accept, why: p.why })
   }
   const verbs = DRILL_WORDS.filter((w) => w.group !== 'adj-na')
   for (let i = 0; i < 2; i++) {
@@ -57,18 +61,21 @@ function makeDaily(date: string): DQ[] {
   return shuffleWith(qs, r)
 }
 
+/** Where to read up after a miss, by question kind. */
+const LESSON: Record<string, string> = { Kana: '#/learn/hiragana', Particle: '#/learn/particles', Conjugation: '#/learn/conjugation', Counter: '#/learn/numbers', Date: '#/learn/numbers' }
+
 function load(date: string): string[] {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null
-    return s?.date === date ? s.picks : []
-  } catch { return [] }
+  const s = getJSON<Saved | null>(KEY, null, (v) => isObject(v) && Array.isArray(v.picks))
+  return s?.date === date ? s.picks : []
 }
 
 export function Daily() {
   const date = today()
   const qs = useMemo(() => makeDaily(date), [date])
   const [picks, setPicks] = useState(() => load(date))
-  const [i, setI] = useState(() => Math.min(load(date).length, qs.length))
+  // Coming back mid-challenge reopens the last answered question, so its explanation is still visible.
+  const [i, setI] = useState(() => { const n = load(date).length; return n >= qs.length ? qs.length : Math.max(0, n - 1) })
+  const [xps, setXps] = useState<Record<number, number>>({})
   const [copied, setCopied] = useState(false)
   const right = (q: DQ, p: string | null) => p === q.answer || !!q.accept?.includes(p ?? '')
   const results = picks.map((p, n) => right(qs[n], p))
@@ -78,10 +85,12 @@ export function Daily() {
     if (picks.length > i) return
     const next = [...picks, c]
     setPicks(next)
-    localStorage.setItem(KEY, JSON.stringify({ date, picks: next } satisfies Saved))
-    recordActivity('quiz')
+    const sc = next.filter((p, n) => right(qs[n], p)).length
+    setJSON(KEY, { date, picks: next, score: sc } satisfies Saved)
+    setXps((x) => ({ ...x, [i]: award('quiz', right(qs[i], c) ? 'right' : 'wrong') }))
     play(right(qs[i], c) ? 'correct' : 'wrong')
-    if (next.length === qs.length) window.setTimeout(() => play('level'), 450)
+    // Finishing pays the daily bonus once per day, however often the page is reopened.
+    if (next.length === qs.length) { bonus(BONUS.daily, 'daily:' + date); window.setTimeout(() => play('level'), 450) }
   }
 
   const grid = results.map((ok) => (ok ? '🟩' : '🟥'))
@@ -99,6 +108,7 @@ export function Daily() {
         <p className="mt-2 text-muted">Everyone gets the same ten questions today. A new set arrives tomorrow.</p>
         <pre className="mt-3 rounded-xl bg-faint p-3 text-sm break-words whitespace-pre-wrap">{share}</pre>
         <button onClick={copy} className="mt-3 min-h-11 rounded-full bg-ink px-5 py-2 text-card">{copied ? 'Copied ✓' : 'Copy result'}</button>
+        <RoundSummary xp={picks.reduce((n, p, k) => n + xpFor('quiz', right(qs[k], p) ? 'right' : 'wrong'), 0)} extra={[{ label: 'Daily challenge done', xp: claimed('daily:' + date) ? BONUS.daily : 0 }]} />
         <ul className="mt-5 space-y-1 text-sm">
           {qs.map((q, n) => <li key={n}><span aria-hidden>{results[n] ? '🟩' : '🟥'}</span> <span className="text-muted">{q.kind}:</span> <span lang="ja">{q.why}</span></li>)}
         </ul>
@@ -125,13 +135,16 @@ export function Daily() {
             {q.sub && <span className="text-muted">{q.sub}</span>}
           </div>
         )}
+        <RomajiLine reading={q.reading} />
         <div className="mt-3 grid grid-cols-2 gap-2">
           {q.choices.map((c) => <Choice key={c} state={choiceState(c, q.answer, picked, q.accept)} onClick={() => choose(c)} disabled={picked !== null} className="min-h-11 text-center"><span lang="ja" className="font-bold">{c}</span></Choice>)}
         </div>
         {picked !== null && (
           <>
             <Verdict ok={right(q, picked)}><p>{q.why}</p></Verdict>
-            <div className="mt-4 flex items-center justify-end gap-2">
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+              {!right(q, picked) && LESSON[q.kind] && <a href={LESSON[q.kind]} className="mr-auto text-sm text-muted underline hover:text-ink">Review the lesson →</a>}
+              <XpTag xp={xps[i]} />
               {q.jp && <Speak text={q.jp.replace('＿', q.answer)} size="sm" />}
               <button autoFocus onClick={() => setI(i + 1)} className="min-h-11 rounded-full bg-ink px-5 py-2 text-card">{i + 1 < qs.length ? 'Next →' : 'See result'}</button>
             </div>

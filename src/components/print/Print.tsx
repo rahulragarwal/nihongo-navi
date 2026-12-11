@@ -3,6 +3,7 @@ import { KANA_BASIC, KANA_COMBO, KANA_VOICED, kanaOf } from '../../data/learn'
 import type { Kanji } from '../../data/kanji'
 import { KANJI_LEVELS, levelLabel, loadKanjiLevel, type KanjiLevel } from '../../lib/kanjiDeck'
 import { useMyWords } from '../../lib/mywords'
+import { DATA_ATTRIBUTION } from '../../data/credits'
 
 type Source = 'kana' | 'kanji' | 'words'
 type Sheet = 'trace' | 'vocab' | 'strokes'
@@ -75,12 +76,12 @@ export function Print(_props: { arg: string }) {
       <div className="space-y-4 print:hidden">
         <div>
           <h1 className="font-display text-2xl font-extrabold">印刷 <span className="font-sans text-xl font-bold">Print worksheets</span></h1>
-          <p className="text-sm text-muted">Choose what to practise and the kind of sheet, then print (A4). Writing by hand is one of the best ways to remember.</p>
+          <p className="text-sm text-muted">Choose what to practice and the kind of sheet, then print (A4). Writing by hand is one of the best ways to remember.</p>
         </div>
 
         <div className="rounded-2xl border border-line bg-card p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="w-16 text-sm font-bold">Practise</span>
+            <span className="w-16 text-sm font-bold">Practice</span>
             <div className="flex rounded-full border border-line p-0.5">
               {([['kana', 'Kana'], ['kanji', 'Kanji'], ['words', 'My words']] as [Source, string][]).map(([s, l]) => (
                 <button key={s} onClick={() => setSource(s)} className={seg(source === s)}>{l}</button>
@@ -157,7 +158,7 @@ export function Print(_props: { arg: string }) {
         {sheet === 'trace' && <TraceSheet items={items} />}
         {sheet === 'vocab' && <VocabSheet items={items} source={source} />}
         {sheet === 'strokes' && <StrokeSheet items={items} />}
-        <p className="mt-4 text-right text-[10px] text-muted">nihongo-navi</p>
+        <p className="mt-4 text-[10px] leading-snug text-muted">nihongo-navi · {DATA_ATTRIBUTION}</p>
       </article>
     </div>
   )

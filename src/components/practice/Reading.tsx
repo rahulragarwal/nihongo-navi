@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { READING_TEXTS, type ReadText, type Tok } from '../../data/practice'
 import { ROLES } from '../../data/roles'
-import { recordActivity } from '../../lib/progress'
+import { award } from '../../lib/progress'
 import { speak } from '../../lib/speech'
 import { Speak } from '../Speak'
 import { Card, Choice, Ruby } from './ui'
@@ -19,7 +19,7 @@ function Reader({ text, back }: { text: ReadText; back: () => void }) {
 
   const pick = (qi: number, ci: number) => {
     if (picked[qi] !== null) return
-    recordActivity('practice')
+    award('practice', ci === text.questions[qi].answer ? 'right' : 'wrong')
     setPicked(picked.map((x, i) => (i === qi ? ci : x)))
   }
 
