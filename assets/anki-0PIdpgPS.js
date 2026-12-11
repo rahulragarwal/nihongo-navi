@@ -1,5 +1,0 @@
-var e=e=>e.replace(/[\t\r\n]+/g,` `).trim(),t=e=>e.map(e=>e.trim().replace(/\s+/g,`_`)).filter(Boolean).join(` `);function n(n){return[`#separator:tab`,`#html:false`,`#columns:Front	Back	Reading	Tags`,`#tags column:4`,...n.map(n=>[e(n.front),e(n.back),e(n.reading),t(n.tags)].join(`	`))].join(`
-`)+`
-`}var r=e=>/[",\n\r]/.test(e)?`"${e.replace(/"/g,`""`)}"`:e;function i(e){return`﻿`+[[`front`,`back`,`reading`,`tags`],...e.map(e=>[e.front,e.back,e.reading,t(e.tags)])].map(e=>e.map(r).join(`,`)).join(`\r
-`)+`\r
-`}function a(e,t,n){let r=URL.createObjectURL(new Blob([t],{type:`${n};charset=utf-8`})),i=document.createElement(`a`);i.href=r,i.download=e,document.body.appendChild(i),i.click(),i.remove(),setTimeout(()=>URL.revokeObjectURL(r),1e3)}function o(e,t,r){let o=e.replace(/[^\w-]+/g,`-`).replace(/^-|-$/g,``)||`deck`;r===`anki`?a(`nihongo-navi-${o}.txt`,n(t),`text/plain`):a(`nihongo-navi-${o}.csv`,i(t),`text/csv`)}export{o as t};

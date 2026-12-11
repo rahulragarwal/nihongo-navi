@@ -4,6 +4,7 @@
 
 App: https://rahulragarwal.github.io/nihongo-navi/
 Source: https://github.com/rahulragarwal/nihongo-navi
+Word pages (static HTML, about 3,000 common words): https://rahulragarwal.github.io/nihongo-navi/w/
 
 ## What it does
 
@@ -21,6 +22,7 @@ Beginners and JLPT N5–N4 learners who want to understand how Japanese sentence
 ## Links inside the app
 
 - Look up a word: https://rahulragarwal.github.io/nihongo-navi/#/word/taberu
+- Common words, one static page each (reading, romaji, meanings, examples): https://rahulragarwal.github.io/nihongo-navi/w/
 - Learning path: https://rahulragarwal.github.io/nihongo-navi/#/learn/
 - Revise kana and kanji: https://rahulragarwal.github.io/nihongo-navi/#/revise
 - Practice: https://rahulragarwal.github.io/nihongo-navi/#/practice

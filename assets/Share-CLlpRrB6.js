@@ -1,1 +1,0 @@
-import{lt as e}from"./index-CiiHTV72.js";var t=e();function n({arg:e}){return(0,t.jsxs)(`div`,{className:`space-y-3`,children:[(0,t.jsx)(`h2`,{className:`font-display text-2xl font-extrabold text-ink`,children:`Shared text`}),(0,t.jsxs)(`p`,{className:`text-sm text-muted`,children:[`Coming soon.`,e?` (${e})`:``]})]})}export{n as Share};

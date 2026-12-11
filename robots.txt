@@ -35,3 +35,4 @@ User-agent: Applebot-Extended
 Allow: /
 
 Sitemap: https://rahulragarwal.github.io/nihongo-navi/sitemap.xml
+Sitemap: https://rahulragarwal.github.io/nihongo-navi/sitemap-words.xml

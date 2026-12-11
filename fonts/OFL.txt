@@ -1,0 +1,7 @@
+The fonts in this folder are redistributed under the SIL Open Font License, Version 1.1
+(https://openfontlicense.org).
+
+- Shippori Mincho: Copyright 2020 The Shippori Mincho Project Authors (https://github.com/fontdasu/ShipporiMincho)
+- Zen Kaku Gothic New: Copyright 2021 The Zen Kaku Gothic Project Authors (https://github.com/googlefonts/zen-kakugothic)
+
+They are the subsetted WOFF2 files served by Google Fonts, fetched by scripts/fetch-fonts.mjs.
