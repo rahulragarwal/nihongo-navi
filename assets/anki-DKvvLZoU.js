@@ -1,4 +1,4 @@
-import{y as e}from"./index-DqvroTA0.js";var t=e=>e.replace(/[\t\r\n]+/g,` `).trim(),n=e=>e.map(e=>e.trim().replace(/\s+/g,`_`)).filter(Boolean).join(` `);function r(r){return[`#separator:tab`,`#html:false`,`#columns:Front	Back	Reading	Tags`,`#tags column:4`,`# ${t(e)}`,...r.map(e=>[t(e.front),t(e.back),t(e.reading),n(e.tags)].join(`	`))].join(`
+import{y as e}from"./index-DFd9nCtf.js";var t=e=>e.replace(/[\t\r\n]+/g,` `).trim(),n=e=>e.map(e=>e.trim().replace(/\s+/g,`_`)).filter(Boolean).join(` `);function r(r){return[`#separator:tab`,`#html:false`,`#columns:Front	Back	Reading	Tags`,`#tags column:4`,`# ${t(e)}`,...r.map(e=>[t(e.front),t(e.back),t(e.reading),n(e.tags)].join(`	`))].join(`
 `)+`
 `}var i=e=>/[",\n\r]/.test(e)?`"${e.replace(/"/g,`""`)}"`:e;function a(t){return`﻿`+[[`# ${e}`],[`front`,`back`,`reading`,`tags`],...t.map(e=>[e.front,e.back,e.reading,n(e.tags)])].map(e=>e.map(i).join(`,`)).join(`\r
 `)+`\r

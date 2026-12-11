@@ -22,6 +22,7 @@
 <p>This page only asks your phone to speak. Nothing else runs here. Tap each button and listen.</p>
 <button id="en">1. Speak English</button>
 <button id="ja">2. Speak Japanese</button>
+<button id="all">3. Try every Japanese and English voice by name</button>
 <button id="copy" class="plain">Copy the result</button>
 <p class="big" id="verdict">Not tested yet.</p>
 <div id="out"></div>
@@ -54,6 +55,29 @@
   }
   document.getElementById('en').onclick = function () { speak('English', 'Hello. This is a sound test.', 'en-US') }
   document.getElementById('ja').onclick = function () { speak('Japanese', 'こんにちは。日本語のテストです。', 'ja-JP') }
+  // Ask for each installed voice by name: the browser's own pick may be one the engine refuses.
+  document.getElementById('all').onclick = function () {
+    var vs = speechSynthesis.getVoices().filter(function (x) { return /^(ja|en[-_]US)/i.test(x.lang) })
+    vs.sort(function (a, b) { return (/^ja/i.test(b.lang) - /^ja/i.test(a.lang)) || (b.localService - a.localService) })
+    var ok = []
+    function next(i) {
+      if (i >= vs.length) { verdict.textContent = ok.length ? 'Accepted by the phone: ' + ok.length + ' of ' + vs.length + ' voices.' : 'The phone refused all ' + vs.length + ' voices.'; log('scan done: ' + ok.length + '/' + vs.length + ' accepted'); return }
+      var v = vs[i], ja = /^ja/i.test(v.lang)
+      var u = new SpeechSynthesisUtterance(ja ? 'こんにちは' : 'Hello')
+      u.voice = v; u.lang = v.lang
+      window.__u = u
+      var settled = false
+      function done(result) { if (settled) return; settled = true; log((i + 1) + '/' + vs.length + ' ' + v.name + ' ' + v.lang + (v.localService ? ' local' : ' network') + ': ' + result); setTimeout(function () { next(i + 1) }, 400) }
+      u.onstart = function () { ok.push(v.name) }
+      u.onend = function () { done(ok.indexOf(v.name) >= 0 ? 'SPOKE' : 'ended without starting') }
+      u.onerror = function (e) { done('ERROR ' + (e.error || 'unknown')) }
+      setTimeout(function () { if (!settled) { speechSynthesis.cancel(); done('no response') } }, 6000)
+      verdict.textContent = 'Trying voice ' + (i + 1) + ' of ' + vs.length + '…'
+      speechSynthesis.speak(u)
+    }
+    if (!vs.length) { log('no Japanese or English voices listed'); return }
+    next(0)
+  }
   document.getElementById('copy').onclick = function () {
     var b = this
     if (navigator.clipboard) navigator.clipboard.writeText(lines.join('\n')).then(function () { b.textContent = 'Copied' })
