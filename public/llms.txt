@@ -1,9 +1,8 @@
 # Nihongo Navi (日本語ナビ)
 
-> Free, open-source Japanese learning web app. Type a word in romaji, kana or kanji to see hiragana, katakana and kanji, meanings, pitch accent, how common it is and whether it belongs to daily talk or formal writing, with colour-coded example sentences. Works offline in the browser; no account needed.
+> Free Japanese learning web app. Type a word in romaji, kana or kanji to see hiragana, katakana and kanji, meanings, pitch accent, how common it is and whether it belongs to daily talk or formal writing, with colour-coded example sentences. Works offline in the browser; no account needed.
 
 App: https://rahulragarwal.github.io/nihongo-navi/
-Source: https://github.com/rahulragarwal/nihongo-navi
 Word pages (static HTML, about 3,000 common words): https://rahulragarwal.github.io/nihongo-navi/w/
 
 ## What it does

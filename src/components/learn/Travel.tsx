@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { TRAVEL, type TravelPhrase } from '../../data/travel'
 import { speak } from '../../lib/speech'
 import { Speak } from '../Speak'
@@ -42,8 +42,10 @@ function Row({ p, romaji }: { p: TravelPhrase; romaji: boolean }) {
   )
 }
 
-export function TravelTopic() {
+export function TravelTopic({ initial }: { initial?: string }) {
   const [q, setQ] = useState('')
+  // #/learn/travel/food opens at that group.
+  useEffect(() => { if (initial) document.getElementById(`travel-${initial}`)?.scrollIntoView({ block: 'start' }) }, [initial])
   const [romaji, setRomaji] = useState(true)
   const groups = useMemo(() => TRAVEL.map((g) => ({ ...g, phrases: g.phrases.filter((p) => matches(p, q.trim())) })), [q])
   const total = groups.reduce((n, g) => n + g.phrases.length, 0)

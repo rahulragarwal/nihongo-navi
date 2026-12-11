@@ -19,7 +19,7 @@ export type Route = (
 ) & { missing?: string }
 
 /** Pages addressed as #/<page>/<arg>. */
-export const PAGES = ['words', 'kanji', 'stats', 'print', 'write', 'read', 'tutor', 'share', 'help', 'play'] as const
+export const PAGES = ['words', 'kanji', 'stats', 'print', 'write', 'read', 'tutor', 'share', 'help', 'play', 'book'] as const
 export type Page = (typeof PAGES)[number]
 
 /** Learn topic keys (must match TOPICS in components/learn/Learn.tsx). */
@@ -44,7 +44,7 @@ const PAGE_ALIASES: Record<string, string> = {
   flashcards: 'revise', review: 'revise', srs: 'revise', quiz: 'practice', quizzes: 'practice', games: 'practice',
   manual: 'help', guide: 'help', faq: 'help', about: 'help', licences: 'credits', licenses: 'credits',
   mywords: 'words', saved: 'words', vocab: 'words', reader: 'read', reading: 'read', writing: 'write',
-  progress: 'stats', worksheets: 'print', ai: 'tutor', chat: 'tutor', quest: 'play', game: 'play',
+  progress: 'stats', worksheets: 'print', ai: 'tutor', chat: 'tutor', quest: 'play', game: 'play', textbook: 'book', minna: 'book', mnn: 'book', lessons: 'book', lesson: 'book', syllabus: 'book',
   travel: 'learn/travel', kana: 'learn/hiragana', hiragana: 'learn/hiragana', katakana: 'learn/hiragana',
   grammar: 'learn/grammar', particles: 'learn/particles', keigo: 'learn/keigo', numbers: 'learn/numbers',
 }

@@ -37,7 +37,7 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
   const open = focused && value.trim().length > 0 && closedFor !== value
   const all = useSuggestions(value, open)
   // English typed ("where is"): romaji word guesses (よう, 陽…) are noise; keep phrases only.
-  const list = /[a-z]/i.test(value) && !/[ぁ-ヿ一-龯]/.test(value) && looksEnglish(value) ? all.filter((s) => s.kind === 'phrase') : all
+  const list = /[a-z]/i.test(value) && !/[ぁ-ヿ一-龯]/.test(value) && looksEnglish(value) ? all.filter((s) => s.kind !== 'word') : all
   const shown = open && list.length > 0
   const sel = active < list.length ? active : -1
 
@@ -54,6 +54,8 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
 
   const pick = (s: Suggestion) => {
     setActive(-1)
+    // A lesson, grammar pattern or tool: go there, and leave the box as it was.
+    if (s.href) { setClosedFor(value); ref.current?.blur(); window.location.hash = s.href; window.scrollTo({ top: 0 }); return }
     onChange(s.value)
     if (s.commit) { setClosedFor(s.value); onCommit(s.value); ref.current?.blur() }
     else ref.current?.focus()
@@ -116,6 +118,7 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
               onClick={() => pick(s)}
               onMouseEnter={() => setActive(i)}
               className={`flex min-h-11 cursor-pointer items-baseline gap-3 rounded-xl px-3 py-2 ${i === sel ? 'bg-faint' : ''}`}>
+              {s.tag && <span className="shrink-0 self-center rounded-full border border-line px-2 py-0.5 text-xs text-muted">{t(s.tag)}</span>}
               <span lang="ja" className="shrink-0 font-display text-lg font-extrabold">{s.jp}</span>
               {s.kind === 'word' && s.reading !== s.jp && <span lang="ja" className="shrink-0 text-sm text-muted">{s.reading}</span>}
               <span className="min-w-0 flex-1 truncate text-sm text-muted">{s.en}</span>

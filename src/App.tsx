@@ -10,6 +10,7 @@ import { Wave } from './components/Wave'
 import { MadeInIndia } from './components/MadeInIndia'
 import { ColourDemo } from './components/ColourDemo'
 import { SearchBar } from './components/SearchBar'
+import { InApp } from './components/InApp'
 import { Sentences } from './components/Sentences'
 import { SettingsMenu } from './components/SettingsMenu'
 import { Sheet } from './components/Sheet'
@@ -39,6 +40,7 @@ const PAGE_VIEWS = {
   tutor: lazy(() => import('./components/tutor/Tutor').then((m) => ({ default: m.Tutor }))),
   share: lazy(() => import('./components/share/Share').then((m) => ({ default: m.Share }))),
   play: lazy(() => import('./components/demo/Quest').then((m) => ({ default: () => <m.Quest /> }))),
+  book: lazy(() => import('./components/book/Book').then((m) => ({ default: m.Book }))),
   help: lazy(() => import('./components/Manual').then((m) => ({ default: () => <m.Manual /> }))),
 }
 
@@ -52,8 +54,9 @@ const TOOLS: [string, string, string, string][] = [
   ['#/print', '印刷', 'Print worksheets', 'print'],
   ['#/tutor', '先生', 'AI tutor', 'tutor'],
   ['#/learn/travel', '旅行', 'Travel phrases', 'travel'],
+  ['#/book', '教科書', 'Textbook companion', 'book'],
 ]
-const MORE_VIEWS = ['words', 'kanji', 'write', 'read', 'stats', 'print', 'tutor', 'help', 'credits', 'share', 'play']
+const MORE_VIEWS = ['words', 'kanji', 'write', 'read', 'stats', 'print', 'tutor', 'help', 'credits', 'share', 'play', 'book']
 
 /**
  * One line saying what a section is for, only on pages that have no heading and subtitle
@@ -265,6 +268,7 @@ export default function App() {
 
             {/* Output */}
             <div className="mt-3 space-y-6">
+              {conv && <InApp query={shown} />}
               {!conv && (
                 <section className="pt-2 pb-6">
                   {/* Returning learners: what to do today comes first. */}
@@ -339,7 +343,6 @@ export default function App() {
         <p className="mt-2 flex flex-wrap items-center gap-x-3">
           <a href="#/help" className={footLink}>{t('User manual')}</a>
           <a href="#/credits" className={footLink}>{t('Credits & licences')}</a>
-          <a href="https://github.com/rahulragarwal/nihongo-navi" target="_blank" rel="noreferrer" className={footLink}>{t('Source on GitHub')}</a>
           <span>{t('No account, no tracking: your progress stays on this device.')}</span>
           <span>{t('Decorative themes load their display fonts from Google Fonts.')}</span>
         </p>

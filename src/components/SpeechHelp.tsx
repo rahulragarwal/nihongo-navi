@@ -197,8 +197,6 @@ export function SpeechHelp() {
           </p>
           <p className="mt-2 text-xs text-muted">This device offers {v.total} voice{v.total === 1 ? '' : 's'}; Japanese: {v.japanese.length || (v.total ? 'none' : 'not listed yet')}.</p>
           <button type="button" onClick={copy} className={`${btn} mt-2 bg-card text-xs`}>{copied ? '✓ Copied' : 'Copy test report'}</button>
-          <p className="mt-3 text-xs text-muted">Everything fails, even English? Try the plain test page: it has none of this app's code, only the phone's speech. If it is silent too, the phone's speech engine is the problem, not this app.</p>
-          <a href={`${import.meta.env.BASE_URL}voice-test.html`} target="_blank" rel="noopener" className={`${btn} mt-1 bg-card text-xs`}>Open the plain test page</a>
         </div>
       )}
 

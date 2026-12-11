@@ -90,7 +90,7 @@ const ALL: Record<string, Omit<Topic, 'key'>> = {
 }
 const FURTHER: Topic[] = [
   { key: 'speak', title: 'Speak', jp: '話す', blurb: 'Listen, shadow, record yourself', render: () => <SpeakTopic /> },
-  { key: 'travel', title: 'Travel phrases', jp: '旅行', blurb: 'Stations, hotels, ordering, shopping, emergencies', render: () => <TravelTopic /> },
+  { key: 'travel', title: 'Travel phrases', jp: '旅行', blurb: 'Stations, hotels, ordering, shopping, emergencies', render: (g) => <TravelTopic initial={g} /> },
   { key: 'grammar', title: 'Grammar patterns', jp: '文法', blurb: 'たい, てもいい, たら, あげる/くれる and more', render: (k) => <GrammarTopic initial={k} /> },
   { key: 'time', title: 'Time & dates', jp: '日付', blurb: 'Days, months, clock times, last week', render: () => <TimeTopic /> },
   { key: 'katakana-extra', title: 'Katakana for foreign sounds', jp: '外来語', blurb: 'ティ, ファ, ヴ and made-in-Japan English', render: () => <KatakanaExtraTopic /> },

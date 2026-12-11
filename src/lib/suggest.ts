@@ -5,7 +5,7 @@ import { entriesStartingWith, toEntryKey, type DictEntry, formsStartingWith } fr
 import { written } from './sentence'
 
 export type Suggestion = {
-  kind: 'word' | 'phrase'
+  kind: 'word' | 'phrase' | 'page'
   /** Japanese to show. */
   jp: string
   /** Reading in kana. */
@@ -15,16 +15,32 @@ export type Suggestion = {
   value: string
   /** Picking finishes the search (word or whole phrase); otherwise the user keeps typing. */
   commit: boolean
+  /** 'page' only: where it goes, and a short label for what it is (Lesson, Grammar, Tool…). */
+  href?: string
+  tag?: string
 }
 
 const PARTICLES = new Set(['wa', 'ga', 'o', 'wo', 'ni', 'de', 'e', 'to', 'mo', 'no', 'ka', 'ne', 'yo'])
 const norm = (s: string) => s.toLowerCase().replace(/[\s\-'’.,?!]/g, '')
 
-function phraseMatches(input: string) {
+async function phraseMatches(input: string) {
   const q = norm(input)
   if (q.length < 2) return []
   const en = input.trim().toLowerCase()
-  return PHRASES.filter((p) => norm(p.romaji).startsWith(q) || (en.length >= 3 && p.en.toLowerCase().includes(en))).slice(0, 3)
+  const own = PHRASES.filter((p) => norm(p.romaji).startsWith(q) || (en.length >= 3 && p.en.toLowerCase().includes(en))).slice(0, 3)
+  if (own.length >= 3) return own
+  // The travel phrasebook too: hand-written translations beat a word-by-word guess.
+  const { searchPhrases } = await import('./contentIndex')
+  const more = searchPhrases(input, 3).filter((p) => !own.some((o) => o.jp === p.jp))
+  return [...own, ...more].slice(0, 3)
+}
+
+/** Lessons, grammar patterns and tools of the app itself that match what was typed. */
+async function pageMatches(input: string, max: number): Promise<Suggestion[]> {
+  const { searchContent } = await import('./contentIndex')
+  return searchContent(input, max).map((h) => ({
+    kind: 'page' as const, jp: h.jp, reading: '', en: h.sub ? `${h.title}: ${h.sub}` : h.title, value: h.title, commit: true, href: h.href, tag: h.tag,
+  }))
 }
 
 /** Kana typed so far plus any letters that aren't a full sound yet: "tab" → ["た", "b"]. */
@@ -61,9 +77,10 @@ export async function suggest(input: string): Promise<Suggestion[]> {
   if (!text) return []
   // Kanji typed (or picked from a keyboard): words that start with it.
   if (/[一-龯々]/.test(text) && !/\s/.test(text.trim())) {
-    return (await formsStartingWith(text.trim())).map((e) => ({
+    const words = (await formsStartingWith(text.trim())).map((e) => ({
       kind: 'word' as const, jp: e.kanji[0], reading: e.kana[0], en: e.senses[0]?.gloss.slice(0, 2).join('; ') ?? '', value: e.kanji[0], commit: true,
     }))
+    return [...words, ...(await pageMatches(text, 2))]
   }
   if (/[一-龯]/.test(text)) return []
   const tokens = text.split(/\s+/)
@@ -72,7 +89,7 @@ export async function suggest(input: string): Promise<Suggestion[]> {
   const before = typingNext ? text : text.slice(0, text.length - last.length)
   const sentence = before.trim().length > 0
 
-  const phrases: Suggestion[] = phraseMatches(text).map((p) => ({
+  const phrases: Suggestion[] = (await phraseMatches(text)).map((p) => ({
     kind: 'phrase', jp: p.jp, reading: '', en: p.en, value: p.romaji, commit: true,
   }))
 
@@ -89,5 +106,6 @@ export async function suggest(input: string): Promise<Suggestion[]> {
       }
     })
   }
-  return [...phrases, ...words]
+  const pages = await pageMatches(text, 3)
+  return [...phrases, ...pages, ...words]
 }

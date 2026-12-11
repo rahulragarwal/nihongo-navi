@@ -32,7 +32,7 @@ export function Credits() {
           {DATA_CHANGES.map((c) => <li key={c}>{c}</li>)}
         </ul>
         <p className="mt-3 text-sm text-muted">
-          The app's code is MIT-licensed. The data files (<code>data/</code>) are shared under CC BY-SA 4.0, KanjiVG
+          The app's code is © Nihongo Navi, all rights reserved. The data files (<code>data/</code>) are shared under CC BY-SA 4.0, KanjiVG
           parts under CC BY-SA 3.0 and Tatoeba sentences under CC BY 2.0 FR; every example sentence links to its page on
           Tatoeba. Details: <a href={`${import.meta.env.BASE_URL}data/LICENSE.txt`} target="_blank" rel="noreferrer" className="underline">data/LICENSE.txt</a>.
         </p>
