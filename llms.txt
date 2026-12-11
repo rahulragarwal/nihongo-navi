@@ -11,7 +11,7 @@ Word pages (static HTML, about 3,000 common words): https://rahulragarwal.github
 - Dictionary: about 22,000 common Japanese words (JMdict) and 19,000 example sentences (Tatoeba), searchable by romaji, kana or kanji.
 - Sentences are colour-coded by role (topic, object, action, time/place, particle) with furigana and optional romaji. Views show Japanese word order, what can be dropped in speech, the casual spoken form, and several ways to say a sentence from formal keigo to slang.
 - Learning path: hiragana and katakana, word order, aizuchi, particles, keigo, numbers and counters, conjugation, set phrases, questions, speaking. Extra topics: grammar patterns, time and dates, katakana for foreign sounds, pitch accent, social rules, typing Japanese.
-- Revision: spaced-repetition flashcards for hiragana, katakana and JLPT N5/N4 kanji with stroke-order animation and memory stories.
+- Revision: spaced-repetition flashcards for hiragana, katakana and JLPT N5 to N1 kanji with stroke-order animation and memory stories.
 - Practice: particle quiz, sentence builder, listening, translation, graded reading.
 - Themes (including dark mode and a colour-blind-safe palette), streaks, XP and badges, installable as an offline app (PWA).
 

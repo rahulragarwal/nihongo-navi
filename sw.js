@@ -13,8 +13,8 @@
 // - Fonts: self-hosted slices (/fonts/*.woff2) cache-first on demand, fonts.css in the shell;
 //   Google theme fonts stale-while-revalidate. Other hosts (tesseract / web-llm CDNs) are not touched.
 // The page (src/lib/offline.ts) reloads itself gracefully when a new version takes over.
-const BUILD = 'faf27e09c0'
-const ASSETS = ["./assets/index-BZMAL91z.js","./assets/index-Dz8-2QVT.css","./assets/anki-BiGZFVJF.js","./assets/browser-C-hcM2nF.js","./assets/DrawPad-DHr29lcF.js","./assets/DrawSearch-C5dHq4nc.js","./assets/kanjiDeck-DhI4_JqO.js","./assets/KanjiPage-kT-goM8-.js","./assets/Learn-k27qY0lN.js","./assets/Manual-B0fE7aU-.js","./assets/MyWords-Bb7EYd52.js","./assets/notes-BhNRMACB.js","./assets/practice-BgUtk2Dz.js","./assets/Practice-B_WXXsGr.js","./assets/Print-BA7IJ2JW.js","./assets/Quest-DCMfiq-P.js","./assets/Reader-BFgOCzue.js","./assets/Revise-DoNWUM3B.js","./assets/Scene-BEj7r85n.js","./assets/Scene-CMKz6Qgl.css","./assets/Share-BjIX4KpU.js","./assets/Stats-BlTzHVq7.js","./assets/StrokeOrder-B8CdP9S2.js","./assets/Tutor-0bIqViVs.js","./assets/ui-CONeHF0W.js","./assets/Write-4DOZZLsO.js"]
+const BUILD = '81397c1079'
+const ASSETS = ["./assets/index-kOBcO3Hy.js","./assets/index-Tem55-5E.css","./assets/anki-DM3ArhUZ.js","./assets/browser-5_ovA6KE.js","./assets/DrawPad-BrqkkIaY.js","./assets/DrawSearch-C5K7S7IR.js","./assets/kanjiDeck-DhI4_JqO.js","./assets/KanjiPage-BogO1BEG.js","./assets/Learn-RJZuoz-K.js","./assets/Manual-CtK16xNW.js","./assets/MyWords-BqP-Lcg4.js","./assets/notes-BFVAqLaW.js","./assets/Practice-B5zP0Q5j.js","./assets/practice-DUl5XUja.js","./assets/Print-DXP3Wf4X.js","./assets/Quest-CD9IwPrA.js","./assets/Reader-BzL6q_9B.js","./assets/Revise-Ui4Bshrb.js","./assets/Scene-CMKz6Qgl.css","./assets/Scene-DPpLQmTt.js","./assets/Share-LDaZGYKw.js","./assets/Stats-Bw5w4TxT.js","./assets/StrokeOrder-zIPNPS4y.js","./assets/Tutor-Bcs9xqpd.js","./assets/ui-DbvhK3cU.js","./assets/Write-BZJY0ntn.js"]
 const CORE_DATA = ["./data/meta.json","./data/kanji.json","./data/strokes-kana.json","./data/vocab-n5.json","./data/words/index.json"]
 
 const SHELL_CACHE = `nn-shell-${BUILD}`
@@ -138,7 +138,8 @@ self.addEventListener('fetch', (e) => {
 
   if (url.pathname.startsWith(`${scope}assets/`)) {
     e.respondWith(caches.open(ASSET_CACHE).then(async (c) => {
-      const hit = await c.match(req)
+      // Hashed files are the same for every request, so a host's "Vary: Origin" must not cause a miss
+      const hit = await c.match(req, { ignoreVary: true })
       if (hit) return hit
       const res = await fetch(req)
       if (res.ok) { e.waitUntil(c.put(req, res.clone()).then(() => noteAssets([req.url]))) }
