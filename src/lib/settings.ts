@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 export type ModeSetting = 'light' | 'dark' | 'system'
-export type Theme = 'neutral' | 'paper' | 'slate' | 'sakura' | 'contrast' | 'nature' | 'enoshima' | 'akihabara' | '8bit' | 'castle' | 'ninja' | 'drift' | 'india'
+export type Theme = 'neutral' | 'paper' | 'slate' | 'sakura' | 'contrast' | 'nature' | 'enoshima' | 'akihabara' | '8bit' | 'castle' | 'ninja' | 'drift' | 'india' | 'usa' | 'uk' | 'france' | 'korea'
 export type Palette = 'standard' | 'cb'
 export type Settings = { mode: ModeSetting; theme: Theme; palette: Palette; game: boolean; romaji: boolean; meanings: boolean; sounds: boolean; autoSpeak: boolean; fade: boolean; size: TextSize; lang: 'en' | 'hi' }
 export type TextSize = 'normal' | 'large' | 'xl'
@@ -35,6 +35,10 @@ export const THEMES: ThemeInfo[] = [
   { key: 'drift', label: 'Midnight Drift', note: 'Tokyo street racing at night', swatch: ['#07080f', '#eef1ff', '#ff3d7f'], force: 'dark', fonts: 'Reggae+One' },
   { key: '8bit', label: '8-bit', note: 'retro RPG screen', swatch: ['#12142a', '#f4f4f4', '#ffcd75'], force: 'dark', fonts: 'DotGothic16&family=Press+Start+2P' },
   { key: 'india', label: 'India', note: 'saffron, white & green, rangoli', swatch: ['#fbf5e9', '#2b1a0c', '#e8892b'], fonts: 'Kaisei+Decol:wght@500;700' },
+  { key: 'usa', label: 'USA', note: 'stars & stripes, jukebox chimes', swatch: ['#f7f5f0', '#14213d', '#b22234'], fonts: 'RocknRoll+One' },
+  { key: 'uk', label: 'UK', note: 'London red & navy, Big Ben', swatch: ['#f5f1ea', '#12223f', '#c8102e'], fonts: 'Shippori+Mincho+B1:wght@600;800' },
+  { key: 'france', label: 'France', note: 'Paris blue, white & red, accordion', swatch: ['#faf7f2', '#1b2541', '#0055a4'], fonts: 'Kaisei+Tokumin:wght@500;700' },
+  { key: 'korea', label: 'Korea', note: 'taegeuk red & blue, gayageum', swatch: ['#fbfaf7', '#1a1a1a', '#cd2e3a'], fonts: 'Kiwi+Maru:wght@500' },
   { key: 'contrast', label: 'High contrast', swatch: ['#ffffff', '#000000', '#000000'] },
 ]
 

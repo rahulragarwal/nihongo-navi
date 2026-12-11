@@ -14,6 +14,7 @@ const knownKanji = () => {
 }
 
 export const BADGES: Badge[] = [
+  { id: 'tour', icon: '🧭', title: 'Navigator', desc: "Finish Navi's Quest, the tour game", check: () => localStorage.getItem('nihongo-navi:tour') === 'done' },
   { id: 'first', icon: '🌱', title: 'First step', desc: 'Answer your first card or exercise', check: () => totals().xp >= 1 },
   { id: 'goal', icon: '🎯', title: 'On target', desc: 'Reach your daily goal', check: () => totals().daysMet >= 1 },
   { id: 'streak3', icon: '🔥', title: 'Warming up', desc: '3-day streak', check: () => stats().streak >= 3 },

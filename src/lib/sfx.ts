@@ -85,8 +85,48 @@ const SITAR: Kit = {
   level: s([[262, 0, 0.12, 'sine', 160], [523, 0.12, 0.14, 'sawtooth', 535], [587, 0.24, 0.14, 'sawtooth', 600], [740, 0.36, 0.14, 'sawtooth', 755], [784, 0.48, 0.5, 'sawtooth', 800]], 0.035),
 }
 
+/** Bright jukebox bells for the USA theme. */
+const JUKEBOX: Kit = {
+  tap: s([[1318, 0, 0.06, 'triangle']], 0.05),
+  open: s([[988, 0, 0.06, 'triangle'], [1318, 0.05, 0.08, 'triangle']], 0.05),
+  flip: s([[784, 0, 0.05, 'square', 1046]], 0.025),
+  correct: s([[1046, 0, 0.1, 'triangle'], [1318, 0.08, 0.1, 'triangle'], [1568, 0.16, 0.25, 'triangle']], 0.07),
+  wrong: s([[311, 0, 0.14, 'square'], [277, 0.12, 0.22, 'square']], 0.03),
+  level: s([[523, 0, 0.1, 'triangle'], [659, 0.1, 0.1, 'triangle'], [784, 0.2, 0.1, 'triangle'], [1046, 0.3, 0.1, 'triangle'], [784, 0.4, 0.08, 'triangle'], [1046, 0.48, 0.4, 'triangle']], 0.07),
+}
+
+/** Westminster chimes (Big Ben) for the UK theme. */
+const BIGBEN: Kit = {
+  tap: s([[1244, 0, 0.08, 'sine']], 0.05),
+  open: s([[831, 0, 0.12, 'sine'], [1244, 0.06, 0.14, 'sine']], 0.05),
+  flip: s([[932, 0, 0.1, 'sine']], 0.06),
+  correct: s([[831, 0, 0.25, 'sine'], [659, 0.18, 0.25, 'sine'], [740, 0.36, 0.25, 'sine'], [494, 0.54, 0.45, 'sine']], 0.08),
+  wrong: s([[165, 0, 0.5, 'sine']], 0.16), // the big bell
+  level: s([[494, 0, 0.25, 'sine'], [740, 0.25, 0.25, 'sine'], [659, 0.5, 0.25, 'sine'], [831, 0.75, 0.5, 'sine'], [165, 1.2, 0.7, 'sine']], 0.08),
+}
+
+/** Accordion (musette: two detuned reeds) for the France theme. */
+const MUSETTE: Kit = {
+  tap: s([[1046, 0, 0.05, 'triangle']], 0.05),
+  open: s([[659, 0, 0.12, 'square'], [663, 0, 0.12, 'square']], 0.018),
+  flip: s([[784, 0, 0.1, 'square'], [789, 0, 0.1, 'square']], 0.018),
+  correct: s([[523, 0, 0.14, 'square'], [527, 0, 0.14, 'square'], [659, 0.14, 0.14, 'square'], [664, 0.14, 0.14, 'square'], [784, 0.28, 0.3, 'square'], [790, 0.28, 0.3, 'square']], 0.016),
+  wrong: s([[294, 0, 0.3, 'square'], [277, 0, 0.3, 'square']], 0.018),
+  level: s([[392, 0, 0.15, 'square'], [523, 0.15, 0.15, 'square'], [659, 0.3, 0.15, 'square'], [784, 0.45, 0.15, 'square'], [659, 0.6, 0.15, 'square'], [784, 0.75, 0.45, 'square'], [788, 0.75, 0.45, 'square']], 0.016),
+}
+
+/** Gayageum plucks and janggu drum for the Korea theme. */
+const GAYAGEUM: Kit = {
+  tap: s([[700, 0, 0.05, 'sine', 380]], 0.07), // janggu rim
+  open: s([[440, 0, 0.16, 'triangle', 452]], 0.06),
+  flip: s([[587, 0, 0.14, 'triangle', 600]], 0.06),
+  correct: s([[440, 0, 0.18, 'triangle'], [523, 0.1, 0.18, 'triangle'], [659, 0.2, 0.35, 'triangle', 672]], 0.08),
+  wrong: s([[120, 0, 0.3, 'sine', 75]], 0.18), // janggu low head
+  level: s([[294, 0, 0.2, 'triangle'], [349, 0.14, 0.2, 'triangle'], [440, 0.28, 0.2, 'triangle'], [523, 0.42, 0.2, 'triangle'], [587, 0.56, 0.5, 'triangle', 600]], 0.08),
+}
+
 const KITS: Record<string, Kit> = {
-  india: SITAR,
+  india: SITAR, usa: JUKEBOX, uk: BIGBEN, france: MUSETTE, korea: GAYAGEUM,
   sakura: KOTO, castle: KOTO, ninja: SHINOBI, nature: WATER, enoshima: WATER, '8bit': CHIP, akihabara: NEON, drift: DRIFT,
 }
 

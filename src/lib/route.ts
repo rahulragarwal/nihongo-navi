@@ -16,7 +16,7 @@ export type Route =
   | { view: Page; arg: string }
 
 /** Pages addressed as #/<page>/<arg>. */
-export const PAGES = ['words', 'kanji', 'stats', 'print', 'write', 'read', 'tutor', 'share', 'help'] as const
+export const PAGES = ['words', 'kanji', 'stats', 'print', 'write', 'read', 'tutor', 'share', 'help', 'play'] as const
 export type Page = (typeof PAGES)[number]
 
 function read(): Route {

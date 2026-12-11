@@ -7,6 +7,7 @@ import { Result } from './components/Result'
 import { Credits } from './components/Credits'
 import { DictView } from './components/DictView'
 import { Wave } from './components/Wave'
+import { MadeInIndia } from './components/MadeInIndia'
 import { ColourDemo } from './components/ColourDemo'
 import { SearchBar } from './components/SearchBar'
 import { Sentences } from './components/Sentences'
@@ -17,6 +18,7 @@ import { convert } from './lib/romaji'
 import { goWord, useRoute } from './lib/route'
 import { useAutoSpeak } from './lib/speech'
 import { useT } from './lib/i18n'
+import { tourDone } from './components/demo/tour'
 import { useSettings } from './lib/settings'
 
 // Bigger pages load on first visit.
@@ -32,6 +34,7 @@ const PAGE_VIEWS = {
   read: lazy(() => import('./components/reader/Reader').then((m) => ({ default: m.Reader }))),
   tutor: lazy(() => import('./components/tutor/Tutor').then((m) => ({ default: m.Tutor }))),
   share: lazy(() => import('./components/share/Share').then((m) => ({ default: m.Share }))),
+  play: lazy(() => import('./components/demo/Quest').then((m) => ({ default: () => <m.Quest /> }))),
   help: lazy(() => import('./components/Manual').then((m) => ({ default: () => <m.Manual /> }))),
 }
 
@@ -62,6 +65,7 @@ const INTRO: Record<string, string> = {
   tutor: 'AI tutor: an optional chat tutor that runs entirely in your browser. Nothing is sent anywhere.',
   share: 'Shared text: Japanese sent to this app from another app.',
   help: 'User manual: every feature and how to use it.',
+  play: "Navi's Quest: a two-minute game that shows how the app works.",
 }
 
 const EXAMPLES = ['taberu', 'arigatou', 'sensei', 'ko-hi-', 'sumimasen', 'kitte']
@@ -165,6 +169,15 @@ export default function App() {
                     <button key={w} onClick={() => pick(w)} className="rounded-full border border-line bg-card px-3 py-1 hover:border-ink">{w}</button>
                   ))}
                 </div>
+                {/* First visit: the tour game is the first thing to do. */}
+                <a href="#/play" className={`mx-auto mt-6 mb-6 flex max-w-xl items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition hover:border-ink ${tourDone() ? 'border-line bg-card' : 'border-ink bg-card shadow-sm'}`}>
+                  <span aria-hidden className="text-3xl">🧭</span>
+                  <span className="flex-1">
+                    <b className="block">{tourDone() ? t("Play Navi's Quest again") : t("New here? Play Navi's Quest")}</b>
+                    <span className="text-sm text-muted">{t('A 2-minute game that shows you how everything works.')}</span>
+                  </span>
+                  <span aria-hidden className="text-xl">→</span>
+                </a>
                 <ColourDemo onTry={pick} />
                 <div className="mt-8 flex flex-wrap justify-center gap-2 text-sm">
                   <a href="#/learn/" className="rounded-full bg-ink px-4 py-2 text-card">{t('Start the 10-step path →')}</a>
@@ -211,6 +224,7 @@ export default function App() {
           <a href="https://github.com/rahulragarwal/nihongo-navi" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">{t('Source on GitHub')}</a>
           {' · '}{t('No account, no tracking: your progress stays on this device.')}
         </p>
+        <p className="mt-3"><MadeInIndia /></p>
       </footer>
 
       <Guide open={guide} onClose={() => setGuide(false)} />
