@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { PARTICLES } from '../data/particles'
 import { ROLES } from '../data/roles'
 import { SCENES, type Seg, type Sentence } from '../data/samples'
@@ -7,12 +7,13 @@ import { LEVELS } from '../data/samples'
 import { waysFor } from '../data/ways'
 import { orders, SLOTS, toChunks } from '../lib/order'
 import { soundOf } from '../lib/romaji'
+import { glossOf, shortGloss } from '../lib/gloss'
 import { toRomaji } from 'wanakana'
 import { Speak } from './Speak'
 
 export type Mode = 'full' | 'order' | 'drop' | 'spoken' | 'ways'
 
-type Props = { s: Sentence; mode: Mode; readings: boolean; romaji?: boolean }
+type Props = { s: Sentence; mode: Mode; readings: boolean; romaji?: boolean; meanings?: boolean }
 
 /** The sentence as labelled blocks; the verb always closes it. */
 function OrderView({ s, readings, romaji }: { s: Sentence; readings: boolean; romaji?: boolean }) {
@@ -78,6 +79,24 @@ function groupSegs(segs: Seg[]): number[][] {
   return groups
 }
 
+/** Short meanings for every part, looked up when not written into the sentence data. */
+function useGlosses(segs: Seg[], on: boolean): string[] | null {
+  const [res, setRes] = useState<{ segs: Seg[]; g: string[] } | null>(null)
+  useEffect(() => {
+    if (!on) return
+    let live = true
+    Promise.all(segs.map((g) => (g.en && g.role !== 'particle' ? Promise.resolve(shortGloss(g.en)) : glossOf(g.jp, g.reading, g.role))))
+      .then((g) => { if (live) setRes({ segs, g }) })
+    return () => { live = false }
+  }, [segs, on])
+  return on && res?.segs === segs ? res.g : null
+}
+
+/** Meaning under a word; an empty slot keeps the line level. */
+function Gloss({ text }: { text: string }) {
+  return <span title={text} className="pointer-events-none mb-0.5 h-4 max-w-[9rem] truncate font-sans text-[11px] leading-4 font-normal whitespace-nowrap text-muted italic">{text}</span>
+}
+
 /** Romaji under a word; an empty slot keeps the line level. */
 function Sound({ text }: { text: string }) {
   return <span className="pointer-events-none mb-0.5 h-4 font-sans text-xs leading-4 font-medium whitespace-nowrap text-muted">{text}</span>
@@ -130,7 +149,8 @@ function WaysView({ s, readings, romaji }: { s: Sentence; readings: boolean; rom
 /** How many of 5 formality bars to fill. */
 const FORMALITY: Record<string, number> = { formal: 5, respect: 5, humble: 5, polite: 4, plain: 2, rough: 1 }
 
-export function SentenceCard({ s, mode, readings, romaji = false }: Props) {
+export function SentenceCard({ s, mode, readings, romaji = false, meanings = false }: Props) {
+  const glosses = useGlosses(s.segs, meanings && mode !== 'ways' && mode !== 'order')
   const [active, setActive] = useState<number | null>(null)
   const activeSeg = active !== null ? s.segs[active] : null
   const activeId = activeSeg?.id
@@ -160,12 +180,13 @@ export function SentenceCard({ s, mode, readings, romaji = false }: Props) {
       if (changed) {
         const reading = g.spoken && 'to' in g.spoken ? g.spoken.reading : undefined
         return (
-          <span key={i} className={`relative inline-flex flex-col items-center ${romaji ? 'mx-[3px]' : ''}`}>
+          <span key={i} className={`relative inline-flex flex-col items-center ${romaji || meanings ? 'mx-[3px]' : ''}`}>
             <button onClick={() => toggle(i)} onMouseEnter={() => setActive(i)}
               className={`rounded-md px-0.5 transition ${r.text} ${isActive ? r.bg : ''}`}>
               <Ruby jp={changed} reading={reading} show={readings} />
             </button>
             {romaji && <Sound text={soundOf(changed, reading, g.role)} />}
+            {meanings && <Gloss text={glosses?.[i] ?? ''} />}
           </span>
         )
       }
@@ -175,12 +196,13 @@ export function SentenceCard({ s, mode, readings, romaji = false }: Props) {
     const marked = mode === 'drop' && (dropped || changed || g.keep)
 
     return (
-      <span key={i} className={`relative inline-flex flex-col items-center ${romaji && g.role !== 'mark' ? 'mx-[3px]' : ''}`}>
+      <span key={i} className={`relative inline-flex flex-col items-center ${(romaji || meanings) && g.role !== 'mark' ? 'mx-[3px]' : ''}`}>
         <button onClick={() => toggle(i)} onMouseEnter={() => setActive(i)}
           className={`rounded-md px-0.5 transition ${r.text} ${isActive ? r.bg : ''} ${struck ? 'line-through decoration-2 opacity-35' : ''} ${mode === 'drop' && changed ? 'underline decoration-dotted decoration-2 underline-offset-8' : ''} ${mode === 'drop' && g.keep ? 'outline-2 outline-dashed outline-offset-2 outline-current' : ''}`}>
           <Ruby jp={g.jp} reading={g.reading} show={readings} />
         </button>
         {romaji && <Sound text={soundOf(g.jp, g.reading, g.role)} />}
+        {meanings && <Gloss text={glosses?.[i] ?? ''} />}
         {/* Every part gets the label slot in this mode so the line stays level */}
         {mode === 'drop' && (
           <span className="pointer-events-none mt-1 h-3 font-sans text-[11px] leading-none font-bold whitespace-nowrap text-muted">
@@ -208,7 +230,7 @@ export function SentenceCard({ s, mode, readings, romaji = false }: Props) {
       {mode === 'order' ? (
         <OrderView s={s} readings={readings} romaji={romaji} />
       ) : (
-        <p lang="ja" className={`mt-4 flex flex-wrap items-end gap-y-1 font-display text-2xl font-extrabold sm:text-3xl ${romaji ? 'gap-y-2 leading-[1.7]' : 'leading-[2]'} ${readings ? 'pt-1' : ''}`}>
+        <p lang="ja" className={`mt-4 flex flex-wrap items-end gap-y-1 font-display text-2xl font-extrabold sm:text-3xl ${romaji || meanings ? 'gap-y-2 leading-[1.7]' : 'leading-[2]'} ${readings ? 'pt-1' : ''}`}>
           {groupSegs(s.segs).map((group) => (
             <span key={group[0]} className="inline-flex items-end whitespace-nowrap">{group.map((i) => renderSeg(s.segs[i], i))}</span>
           ))}
@@ -245,7 +267,7 @@ export function SentenceCard({ s, mode, readings, romaji = false }: Props) {
             {activeSeg.reading && <span className="ml-1.5 text-muted">{activeSeg.reading}</span>}
             {soundOf(activeSeg.jp, activeSeg.reading, activeSeg.role) && <span className="ml-1.5 text-muted italic">{soundOf(activeSeg.jp, activeSeg.reading, activeSeg.role)}</span>}
             <span className="mx-1.5 text-line">|</span>
-            <span className="font-medium">{activeSeg.en ?? (activeSeg.role === 'particle' ? particleMeaning(activeSeg.jp) : activeSeg.role === 'mark' ? 'punctuation' : '')}</span>
+            <span className="font-medium">{activeSeg.en ?? (activeSeg.role === 'particle' ? particleMeaning(activeSeg.jp) : activeSeg.role === 'mark' ? 'punctuation' : glosses?.[active!] ?? '')}</span>
             <span className="ml-2 text-muted">· {ROLES[activeSeg.role].label}</span>
             {activeSeg.spoken && <span className="mt-1 block text-muted">Spoken: {activeSeg.spoken.why}</span>}
             {activeSeg.keep && <span className="mt-1 block text-muted">{activeSeg.keep}</span>}

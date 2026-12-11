@@ -1,0 +1,163 @@
+// Read a typed sentence ("namae wa nan desu ka") word by word, using the offline dictionary.
+import { toHiragana } from 'wanakana'
+import { PARTICLES } from '../data/particles'
+import type { Role } from '../data/roles'
+import { deinflect, posFits, type Deinflection } from './deinflect'
+import { lookup, lookupForm, type DictEntry } from './dictionary'
+
+export type Word = {
+  /** What was typed for this word. */
+  typed: string
+  /** Written form to show (kanji where usual). */
+  jp: string
+  /** Reading in hiragana. */
+  reading: string
+  role: Role
+  kind: 'word' | 'particle' | 'copula' | 'unknown'
+  gloss: string
+  entry?: DictEntry
+  /** Set when the word was a conjugated form (たべました → たべる). */
+  via?: Deinflection
+  /** Written form of the dictionary form, for conjugated words. */
+  baseJp?: string
+}
+
+export type Analysis = { words: Word[]; jp: string; notes: string[] }
+
+/** Romaji particles whose spelling differs from their sound. */
+const SPOKEN: Record<string, string> = { wa: 'は', o: 'を', wo: 'を', e: 'へ' }
+
+const PARTICLE_GLOSS: Record<string, string> = {
+  か: 'question marker (like "?")',
+  ね: '"…, right?" / "isn\'t it?"',
+  よ: '"I\'m telling you" (adds emphasis)',
+  わ: 'soft emphasis at the end',
+  な: '"huh" (casual, thinking aloud)',
+  ぞ: 'strong emphasis (rough)',
+  さ: 'casual filler / emphasis',
+  けど: '"but", "although"',
+  だけ: '"only"',
+  しか: '"only" (with a negative verb)',
+  って: '"(someone) said / called"',
+  より: '"than"',
+  や: '"and" (among others)',
+}
+const PARTICLE_SET = new Set(['が', 'の', 'に', 'で', 'と', 'も', 'か', 'ね', 'よ', 'から', 'まで', 'より', 'や', 'けど', 'だけ', 'しか', 'って', 'わ', 'ぞ', 'さ', 'な', 'は', 'を', 'へ'])
+const ENDERS = new Set(['か', 'ね', 'よ', 'わ', 'な', 'ぞ', 'さ'])
+
+const COPULA: Record<string, string> = {
+  です: 'is (polite)',
+  だ: 'is (casual)',
+  でした: 'was (polite)',
+  だった: 'was (casual)',
+  でしょう: 'probably / …, right?',
+  だろう: 'probably (casual)',
+  じゃない: 'is not (casual)',
+  じゃないです: 'is not (polite)',
+  じゃありません: 'is not (polite)',
+  ではありません: 'is not (formal)',
+  じゃなかった: 'was not (casual)',
+}
+
+/** Role of the word in front of each particle. */
+const BEFORE: Record<string, Role> = {
+  は: 'topic', も: 'topic', が: 'topic', を: 'object',
+  に: 'detail', へ: 'detail', で: 'detail', から: 'detail', まで: 'detail', と: 'detail', より: 'detail',
+  の: 'other', や: 'other',
+}
+
+const KANJI = /[㐀-鿿々]/
+
+/** Find a word directly, or through its dictionary form when it is conjugated. */
+export async function findWord(text: string): Promise<{ entries: DictEntry[]; via?: Deinflection }> {
+  if (KANJI.test(text)) return { entries: await lookupForm(text) }
+  const kana = toHiragana(text)
+  const direct = await lookup(kana)
+  if (direct.length) return { entries: direct }
+  const steps = deinflect(kana)
+  for (const d of steps) {
+    const es = (await lookup(d.base)).filter((e) => posFits(e.pos, d.type))
+    if (es.length) return { entries: es, via: d }
+  }
+  // Two steps, e.g. はずされた → はずされる (past) → はずす (passive).
+  for (const d of steps) {
+    if (d.type !== 'ichidan') continue
+    for (const d2 of deinflect(d.base)) {
+      const es = (await lookup(d2.base)).filter((e) => posFits(e.pos, d2.type))
+      if (es.length) return { entries: es, via: { ...d2, label: `${d2.label}, ${d.label}`, polite: d.polite } }
+    }
+  }
+  return { entries: [] }
+}
+
+/** How the dictionary usually writes an entry. */
+export function written(e: DictEntry): string {
+  return e.kanji[0] && !e.usuallyKana ? e.kanji[0] : e.kana[0]
+}
+
+/** Written form of a conjugated word: 食べる + たべました → 食べました. */
+function conjugatedJp(e: DictEntry, kana: string, via: Deinflection): string {
+  const base = written(e)
+  if (via.type === 'suru' && via.base !== 'する') return base + kana.slice(via.base.length)
+  let same = 0
+  while (same < via.base.length && via.base[same] === kana[same]) same++
+  const drop = via.base.length - same
+  return (drop ? [...base].slice(0, -drop).join('') : base) + kana.slice(same)
+}
+
+export function tokens(input: string): string[] {
+  return input.toLowerCase().replace(/[?？.!！。、,，]/g, ' ').trim().split(/\s+/).filter(Boolean)
+}
+
+export async function analyze(input: string): Promise<Analysis> {
+  const parts = tokens(input)
+  const question = /[?？]\s*$/.test(input)
+
+  const words: Word[] = await Promise.all(parts.map(async (t, i): Promise<Word> => {
+    const last = i === parts.length - 1
+    const kana = SPOKEN[t] && !(t === 'wa' && last && i > 0) ? SPOKEN[t] : toHiragana(t)
+    if (PARTICLE_SET.has(kana) && i > 0) {
+      const gloss = PARTICLE_GLOSS[kana] ?? PARTICLES.find((p) => p.mark === kana)?.role ?? 'particle'
+      return { typed: t, jp: kana, reading: kana, role: 'particle', kind: 'particle', gloss }
+    }
+    if (COPULA[kana]) return { typed: t, jp: kana, reading: kana, role: 'action', kind: 'copula', gloss: COPULA[kana] }
+
+    const { entries, via } = await findWord(t)
+    const e = entries[0]
+    if (!e) return { typed: t, jp: kana, reading: kana, role: 'other', kind: 'unknown', gloss: /[a-z]/.test(kana) ? 'keep typing…' : 'not found' }
+    const meaning = e.senses[0]?.gloss.slice(0, 2).join('; ') ?? ''
+    const reading = KANJI.test(t) ? (via ? kana : e.kana[0]) : kana
+    return {
+      typed: t, reading, role: 'other', kind: 'word', entry: e, via,
+      jp: via ? conjugatedJp(e, kana, via) : KANJI.test(t) ? t : written(e),
+      baseJp: via ? written(e) : undefined,
+      gloss: via ? `${meaning} (${via.label.toLowerCase()}${via.polite ? ', polite' : ''})` : meaning,
+    }
+  }))
+
+  // Roles: a word takes its role from the particle after it; the end of the sentence is the action.
+  let tail = words.length
+  while (tail > 0 && (words[tail - 1].kind === 'particle' && ENDERS.has(words[tail - 1].jp))) tail--
+  while (tail > 0 && words[tail - 1].kind === 'copula') tail--
+  words.forEach((w, i) => {
+    if (w.kind === 'particle' || w.kind === 'copula') return
+    const next = words[i + 1]
+    if (next?.kind === 'particle' && BEFORE[next.jp] && !(ENDERS.has(next.jp) && i + 1 >= tail)) w.role = BEFORE[next.jp]
+    else if (i >= tail - 1) w.role = 'action'
+  })
+
+  const has = (jp: string) => words.some((w) => w.kind === 'particle' && w.jp === jp)
+  const notes: string[] = []
+  if (has('は')) notes.push('は is the topic particle: written は (ha) but said "wa".')
+  if (has('を')) notes.push('を marks the object: written を (wo) but said "o".')
+  if (has('へ')) notes.push('へ means "toward": written へ (he) but said "e".')
+  const endsKa = words.at(-1)?.jp === 'か'
+  if (endsKa) notes.push('か at the end makes it a question, so no "?" is needed: Japanese ends with 。 and your voice goes up.')
+  if (words.some((w) => w.kind === 'copula' && /です|ません/.test(w.jp)) || words.some((w) => w.via?.polite))
+    notes.push('です / ます make the sentence polite: right for strangers, teachers and work.')
+  if (words.some((w) => w.kind === 'unknown' && w.gloss === 'not found'))
+    notes.push('Words marked "not found" may be misspelt, a name, or a form the app can\'t trace back yet.')
+
+  const jp = words.map((w) => w.jp).join('') + (question && !endsKa ? '？' : '。')
+  return { words, jp, notes }
+}

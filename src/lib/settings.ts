@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react'
 export type ModeSetting = 'light' | 'dark' | 'system'
 export type Theme = 'neutral' | 'paper' | 'slate' | 'sakura' | 'contrast' | 'nature' | 'enoshima' | 'akihabara' | '8bit' | 'castle' | 'ninja' | 'drift'
 export type Palette = 'standard' | 'cb'
-export type Settings = { mode: ModeSetting; theme: Theme; palette: Palette; game: boolean; romaji: boolean }
+export type Settings = { mode: ModeSetting; theme: Theme; palette: Palette; game: boolean; romaji: boolean; meanings: boolean }
 
 const KEY = 'nihongo-navi:settings'
-const DEFAULTS: Settings = { mode: 'system', theme: 'neutral', palette: 'standard', game: true, romaji: false }
+const DEFAULTS: Settings = { mode: 'system', theme: 'neutral', palette: 'standard', game: true, romaji: false, meanings: true }
 
 export type ThemeInfo = {
   key: Theme

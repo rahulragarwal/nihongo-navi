@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { Entry } from '../data/samples'
-import { getSentences, lookup, lookupForm, type DictEntry, type DictSentence } from '../lib/dictionary'
+import { getSentences, type DictEntry, type DictSentence } from '../lib/dictionary'
+import { findWord, tokens } from '../lib/sentence'
 import { convert, type Conversion } from '../lib/romaji'
 import { Result } from './Result'
 import { Sentences } from './Sentences'
+import { SentenceView } from './SentenceView'
 
 /** Fetch something for `key`; `data` is undefined while the answer for this key is still loading. */
 function useAsync<T>(key: string, load: (key: string) => Promise<T>): T | undefined {
@@ -16,8 +18,6 @@ function useAsync<T>(key: string, load: (key: string) => Promise<T>): T | undefi
   return res && res.key === key ? res.data : undefined
 }
 
-const byKanji = (q: string) => lookupForm(q)
-const byKana = (q: string) => lookup(q)
 const sentencesFor = (ids: string) => (ids ? getSentences(ids.split(',').slice(0, 6)) : Promise.resolve([] as DictSentence[]))
 
 /** Shape a dictionary entry like the hand-written samples so the same components can show it. */
@@ -37,8 +37,16 @@ function toEntry(d: DictEntry): Entry {
 }
 
 export function DictView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) {
+  // Several words typed: read it as a sentence.
+  if (tokens(conv.input).length > 1) return <SentenceView input={conv.input} />
+  return <WordView conv={conv} onGuide={onGuide} />
+}
+
+function WordView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) {
   const query = conv.hasKanji ? conv.input : conv.hiragana
-  const entries = useAsync(query, conv.hasKanji ? byKanji : byKana)
+  const found = useAsync(query, findWord)
+  const entries = found?.entries
+  const via = found?.via
   const [pick, setPick] = useState({ query: '', i: 0 })
   const i = pick.query === query && entries && pick.i < entries.length ? pick.i : 0
   const d = entries?.[i]
@@ -63,7 +71,7 @@ export function DictView({ conv, onGuide }: { conv: Conversion; onGuide: () => v
             No dictionary entry for <b lang="ja" className="text-ink">{conv.hasKanji ? conv.input : conv.hiragana}</b>.{' '}
             {conv.hasKanji
               ? 'Try the word without endings, or type its reading in romaji.'
-              : 'Try the dictionary form (taberu, not tabemasu), or check long vowels: ou, ei, and - for katakana (ko-hi-).'}
+              : 'Check long vowels (ou, ei, and - for katakana: ko-hi-). Typing a whole sentence? Put spaces between the words: namae wa nan desu ka.'}
           </p>
         )}
       </>
@@ -73,6 +81,13 @@ export function DictView({ conv, onGuide }: { conv: Conversion; onGuide: () => v
   const entry = toEntry(d)
   return (
     <>
+      {via && (
+        <p className="rounded-2xl border border-line bg-card px-4 py-3 text-sm">
+          <b lang="ja" className="font-display text-base">{conv.hasKanji ? conv.input : conv.hiragana}</b> is the{' '}
+          <b>{via.label.toLowerCase()}{via.polite ? ' polite' : ''}</b> form of{' '}
+          <b lang="ja" className="font-display text-base">{d.kanji[0] && !d.usuallyKana ? d.kanji[0] : d.kana[0]}</b> ({via.en}). Below is the dictionary form.
+        </p>
+      )}
       {entries.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5 text-sm">
           <span className="mr-1 text-muted">{entries.length} words read <span lang="ja">{d.kana[0]}</span>:</span>
@@ -86,7 +101,7 @@ export function DictView({ conv, onGuide }: { conv: Conversion; onGuide: () => v
         </div>
       )}
 
-      {shown && <Result conv={shown} entry={entry} accent={d.accent?.[0]} reading={d.kana[0]} />}
+      {shown && <Result conv={via ? convert(d.kana[0])! : shown} entry={entry} accent={d.accent?.[0]} reading={d.kana[0]} />}
 
       <Senses d={d} />
 

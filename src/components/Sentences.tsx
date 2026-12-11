@@ -30,6 +30,10 @@ export function Sentences({ items, onGuide }: { items: Sentence[]; onGuide: () =
             <input type="checkbox" checked={settings.romaji} onChange={(e) => setSettings({ romaji: e.target.checked })} className="accent-ink" />
             Romaji
           </label>
+          <label className="flex cursor-pointer items-center gap-1.5 text-sm text-muted" title="Show a short English meaning under each word">
+            <input type="checkbox" checked={settings.meanings} onChange={(e) => setSettings({ meanings: e.target.checked })} className="accent-ink" />
+            Meanings
+          </label>
           <div role="tablist" aria-label="Sentence view" className="flex max-w-full overflow-x-auto rounded-full border border-line bg-card p-0.5 [scrollbar-width:none]">
             {MODES.map((m) => (
               <button key={m.key} role="tab" aria-selected={mode === m.key} title={m.hint} onClick={() => setMode(m.key)}
@@ -54,7 +58,7 @@ export function Sentences({ items, onGuide }: { items: Sentence[]; onGuide: () =
       </ul>
 
       <div className="mt-3 space-y-3">
-        {items.map((s, i) => <SentenceCard key={i} s={s} mode={mode} readings={readings} romaji={settings.romaji} />)}
+        {items.map((s, i) => <SentenceCard key={i} s={s} mode={mode} readings={readings} romaji={settings.romaji} meanings={settings.meanings} />)}
       </div>
     </section>
   )
