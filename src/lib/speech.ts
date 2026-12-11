@@ -48,6 +48,39 @@ export function voiceReport(): { supported: boolean; total: number; japanese: st
   return { supported: canSpeak, total: voices.length, japanese: voices.filter(isJa).map((v) => `${v.name} (${v.lang})`) }
 }
 
+/**
+ * How to speak on this device, when the learner found out in the sound check (SpeechHelp) which
+ * way is audible: 'lang' = language only, 'voice:<voiceURI>' = that voice. Unset = automatic.
+ */
+const PREF_KEY = 'nihongo-navi:voice-pref'
+export function voicePref(): string | null { try { return localStorage.getItem(PREF_KEY) } catch { return null } }
+export function setVoicePref(pref: string | null) {
+  try { if (pref) localStorage.setItem(PREF_KEY, pref); else localStorage.removeItem(PREF_KEY) } catch { /* private mode */ }
+}
+/** Every Japanese voice the device lists, on-device ones first. */
+export function japaneseVoices(): SpeechSynthesisVoice[] {
+  const ja = (canSpeak ? window.speechSynthesis.getVoices() : []).filter(isJa)
+  return [...ja.filter((v) => v.localService), ...ja.filter((v) => !v.localService)]
+}
+const voiceId = (v: SpeechSynthesisVoice) => v.voiceURI || v.name
+
+/** The voice to name on the utterance, or null to let the engine choose from the language. */
+function voiceFor(attempt: number): SpeechSynthesisVoice | null {
+  const pref = voicePref()
+  if (pref === 'lang') return null
+  if (pref?.startsWith('voice:')) {
+    const v = japaneseVoices().find((x) => voiceId(x) === pref.slice(6))
+    if (v) return v
+  }
+  // Android first tries the language alone (its voice list is unreliable); if the engine never
+  // starts, the retry names a voice. Desktop and iPhone name one from the start.
+  if (isAndroid && attempt === 0) return null
+  return japaneseVoice()
+}
+
+/** Time of the last speak() call (interface sounds stay quiet around it). */
+export const lastSpokeAt = () => lastSpoke
+
 let lastSpoke = 0
 let current: SpeechSynthesisUtterance | null = null
 let watchdog: number | undefined
@@ -61,10 +94,7 @@ function utter(text: string, slow: boolean, attempt: number) {
   const synth = window.speechSynthesis
   const u = new SpeechSynthesisUtterance(text)
   u.lang = 'ja-JP'
-  // Android picks its engine's voice from the language. Naming a voice there is unreliable (the
-  // list uses ja_JP ids and network voices that may not be downloaded), so only desktop and
-  // iPhone choose one.
-  const v = isAndroid ? null : japaneseVoice()
+  const v = voiceFor(attempt)
   if (v) u.voice = v
   u.rate = slow ? 0.6 : 0.95
   u.volume = 1
@@ -73,13 +103,19 @@ function utter(text: string, slow: boolean, attempt: number) {
   let failed = false
   const t0 = performance.now()
   const stopWatch = () => { if (watchdog !== undefined) { clearTimeout(watchdog); watchdog = undefined } }
+  // Android, first try (language only) failed: try once more naming a Japanese voice.
+  const retryNamed = () => {
+    if (attempt !== 0 || !isAndroid || v || !japaneseVoice()) return false
+    window.setTimeout(() => utter(text, slow, 1), AFTER_CANCEL)
+    return true
+  }
   u.onstart = () => { started = true; stopWatch(); emit({ kind: 'started' }) }
   u.onend = () => {
     if (current !== u) return
     current = null
     stopWatch()
     // Ended at once without ever starting: the engine had nothing to say it with.
-    if (!started && !failed && performance.now() - t0 < 400) emit({ kind: 'problem', problem: 'silent' })
+    if (!started && !failed && performance.now() - t0 < 400) { if (!retryNamed()) emit({ kind: 'problem', problem: 'silent' }) }
   }
   u.onerror = (e) => {
     failed = true
@@ -88,20 +124,23 @@ function utter(text: string, slow: boolean, attempt: number) {
     const err = (e as SpeechSynthesisErrorEvent).error
     if (err === 'interrupted' || err === 'canceled') return // we cancelled it ourselves for the next one
     current = null
+    if (err !== 'not-allowed' && retryNamed()) return
     emit({ kind: 'problem', problem: err === 'not-allowed' ? 'blocked' : err === 'language-unavailable' || err === 'voice-unavailable' ? 'no-voice' : 'failed' })
   }
   stopWatch()
   watchdog = window.setTimeout(() => {
     watchdog = undefined
     if (current !== u || started || failed) return
-    // Never started. A stuck engine often recovers after a full cancel: try once more, then say so.
-    synth.cancel()
-    current = null
-    if (attempt === 0) window.setTimeout(() => utter(text, slow, 1), AFTER_CANCEL)
-    else emit({ kind: 'problem', problem: 'silent' })
+    // Never started. A stuck engine often recovers after a full cancel: try once more (on Android
+    // with a named voice), then say so. The second try is left alone: a slow voice may still come.
+    if (attempt === 0) {
+      synth.cancel()
+      current = null
+      window.setTimeout(() => utter(text, slow, 1), AFTER_CANCEL)
+    } else emit({ kind: 'problem', problem: 'silent' })
   }, START_TIMEOUT)
-  // A paused engine (after the app was in the background) is resumed. Android has no real pause.
-  if (!isAndroid) synth.resume()
+  // A paused engine (after the app was in the background) is resumed.
+  synth.resume()
   synth.speak(u)
 }
 
@@ -117,6 +156,38 @@ export function speak(text: string, slow = false) {
     synth.cancel()
     window.setTimeout(() => utter(text, slow, 0), AFTER_CANCEL)
   } else utter(text, slow, 0)
+}
+
+export type Probe = { state: 'waiting' | 'started' | 'ended' | 'error' | 'no-response'; startMs?: number; endMs?: number; error?: string }
+
+/**
+ * One test utterance for the sound check, reporting exactly what the speech engine does with it.
+ * `voice` null = language only.
+ */
+export function probeSpeech(text: string, lang: string, voice: SpeechSynthesisVoice | null, onUpdate: (p: Probe) => void) {
+  if (!canSpeak) { onUpdate({ state: 'error', error: 'unsupported' }); return }
+  const synth = window.speechSynthesis
+  lastSpoke = performance.now()
+  const go = () => {
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = lang
+    if (voice) u.voice = voice
+    u.volume = 1
+    current = u
+    const t0 = performance.now()
+    const ms = () => Math.round(performance.now() - t0)
+    let p: Probe = { state: 'waiting' }
+    const set = (next: Probe) => { p = next; onUpdate(p) }
+    set(p)
+    u.onstart = () => set({ state: 'started', startMs: ms() })
+    u.onend = () => set({ ...p, state: p.state === 'error' ? 'error' : 'ended', endMs: ms() })
+    u.onerror = (e) => set({ ...p, state: 'error', error: (e as SpeechSynthesisErrorEvent).error || 'error', endMs: ms() })
+    window.setTimeout(() => { if (p.state === 'waiting') set({ state: 'no-response' }) }, 8000)
+    synth.resume()
+    synth.speak(u)
+  }
+  if (watchdog !== undefined) { clearTimeout(watchdog); watchdog = undefined }
+  if (synth.speaking || synth.pending) { synth.cancel(); window.setTimeout(go, AFTER_CANCEL + 100) } else go()
 }
 
 /**

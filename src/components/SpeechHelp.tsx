@@ -3,7 +3,7 @@
 // Japanese voice data. This panel opens when speech fails (src/lib/speech.ts reports why), when
 // a phone user says they heard nothing, or from Settings → Sounds.
 import { useEffect, useState } from 'react'
-import { isAndroid, isIOS, onSpeech, speak, voiceReport, type SpeechProblem } from '../lib/speech'
+import { isAndroid, isIOS, japaneseVoices, onSpeech, probeSpeech, setVoicePref, voicePref, voiceReport, type Probe, type SpeechProblem } from '../lib/speech'
 
 /** Window event that opens the panel (Settings → "Test the Japanese voice"). */
 export const SPEECH_HELP_EVENT = 'nn:speech-help'
@@ -29,27 +29,27 @@ const TITLE: Record<Reason, string> = {
 export function SpeechHelp() {
   const [reason, setReason] = useState<Reason | null>(null)
   const [confirm, setConfirm] = useState(false)
-  const [tested, setTested] = useState<'idle' | 'playing' | 'problem'>('idle')
+  const [probes, setProbes] = useState<Record<string, Probe>>({})
+  const [saved, setSaved] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     let shown = false // automatic prompts: once per visit
     let asked = false
     const off = onSpeech((e) => {
       if (e.kind === 'started') {
-        setTested((t) => (t === 'idle' ? t : 'playing'))
         // The browser says it is speaking, but on a phone without the voice data nothing is heard.
         // Only the learner can tell, so ask once.
         if ((isAndroid || isIOS) && !asked && !get(OK_KEY) && !get(OFF_KEY)) { asked = true; setConfirm(true) }
         return
       }
-      setTested((t) => (t === 'idle' ? t : 'problem'))
       // "blocked" is read-aloud before the first tap: the next tap works, nothing to fix.
       if (e.problem === 'blocked' || shown || get(OFF_KEY)) return
       shown = true
       setConfirm(false)
       setReason(e.problem)
     })
-    const open = () => { setTested('idle'); setConfirm(false); setReason('asked') }
+    const open = () => { setProbes({}); setSaved(null); setConfirm(false); setReason('asked') }
     window.addEventListener(SPEECH_HELP_EVENT, open)
     return () => { off(); window.removeEventListener(SPEECH_HELP_EVENT, open) }
   }, [])
@@ -67,7 +67,7 @@ export function SpeechHelp() {
         <p><b>Did you hear the Japanese voice?</b></p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" onClick={() => { put(OK_KEY, '1'); setConfirm(false) }} className="min-h-11 rounded-full bg-ink px-4 py-1 text-card">Yes, I heard it</button>
-          <button type="button" onClick={() => { setConfirm(false); setTested('idle'); setReason('silent') }} className="min-h-11 rounded-full border border-line px-4 py-1 hover:border-ink">No sound</button>
+          <button type="button" onClick={() => { setConfirm(false); setProbes({}); setSaved(null); setReason('silent') }} className="min-h-11 rounded-full border border-line px-4 py-1 hover:border-ink">No sound</button>
         </div>
       </div>
     )
@@ -75,10 +75,29 @@ export function SpeechHelp() {
   if (!reason) return null
 
   const v = voiceReport()
-  const test = () => { setTested('playing'); speak('こんにちは。日本語の音声テストです。') }
   const btn = 'inline-flex min-h-11 items-center rounded-full border border-line px-4 py-1 hover:border-ink'
+  // The sound check: the same sentence spoken in each way the phone offers. The learner taps
+  // "I hear this one" on a way that works, and the app speaks that way from then on.
+  const ja = japaneseVoices().slice(0, 4)
+  const tests: { id: string; label: string; text: string; lang: string; voice: SpeechSynthesisVoice | null; pref?: string }[] = [
+    { id: 'en', label: 'English (is any speech audible?)', text: 'Hello. This is a sound test.', lang: 'en-US', voice: null },
+    { id: 'lang', label: 'Japanese, automatic voice', text: 'こんにちは。日本語のテストです。', lang: 'ja-JP', voice: null, pref: 'lang' },
+    ...ja.map((voice, i) => ({ id: `v${i}`, label: `Japanese, voice ${i + 1}: ${voice.name}`, text: 'こんにちは。日本語のテストです。', lang: voice.lang.replace('_', '-'), voice, pref: `voice:${voice.voiceURI || voice.name}` })),
+  ]
+  const says = (p?: Probe) => !p ? '' : p.state === 'waiting' ? 'asking the phone…'
+    : p.state === 'no-response' ? 'no response from the speech engine'
+    : p.state === 'error' ? `error: ${p.error}`
+    : p.state === 'started' ? `speaking (started after ${p.startMs} ms)`
+    : p.startMs === undefined ? `ended after ${p.endMs} ms without starting` : `finished (${((p.endMs ?? 0) / 1000).toFixed(1)} s)`
+  const report = [
+    navigator.userAgent.match(/Android [\d.]+|Chrome\/[\d.]+|iPhone OS [\d_]+/g)?.join(' ') ?? navigator.userAgent.slice(0, 60),
+    `voices ${v.total}, ja ${v.japanese.length}${v.japanese.length ? ': ' + v.japanese.slice(0, 4).join(' / ') : ''}`,
+    `pref ${voicePref() ?? 'auto'}`,
+    ...tests.map((t) => `${t.id}: ${says(probes[t.id]) || 'not run'}`),
+  ].join('\n')
+  const copy = () => { void navigator.clipboard?.writeText(report).then(() => setCopied(true)).catch(() => {}) }
   return (
-    <div role="dialog" aria-modal="false" aria-labelledby="speech-help-title" data-nospeak
+    <div role="dialog" aria-modal="false" aria-labelledby="speech-help-title" data-nospeak data-sfx="off"
       className="fixed inset-x-3 bottom-3 z-50 mx-auto max-h-[85vh] max-w-lg overflow-y-auto rounded-2xl border border-line bg-card p-4 text-sm shadow-lg print:hidden">
       <h2 id="speech-help-title" className="text-base font-bold">{TITLE[reason]}</h2>
       <p className="mt-1 text-muted">
@@ -116,19 +135,34 @@ export function SpeechHelp() {
 
       {reason !== 'unsupported' && (
         <div className="mt-3 rounded-xl bg-faint p-3">
-          <button type="button" onClick={test} className={`${btn} bg-card`}>🔊 Test the Japanese voice</button>
-          <p className="mt-2" role="status">
-            {tested === 'playing' && 'Playing “こんにちは”… If you can hear it, everything is set.'}
-            {tested === 'problem' && 'Still no voice. Go through the steps above, then test again.'}
+          <p className="font-bold">Sound check</p>
+          <p className="mt-1 text-muted">Play each one. When you hear a Japanese one, tap “I hear this one” and the app will always speak that way.</p>
+          <ul className="mt-2 space-y-2">
+            {tests.map((t) => (
+              <li key={t.id} className="rounded-lg bg-card p-2">
+                <p>{t.label}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => probeSpeech(t.text, t.lang, t.voice, (p) => setProbes((all) => ({ ...all, [t.id]: p })))} className={btn}>🔊 Play</button>
+                  {t.pref && (
+                    <button type="button" onClick={() => { setVoicePref(t.pref!); put(OK_KEY, '1'); setSaved(t.id) }} className={`${btn} ${saved === t.id ? 'bg-ink text-card' : ''}`}>
+                      {saved === t.id ? '✓ Saved' : 'I hear this one'}
+                    </button>
+                  )}
+                  <span className="text-xs text-muted" role="status">{says(probes[t.id])}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">
+            English is silent too? Then the phone is not playing any speech for Chrome: check the media volume, Chrome ⋮ → Settings → Site settings → Sound, and the preferred text-to-speech engine. English plays but no Japanese one? The Japanese voice data is not downloaded yet (step 3).
           </p>
-          <p className="mt-1 text-xs text-muted">
-            This device offers {v.total} voice{v.total === 1 ? '' : 's'}; Japanese: {v.japanese.length ? v.japanese.slice(0, 3).join(', ') : v.total ? 'none' : 'not listed yet'}.
-          </p>
+          <p className="mt-2 text-xs text-muted">This device offers {v.total} voice{v.total === 1 ? '' : 's'}; Japanese: {v.japanese.length || (v.total ? 'none' : 'not listed yet')}.</p>
+          <button type="button" onClick={copy} className={`${btn} mt-2 bg-card text-xs`}>{copied ? '✓ Copied' : 'Copy test report'}</button>
         </div>
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => { if (tested === 'playing') put(OK_KEY, '1'); setReason(null) }} className={`${btn} bg-ink text-card`}>Close</button>
+        <button type="button" onClick={() => setReason(null)} className={`${btn} bg-ink text-card`}>Close</button>
         <button type="button" onClick={() => { put(OFF_KEY, '1'); setReason(null) }} className={btn}>Don't show this again</button>
       </div>
     </div>

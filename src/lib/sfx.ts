@@ -1,6 +1,8 @@
 // Small interface sounds, synthesised with Web Audio (no audio files to download).
 // On by default; Settings → Sounds turns them off. Each theme can have its own sound set.
 
+import { lastSpokeAt } from './speech'
+
 export type Sfx = 'tap' | 'correct' | 'wrong' | 'flip' | 'level' | 'open'
 
 // [frequency Hz, start s, length s, wave, slide-to Hz?]
@@ -235,6 +237,8 @@ export function installClickSounds() {
   // sample, which is what unlocks Web Audio on iPhone.
   const unlock = () => {
     try {
+      // Already awake: nothing to do (starting audio on every touch could cut into the phone's speech).
+      if (ctx && ctx.state === 'running') return
       ctx ??= new AudioContext()
       out ??= chain(ctx)
       if (ctx.state !== 'running') void ctx.resume()
@@ -250,6 +254,7 @@ export function installClickSounds() {
     const el = (e.target as Element | null)?.closest('button, a[href], input[type=checkbox], input[type=radio], summary, [role=tab]')
     if (!el || el.closest('[data-sfx=off]') || (el as HTMLButtonElement).disabled) return
     // Let a component's own sound, played in the same click, take priority.
-    setTimeout(() => { if (performance.now() - last > 60) play(el.tagName === 'A' ? 'open' : 'tap') }, 0)
+    // …and a tap that starts the Japanese voice stays quiet, so the two never overlap.
+    setTimeout(() => { if (performance.now() - last > 60 && performance.now() - lastSpokeAt() > 250) play(el.tagName === 'A' ? 'open' : 'tap') }, 0)
   })
 }
