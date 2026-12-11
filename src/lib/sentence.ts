@@ -170,8 +170,8 @@ export async function analyze(input: string): Promise<Analysis> {
   const question = /[?？]\s*$/.test(input)
 
   const words: Word[] = await Promise.all(parts.map(async (t, i): Promise<Word> => {
-    const last = i === parts.length - 1
-    const kana = SPOKEN[t] && !(t === 'wa' && last && i > 0) ? SPOKEN[t] : toHiragana(t)
+    // wa / o / e on their own are the particles は / を / へ
+    const kana = SPOKEN[t] && i > 0 ? SPOKEN[t] : toHiragana(t)
     if (PARTICLE_SET.has(kana) && i > 0) {
       const gloss = PARTICLE_GLOSS[kana] ?? PARTICLES.find((p) => p.mark === kana)?.role ?? 'particle'
       return { typed: t, jp: kana, reading: kana, role: 'particle', kind: 'particle', gloss }

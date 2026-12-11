@@ -113,3 +113,11 @@ export async function getSentences(ids: string[]): Promise<DictSentence[]> {
 export async function loadKanji(): Promise<KanjiData[]> {
   return getJson<KanjiData[]>('kanji.json', [])
 }
+
+/** Entries whose reading starts with `prefix` (hiragana), as [reading, entries] pairs. */
+export async function entriesStartingWith(prefix: string): Promise<[string, DictEntry[]][]> {
+  const key = toEntryKey(prefix)
+  if (!key) return []
+  const shard = await getJson<Record<string, DictEntry[]>>(`words/${key.codePointAt(0)!.toString(16)}.json`, {})
+  return Object.entries(shard).filter(([k]) => k.startsWith(key))
+}
