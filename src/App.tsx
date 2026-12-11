@@ -15,6 +15,7 @@ import { findSample } from './data/samples'
 import { useHistory } from './lib/history'
 import { convert } from './lib/romaji'
 import { goWord, useRoute } from './lib/route'
+import { useAutoSpeak } from './lib/speech'
 
 // Bigger pages load on first visit.
 const Learn = lazy(() => import('./components/learn/Learn').then((m) => ({ default: m.Learn })))
@@ -42,6 +43,23 @@ const TOOLS: [string, string, string][] = [
   ['#/learn/travel', '旅行', 'Travel phrases'],
 ]
 
+/** One line at the top of each section saying what it is for. */
+const INTRO: Record<string, string> = {
+  word: 'Look up: type romaji, kana or kanji, a word or a whole sentence. See its reading, meaning, colour-coded parts and other ways to say it.',
+  learn: 'Learn: a 10-step path from kana to real sentences, plus short topics on grammar, politeness, numbers and more.',
+  revise: 'Revise: flashcards that come back just before you forget them (spaced repetition) for kana, kanji and your own words.',
+  practice: 'Practice: quizzes and games for particles, word order, listening, conjugation, numbers, speaking and more.',
+  credits: 'Credits: the open dictionaries and data this app is built on.',
+  words: 'My words: every word you saved with ☆, with notes, flashcards and export to Anki.',
+  kanji: 'Kanji explorer: browse kanji by level or by parts, with stroke order, readings and words that use them.',
+  write: 'Writing practice: trace or write kana and kanji with your finger or mouse; each stroke is checked.',
+  read: 'Reader: paste Japanese or a photo of it and tap any word for its reading and meaning.',
+  stats: 'Your stats: daily activity, accuracy and the cards you find hardest.',
+  print: 'Print worksheets: tracing sheets, vocab lists and kanji practice pages to print.',
+  tutor: 'AI tutor: an optional chat tutor that runs entirely in your browser. Nothing is sent anywhere.',
+  share: 'Shared text: Japanese sent to this app from another app.',
+}
+
 const EXAMPLES = ['taberu', 'arigatou', 'sensei', 'ko-hi-', 'sumimasen', 'kitte']
 
 export default function App() {
@@ -53,10 +71,18 @@ export default function App() {
 
   // Back/forward and shared links update the box.
   const [lastRoute, setLastRoute] = useState(routeWord)
-  if (routeWord !== lastRoute) { setLastRoute(routeWord); setText(routeWord) }
+  // Searches visited in this session, so a word opened from a sentence can go back to it.
+  const [trail, setTrail] = useState<string[]>(routeWord ? [routeWord] : [])
+  if (routeWord !== lastRoute) {
+    setLastRoute(routeWord)
+    setText(routeWord)
+    if (routeWord) setTrail((t) => (t.at(-2) === routeWord ? t.slice(0, -1) : t.at(-1) === routeWord ? t : [...t.slice(-19), routeWord]))
+  }
+  const previous = route.view === 'word' && trail.at(-1) === routeWord ? trail.at(-2) : undefined
 
   const conv = useMemo(() => convert(text), [text])
   const entry = conv && !conv.incomplete ? findSample(conv.hiragana) : undefined
+  useAutoSpeak(entry ? entry.kanji ?? entry.key : undefined)
 
   const commit = (w: string) => {
     goWord(w)
@@ -68,7 +94,7 @@ export default function App() {
   const tab = (on: boolean) => `flex-1 rounded-full px-3 py-1.5 text-center text-sm whitespace-nowrap transition sm:flex-none ${on ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`
 
   return (
-    <div className="mx-auto min-h-dvh max-w-5xl px-3 pb-16 sm:px-6">
+    <div className="mx-auto min-h-dvh max-w-5xl px-3 pb-16 sm:px-6 print:max-w-none print:px-0 print:pb-0">
       <header className="flex flex-wrap items-center gap-2 py-4 sm:gap-3 sm:py-5 print:hidden">
         <a href="#/" className="mr-auto flex items-baseline gap-2">
           <Wave text="日本語ナビ" play={route.view === 'word' && !conv} className="font-display text-2xl font-extrabold" />
@@ -88,6 +114,15 @@ export default function App() {
         </div>
       </header>
 
+      {INTRO[route.view] && (() => {
+        const [name, ...rest] = INTRO[route.view].split(': ')
+        return (
+          <p className="-mt-1 mb-5 max-w-3xl border-l-2 border-line pl-3 text-sm text-muted sm:-mt-2 print:hidden">
+            <b className="font-bold text-ink">{name}</b> · {rest.join(': ')}
+          </p>
+        )
+      })()}
+
       <Suspense fallback={<p className="py-10 text-center text-muted">Loading…</p>}>
         {route.view === 'learn' && <Learn topic={route.topic} />}
         {route.view === 'revise' && <Revise />}
@@ -104,6 +139,12 @@ export default function App() {
           {/* Input */}
           <div className="sticky top-0 z-20 -mx-3 bg-paper/90 px-3 pt-1 pb-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
             <SearchBar value={text} onChange={setText} onCommit={commit} />
+            {previous && (
+              <button type="button" onClick={() => window.history.back()}
+                className="mt-2 inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-sm text-muted hover:border-ink hover:text-ink sm:min-h-0">
+                <span aria-hidden>←</span> Back to <b lang="ja" className="truncate font-display text-ink">{previous}</b>
+              </button>
+            )}
             <div className="mt-2"><History items={history.items} onPick={pick} onClear={history.clear} layout="chips" /></div>
           </div>
 
@@ -148,8 +189,24 @@ export default function App() {
         </>
       )}
 
+      {/* Shown on every page and theme. */}
+      <footer className="relative z-10 mt-12 border-t border-line pt-4 pb-8 text-xs leading-relaxed text-muted print:hidden">
+        <p>
+          <b className="text-ink">Disclaimer:</b> 日本語ナビ is a free learning aid. Readings, meanings, sentence breakdowns, other ways to say
+          things and English searches are made automatically from open dictionaries and simple rules, so they can be wrong or
+          sound unnatural. Check anything important with a teacher or native speaker. Speech uses your device's voice; speaking
+          checks, translation and the AI tutor depend on your browser.
+        </p>
+        <p className="mt-2">
+          <a href="#/credits" className="underline underline-offset-2 hover:text-ink">Credits &amp; licences</a>
+          {' · '}
+          <a href="https://github.com/rahulragarwal/nihongo-navi" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">Source on GitHub</a>
+          {' · '}No account, no tracking: your progress stays on this device.
+        </p>
+      </footer>
+
       <Guide open={guide} onClose={() => setGuide(false)} />
-      <Celebrations />
+      <div className="print:hidden"><Celebrations /></div>
     </div>
   )
 }

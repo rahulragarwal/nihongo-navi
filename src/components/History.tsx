@@ -8,10 +8,11 @@ export function History({ items, onPick, onClear, layout }: Props) {
   }
   if (layout === 'chips') {
     return (
-      <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-        {items.map((w) => (
+      // Wraps instead of scrolling sideways; only the latest few on phones.
+      <div className="flex flex-wrap gap-2">
+        {items.slice(0, 8).map((w, i) => (
           <button key={w} onClick={() => onPick(w)}
-            className="shrink-0 rounded-full border border-line bg-card px-3 py-1 text-sm text-muted hover:border-ink hover:text-ink">{w}</button>
+            className={`${i >= 4 ? 'hidden sm:inline-block' : ''} rounded-full border border-line bg-card px-3 py-1 text-sm text-muted hover:border-ink hover:text-ink`}>{w}</button>
         ))}
       </div>
     )

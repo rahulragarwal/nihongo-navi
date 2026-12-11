@@ -1,3 +1,4 @@
+import { play } from '../lib/sfx'
 import { useEffect, useRef, useState } from 'react'
 import { ROLES, ROLE_ORDER } from '../data/roles'
 import { exportProgress, importProgress, resetProgress, saveAllForOffline } from '../lib/offline'
@@ -64,7 +65,7 @@ export function SettingsMenu() {
           <H>Theme</H>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             {THEMES.map((t) => (
-              <button key={t.key} onClick={() => set({ theme: t.key })}
+              <button key={t.key} onClick={() => { set({ theme: t.key }); setTimeout(() => play('correct'), 0) }}
                 className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 text-left text-sm ${s.theme === t.key ? 'border-ink' : 'border-line hover:border-muted'}`}>
                 <span className="flex h-7 w-7 shrink-0 overflow-hidden rounded-md border border-line">
                   {t.swatch.map((c, i) => <span key={i} className="flex-1" style={{ background: c }} />)}
@@ -87,6 +88,17 @@ export function SettingsMenu() {
           <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 text-sm">
             <span>Show romaji (English letters) under Japanese</span>
             <input type="checkbox" checked={s.romaji} onChange={(e) => set({ romaji: e.target.checked })} className="h-4 w-4 accent-ink" />
+          </label>
+
+          <H>Sounds</H>
+          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 text-sm">
+            <span>Interface sounds (each theme has its own)</span>
+            <input type="checkbox" checked={s.sounds} onChange={(e) => { set({ sounds: e.target.checked }); if (e.target.checked) play('correct', true) }} className="h-4 w-4 accent-ink" />
+          </label>
+
+          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 text-sm">
+            <span>Read results aloud when a word or sentence is found</span>
+            <input type="checkbox" checked={s.autoSpeak} onChange={(e) => set({ autoSpeak: e.target.checked })} className="h-4 w-4 accent-ink" />
           </label>
 
           <H>Game mode</H>

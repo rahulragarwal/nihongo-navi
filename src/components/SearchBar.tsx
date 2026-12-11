@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent as KeyEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent as KeyEvent } from 'react'
+
+// Draw a kanji to search: stroke data and recogniser load only when opened.
+const DrawSearch = lazy(() => import('./write/DrawSearch').then((m) => ({ default: m.DrawSearch })))
 import { suggest, type Suggestion } from '../lib/suggest'
 
 type Props = { value: string; onChange: (v: string) => void; onCommit: (v: string) => void }
@@ -22,6 +25,9 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
   const [active, setActive] = useState(-1)
   // Text for which the list was closed (picked or Esc); it reopens when the text changes.
   const [closedFor, setClosedFor] = useState<string | null>(null)
+  const [drawing, setDrawing] = useState(false)
+  // Japanese keyboards use Enter to confirm a kana→kanji conversion; don't search then.
+  const composing = useRef(false)
   const open = focused && value.trim().length > 0 && closedFor !== value
   const list = useSuggestions(value, open)
   const shown = open && list.length > 0
@@ -46,6 +52,7 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
   }
 
   const onKeyDown = (e: KeyEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || composing.current || e.keyCode === 229) return
     if (!shown) return
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive((sel + 1) % list.length) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(sel <= 0 ? list.length - 1 : sel - 1) }
@@ -56,7 +63,7 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
   return (
     <div className="relative">
       <form
-        onSubmit={(e) => { e.preventDefault(); setClosedFor(value); onCommit(value); ref.current?.blur() }}
+        onSubmit={(e) => { e.preventDefault(); if (composing.current) return; setClosedFor(value); onCommit(value); ref.current?.blur() }}
         className={`flex items-center gap-2 rounded-2xl border bg-card px-4 py-2.5 shadow-sm transition ${focused ? 'border-ink ring-4 ring-ink/5' : 'border-line'}`}
       >
         <span aria-hidden className="font-display text-xl text-muted">あ</span>
@@ -67,8 +74,10 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onKeyDown={onKeyDown}
-          placeholder="Type a word or sentence: taberu"
-          aria-label="Japanese word or sentence in romaji or kana"
+          onCompositionStart={() => { composing.current = true }}
+          onCompositionEnd={() => { setTimeout(() => { composing.current = false }, 0) }}
+          placeholder="Romaji, kana, kanji or English: taberu"
+          aria-label="Word or sentence in romaji, kana, kanji or English"
           role="combobox" aria-expanded={shown} aria-controls="nn-suggest" aria-autocomplete="list"
           aria-activedescendant={sel >= 0 ? `nn-sug-${sel}` : undefined}
           autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="search"
@@ -78,8 +87,15 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
           <button type="button" onClick={() => { change(''); ref.current?.focus() }} aria-label="Clear"
             className="rounded-full px-2 text-xl leading-none text-muted hover:text-ink">×</button>
         )}
+        <button type="button" onClick={() => setDrawing(true)} title="Draw a kanji to search" aria-label="Draw a kanji to search"
+          className="grid h-10 min-w-10 place-items-center rounded-full border border-line px-2 text-sm text-muted hover:border-ink hover:text-ink sm:h-9">✎<span className="sr-only sm:not-sr-only sm:ml-1">Draw</span></button>
         <kbd className="hidden rounded border border-line px-1.5 text-xs text-muted lg:inline">/</kbd>
       </form>
+      {drawing && (
+        <Suspense fallback={null}>
+          <DrawSearch onClose={() => setDrawing(false)} onPick={(c) => { setDrawing(false); change(value + c); ref.current?.focus() }} />
+        </Suspense>
+      )}
 
       {shown && (
         <ul id="nn-suggest" role="listbox" aria-label="Suggestions"

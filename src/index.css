@@ -363,3 +363,6 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
 @media (max-width: 1023px) {
   .nn-fade-x { mask-image: linear-gradient(to right, #000 82%, transparent); }
 }
+
+/* Japanese text can be tapped to hear it. */
+@media (hover: hover) { #root [lang="ja"]:not(input, textarea) { cursor: pointer; } }

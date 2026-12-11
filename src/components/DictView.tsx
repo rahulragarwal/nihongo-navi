@@ -6,6 +6,10 @@ import { convert, type Conversion } from '../lib/romaji'
 import { Result } from './Result'
 import { Sentences } from './Sentences'
 import { SentenceView } from './SentenceView'
+import { trySplit } from '../lib/segment'
+import { useAutoSpeak } from '../lib/speech'
+import { looksEnglish } from '../lib/english'
+import { EnglishView } from './EnglishView'
 
 /** Fetch something for `key`; `data` is undefined while the answer for this key is still loading. */
 function useAsync<T>(key: string, load: (key: string) => Promise<T>): T | undefined {
@@ -17,6 +21,8 @@ function useAsync<T>(key: string, load: (key: string) => Promise<T>): T | undefi
   }, [key, load])
   return res && res.key === key ? res.data : undefined
 }
+
+const splitOne = (t: string) => (t ? trySplit(t) : Promise.resolve(null))
 
 const sentencesFor = (ids: string) => (ids ? getSentences(ids.split(',').slice(0, 6)) : Promise.resolve([] as DictSentence[]))
 
@@ -37,8 +43,13 @@ function toEntry(d: DictEntry): Entry {
 }
 
 export function DictView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) {
-  // Several words typed: read it as a sentence.
-  if (tokens(conv.input).length > 1) return <SentenceView input={conv.input} />
+  // English ("where is the station"): find the Japanese for it.
+  const english = !conv.hasKanji && looksEnglish(conv.input)
+  // Several words typed, or Japanese without spaces that splits into words: read it as a sentence.
+  const several = tokens(conv.input).length > 1
+  const split = useAsync(several || english ? '' : conv.input.trim(), splitOne)
+  if (english) return <EnglishView input={conv.input} />
+  if (several || split) return <SentenceView input={conv.input} />
   return <WordView conv={conv} onGuide={onGuide} />
 }
 
@@ -50,6 +61,8 @@ function WordView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) 
   const [pick, setPick] = useState({ query: '', i: 0 })
   const i = pick.query === query && entries && pick.i < entries.length ? pick.i : 0
   const d = entries?.[i]
+  // Read the word aloud as typed (食べました), or its usual writing.
+  useAutoSpeak(d ? (conv.hasKanji ? conv.input : via ? conv.hiragana : d.kanji[0] && !d.usuallyKana ? d.kanji[0] : d.kana[0]) : undefined)
 
   // Typed kanji: show the scripts for the word's reading.
   const shown = conv.hasKanji ? (d ? convert(d.kana[0]) : null) : conv
@@ -77,12 +90,14 @@ function WordView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) 
     return (
       <>
         {shown && <Result conv={shown} status="none" />}
+        {/* Maybe it was English after all ("water", "coffee"). */}
+        {!conv.hasKanji && <EnglishView input={conv.input} quiet />}
         {!conv.incomplete && (
           <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">
             No dictionary entry for <b lang="ja" className="text-ink">{conv.hasKanji ? conv.input : conv.hiragana}</b>.{' '}
             {conv.hasKanji
               ? 'Try the word without endings, or type its reading in romaji.'
-              : 'Check long vowels (ou, ei, and - for katakana: ko-hi-). Typing a whole sentence? Put spaces between the words: namae wa nan desu ka.'}
+              : 'Check long vowels (ou, ei, and - for katakana: ko-hi-). You can also type in English: “where is the station”.'}
           </p>
         )}
       </>

@@ -53,10 +53,10 @@ export function RevisionList({ deck, kanji = KANJI, status, renderCard }: Props)
     <div className="flex flex-wrap items-center gap-2 print:hidden">
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={deck === 'kanji' ? 'Search: tree, き, 木…' : 'Search: ka, か, カ…'}
         className="w-full rounded-full border border-line bg-card px-4 py-1.5 text-sm outline-none focus:border-ink sm:w-auto sm:min-w-0 sm:flex-1" />
-      <div className="flex max-w-full overflow-x-auto rounded-full border border-line bg-card p-0.5 text-sm [scrollbar-width:none]">
+      <div className="flex flex-wrap rounded-2xl border border-line bg-card p-0.5 text-sm sm:rounded-full">
         {(['all', 'new', 'practise', 'known'] as Filter[]).map((f) => (
           <button key={f} onClick={() => setFilter(f)}
-            className={`rounded-full px-2.5 py-1 whitespace-nowrap ${filter === f ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`}>
+            className={`min-h-11 rounded-full px-2.5 py-1 whitespace-nowrap sm:min-h-0 ${filter === f ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`}>
             {f === 'all' ? `All ${allIds.length}` : `${STATUS[f].label} ${c[f]}`}
           </button>
         ))}

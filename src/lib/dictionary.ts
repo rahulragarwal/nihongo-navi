@@ -96,6 +96,19 @@ export async function lookupForm(text: string): Promise<DictEntry[]> {
   return exact.length ? exact : all
 }
 
+/** Words written with kanji that start with `prefix` (食 → 食べる, 食事…), most common first. */
+export async function formsStartingWith(prefix: string, max = 6): Promise<DictEntry[]> {
+  const t = prefix.trim()
+  if (!t || !KANJI.test(t)) return []
+  const forms = await getJson<Record<string, string>>('forms.json', {})
+  const keys = Object.keys(forms).filter((k) => k.startsWith(t)).sort((a, b) => a.length - b.length).slice(0, 40)
+  const found = new Map<string, DictEntry>()
+  for (const k of keys) {
+    for (const e of await lookupForm(k)) if (e.kanji.includes(k)) found.set(e.id, e)
+  }
+  return [...found.values()].sort((a, b) => b.common - a.common || a.kanji[0].length - b.kanji[0].length).slice(0, max)
+}
+
 /** Sentences by Tatoeba id, in the order asked for; unknown ids are skipped. */
 export async function getSentences(ids: string[]): Promise<DictSentence[]> {
   const shards = await Promise.all(

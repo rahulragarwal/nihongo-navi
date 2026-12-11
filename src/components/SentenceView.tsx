@@ -7,6 +7,13 @@ import { useSettings } from '../lib/settings'
 import { variantsOf } from '../lib/variants'
 import { SentenceCard, type Mode } from './SentenceCard'
 import { Speak } from './Speak'
+import { Translation } from './tutor/Translation'
+import { speak, useAutoSpeak } from '../lib/speech'
+import { toHiragana } from 'wanakana'
+import { play } from '../lib/sfx'
+
+/** Read a tapped word aloud. */
+const say = (jp: string) => { play('tap'); speak(jp) }
 
 type Tab = 'words' | 'drop' | 'spoken' | 'ways'
 const TABS: { key: Tab; label: string; hint: string }[] = [
@@ -28,6 +35,8 @@ export function SentenceView({ input }: { input: string }) {
   }, [input])
   const a = res?.input === input ? res.a : null
   const v = useMemo(() => (a ? variantsOf(a) : null), [a])
+  // Read the sentence aloud once it's found (if every word was understood).
+  useAutoSpeak(a && a.words.every((w) => w.kind !== 'unknown') ? a.jp : undefined)
 
   if (!a || !v) return <p className="rounded-2xl border border-line bg-card p-6 text-muted">Reading your sentence…</p>
 
@@ -53,12 +62,13 @@ export function SentenceView({ input }: { input: string }) {
             {a.notes.map((n) => <li key={n}>{n}</li>)}
           </ul>
         )}
+        <div className="mt-3"><Translation text={a.jp} quiet /></div>
       </section>
 
       <section>
         <div role="tablist" aria-label="Sentence view" className="flex flex-wrap rounded-2xl border border-line bg-card p-0.5 sm:inline-flex sm:flex-nowrap sm:rounded-full">
           {TABS.map((t) => (
-            <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
+            <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { play('tap'); setTab(t.key) }}
               className={`shrink-0 rounded-full px-3 py-1 text-sm whitespace-nowrap transition ${tab === t.key ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`}>
               {t.label}
             </button>
@@ -82,13 +92,17 @@ export function SentenceView({ input }: { input: string }) {
                     <span className={`mt-auto pt-1 text-[10px] font-bold tracking-wide uppercase ${color}`}>{w.kind === 'particle' ? 'particle' : r.label}</span>
                   </>
                 )
-                const box = 'flex h-full min-w-16 flex-col gap-0.5 rounded-xl border bg-card px-3 py-2'
+                const box = 'flex h-full min-w-16 flex-col gap-0.5 rounded-xl border bg-card px-3 py-2 text-left'
                 return (
-                  <li key={i}>
-                    {w.kind === 'word' && w.entry ? (
-                      <a href={`#/word/${encodeURIComponent(w.entry.kana[0])}`} title="Look up this word" className={`${box} border-line hover:border-ink`}>{body}</a>
-                    ) : (
-                      <div className={`${box} ${w.kind === 'unknown' ? 'border-dashed border-line' : 'border-line'}`}>{body}</div>
+                  <li key={i} className="relative">
+                    {/* Tap a word to hear it; the corner link opens it in the dictionary. */}
+                    <button type="button" onClick={() => say(w.kind === 'particle' ? toHiragana(soundOf(w.jp, w.reading, 'particle') || w.jp) : w.jp)} title="Tap to hear it"
+                      className={`${box} ${w.kind === 'unknown' ? 'border-dashed' : ''} ${w.kind === 'word' && w.entry ? 'pr-9' : ''} border-line hover:border-ink active:scale-[0.98] transition`}>
+                      {body}
+                    </button>
+                    {w.kind === 'word' && w.entry && (
+                      <a href={`#/word/${encodeURIComponent(w.entry.kana[0])}`} title="Open this word in the dictionary" aria-label={`Open ${w.jp} in the dictionary`}
+                        className="absolute top-0.5 right-0.5 grid h-8 w-8 place-items-center rounded-full text-sm text-muted hover:bg-paper hover:text-ink">↗</a>
                     )}
                   </li>
                 )

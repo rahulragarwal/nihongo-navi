@@ -7,7 +7,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline'
 import { readZip } from './lib/download.mjs'
-import { fetchJmdict, fetchJmdictPriority, fetchTatoeba, fetchKanjium, fetchKanjiVG } from './lib/sources.mjs'
+import { fetchJmdict, fetchJmdictPriority, fetchTatoeba, fetchKanjium, fetchKanjiVG, fetchKradzip, fetchJlptNew } from './lib/sources.mjs'
+import { buildKanjiExtras } from './lib/kanji-extra.mjs'
 import { convertWord } from './lib/jmdict.mjs'
 import { toHira } from './lib/kana.mjs'
 import { loadTokenizer, segment } from './lib/segment.mjs'
@@ -31,12 +32,14 @@ async function eachLine(file, fn) {
 
 // ---------------------------------------------------------------- sources
 log('fetching sources (cached in scripts/.cache)…')
-const [jm, pri, tat, accentsFile, kvg] = await Promise.all([
+const [jm, pri, tat, accentsFile, kvg, krad, jlptNew] = await Promise.all([
   fetchJmdict(),
   fetchJmdictPriority(),
   fetchTatoeba(),
   fetchKanjium(),
   fetchKanjiVG(),
+  fetchKradzip(),
+  fetchJlptNew(),
 ])
 if (!jm) {
   console.error('JMdict is required; aborting.')
@@ -48,6 +51,8 @@ const status = {
   tatoeba: tat ? 'ok' : 'FAILED (no example sentences)',
   kanjium: accentsFile ? 'ok' : 'FAILED (no pitch accent)',
   kanjivg: kvg ? `ok (${kvg.tag})` : 'FAILED (no stroke paths)',
+  kradfile: krad ? 'ok' : 'FAILED (no kanji parts picker)',
+  jlptNew: jlptNew ? 'ok' : 'FAILED (N3/N2 approximated from old JLPT levels)',
 }
 
 // ---------------------------------------------------------------- JMdict
@@ -290,10 +295,14 @@ const kanji = kanjiChars
   .sort((a, b) => b.jlpt - a.jlpt || (a.freq ?? 9999) - (b.freq ?? 9999))
 writeJson('kanji.json', kanji)
 
+// kanji-n3/n2/n1.json, kanji-index.json, kanji-parts.json, kanji-words/*.json (see lib/kanji-extra.mjs)
+const kanjiExtra = buildKanjiExtras({ kanjidicFile: jm.kanjidic, kvgZip: kvg?.zip ?? null, kradZip: krad, jlptNewFile: jlptNew, entries: byCommonEntries, outDir: OUT })
+log('kanji extras', kanjiExtra)
+
 writeJson('meta.json', {
   built: new Date().toISOString(),
   sources: status,
-  counts: { entries: entries.length, sentences: sentenceOut.size, kanji: kanji.length, forms: Object.keys(forms).length },
+  counts: { entries: entries.length, sentences: sentenceOut.size, kanji: kanji.length, kanjiExtra, forms: Object.keys(forms).length },
 })
 
 // ---------------------------------------------------------------- report

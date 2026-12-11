@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react'
 export type ModeSetting = 'light' | 'dark' | 'system'
 export type Theme = 'neutral' | 'paper' | 'slate' | 'sakura' | 'contrast' | 'nature' | 'enoshima' | 'akihabara' | '8bit' | 'castle' | 'ninja' | 'drift'
 export type Palette = 'standard' | 'cb'
-export type Settings = { mode: ModeSetting; theme: Theme; palette: Palette; game: boolean; romaji: boolean; meanings: boolean }
+export type Settings = { mode: ModeSetting; theme: Theme; palette: Palette; game: boolean; romaji: boolean; meanings: boolean; sounds: boolean; autoSpeak: boolean }
 
 const KEY = 'nihongo-navi:settings'
-const DEFAULTS: Settings = { mode: 'system', theme: 'neutral', palette: 'standard', game: true, romaji: false,
+const DEFAULTS: Settings = { mode: 'system', theme: 'neutral', palette: 'standard', game: true, romaji: false, sounds: true, autoSpeak: true,
   // Meanings under every word crowd a phone screen; one tap turns them on.
   meanings: typeof window === 'undefined' || window.matchMedia('(min-width: 640px)').matches }
 
@@ -64,6 +64,8 @@ function apply(s: Settings) {
   el.dataset.theme = t.key
   el.dataset.palette = s.palette
   el.dataset.game = s.game ? 'on' : 'off'
+  el.dataset.sounds = s.sounds ? 'on' : 'off'
+  el.dataset.autospeak = s.autoSpeak ? 'on' : 'off'
   loadFonts(t)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--color-paper').trim())
 }

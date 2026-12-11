@@ -5,6 +5,7 @@ import type { Role } from '../data/roles'
 import { conjugate, type WordType } from './conjugate'
 import { deinflect, posFits, type Deinflection } from './deinflect'
 import { lookup, lookupForm, type DictEntry } from './dictionary'
+import { splitInput } from './segment'
 
 export type Word = {
   /** What was typed for this word. */
@@ -126,7 +127,16 @@ const TIME = new Set(['昨日', '今日', '明日', '今', '毎日', '毎朝', '
 
 /** Find a word directly, or through its dictionary form when it is conjugated. */
 export async function findWord(text: string): Promise<{ entries: DictEntry[]; via?: Deinflection }> {
-  if (KANJI.test(text)) return { entries: await lookupForm(text) }
+  if (KANJI.test(text)) {
+    const direct = await lookupForm(text)
+    if (direct.length || !/[ぁ-ん]$/.test(text)) return { entries: direct }
+    // Conjugated kanji verbs and adjectives: 食べました → 食べる, 高かった → 高い.
+    for (const d of deinflect(text)) {
+      const es = (await lookupForm(d.base)).filter((e) => posFits(e.pos, d.type))
+      if (es.length) return { entries: es, via: d }
+    }
+    return { entries: [] }
+  }
   const kana = toHiragana(text)
   const direct = await lookup(kana)
   if (direct.length) return { entries: direct }
@@ -144,6 +154,13 @@ export async function findWord(text: string): Promise<{ entries: DictEntry[]; vi
     }
   }
   return { entries: [] }
+}
+
+/** Reading of a conjugated kanji form: 食べました with base 食べる (たべる) → たべました. */
+function readingOf(text: string, base: string, baseKana: string): string {
+  let n = 0
+  while (n < text.length && text[n] === base[n]) n++
+  return baseKana.slice(0, baseKana.length - (base.length - n)) + text.slice(n)
 }
 
 /** How the dictionary usually writes an entry. */
@@ -166,7 +183,8 @@ export function tokens(input: string): string[] {
 }
 
 export async function analyze(input: string): Promise<Analysis> {
-  const parts = tokens(input)
+  // Japanese typed without spaces (名前は何ですか) is split into words first.
+  const parts = await splitInput(tokens(input))
   const question = /[?？]\s*$/.test(input)
 
   const words: Word[] = await Promise.all(parts.map(async (t, i): Promise<Word> => {
@@ -182,10 +200,10 @@ export async function analyze(input: string): Promise<Analysis> {
     const e = entries[0]
     if (!e) return { typed: t, jp: kana, reading: kana, role: 'other', kind: 'unknown', gloss: /[a-z]/.test(kana) ? 'keep typing…' : 'not found' }
     const meaning = e.senses[0]?.gloss.slice(0, 2).join('; ') ?? ''
-    const reading = KANJI.test(t) ? (via ? kana : e.kana[0]) : kana
+    const reading = KANJI.test(t) ? (via ? readingOf(t, via.base, e.kana[0]) : e.kana[0]) : kana
     return {
       typed: t, reading, role: 'other', kind: 'word', entry: e, via,
-      jp: via ? conjugatedJp(e, kana, via) : KANJI.test(t) ? t : written(e),
+      jp: KANJI.test(t) ? t : via ? conjugatedJp(e, kana, via) : written(e),
       baseJp: via ? written(e) : undefined,
       gloss: via ? `${meaning} (${via.label.toLowerCase()}${via.polite ? ', polite' : ''})` : meaning,
     }
@@ -196,6 +214,11 @@ export async function analyze(input: string): Promise<Analysis> {
   while (tail > 0 && (words[tail - 1].kind === 'particle' && ENDERS.has(words[tail - 1].jp))) tail--
   while (tail > 0 && words[tail - 1].kind === 'copula') tail--
   words.forEach((w) => { w.short = shortFor(w.jp, w.entry, w.via); w.forms = formsOf(w) })
+  // 何 is read なん before で/だ/の/と and counters' sounds (何ですか), なに elsewhere (何を).
+  words.forEach((w, i) => {
+    const next = words[i + 1]?.reading ?? ''
+    if (w.jp === '何' && /^[でだのとじ]/.test(next)) w.reading = 'なん'
+  })
   words.forEach((w, i) => {
     if (w.kind === 'particle' || w.kind === 'copula') return
     const next = words[i + 1]

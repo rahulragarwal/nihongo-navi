@@ -50,7 +50,31 @@ function schedule(s: CardState | undefined, g: Grade): CardState {
 export function answer(id: string, g: Grade) {
   cache[id] = schedule(cache[id], g)
   save()
+  logGrade(g)
   recordActivity('review')
+}
+
+// Day-level answer log for accuracy stats: day → grade → count. Older data simply has no log.
+const LOG_KEY = 'nihongo-navi:srs-log'
+export type DayLog = Record<string, Partial<Record<Grade, number>>>
+
+export function gradeLog(): DayLog {
+  try { return JSON.parse(localStorage.getItem(LOG_KEY) ?? '{}') } catch { return {} }
+}
+
+function logGrade(g: Grade) {
+  const log = gradeLog()
+  const d = (log[today()] ??= {})
+  d[g] = (d[g] ?? 0) + 1
+  localStorage.setItem(LOG_KEY, JSON.stringify(log))
+}
+
+/** Every card the learner has reviewed at least once. */
+export function allStates(): Record<string, CardState> { return cache }
+
+/** Cards that keep being forgotten (lapses ≥ min), worst first. */
+export function leeches(min = 4): string[] {
+  return Object.keys(cache).filter((id) => cache[id].lapses >= min).sort((a, b) => cache[b].lapses - cache[a].lapses)
 }
 
 export type Status = 'new' | 'practise' | 'known'

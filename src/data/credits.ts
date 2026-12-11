@@ -13,6 +13,22 @@ export type Credit = {
 
 export const CREDITS: Credit[] = [
   {
+    name: 'KRADFILE / RADKFILE',
+    use: 'Kanji components for search by parts',
+    author: 'Electronic Dictionary Research and Development Group (EDRDG)',
+    url: 'https://www.edrdg.org/krad/kradinf.html',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://www.edrdg.org/edrdg/licence.html',
+  },
+  {
+    name: 'JLPT kanji lists (N3–N1)',
+    use: 'Which kanji belong to the N3, N2 and N1 decks',
+    author: 'Jonathan Waller (tanos.co.uk), via davidluzgouveia/kanji-data',
+    url: 'https://github.com/davidluzgouveia/kanji-data',
+    license: 'MIT',
+    licenseUrl: 'https://github.com/davidluzgouveia/kanji-data/blob/master/LICENSE',
+  },
+  {
     name: 'JMdict',
     use: 'Word meanings, readings, parts of speech and commonness',
     author: 'Electronic Dictionary Research and Development Group (EDRDG)',

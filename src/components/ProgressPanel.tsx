@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BADGES, onUnlock, unlocked } from '../lib/achievements'
 import { onProgress, setGoal, stats } from '../lib/progress'
 import { useSettings } from '../lib/settings'
+import { play } from '../lib/sfx'
 
 function useStats() {
   const [s, setS] = useState(stats)
@@ -109,6 +110,7 @@ export function Celebrations() {
     const key = Date.now() + Math.random()
     setItems((x) => [...x, { key, icon: b.icon, title: b.title, desc: b.desc }])
     setBurst(key)
+    play('level')
     setTimeout(() => setItems((x) => x.filter((i) => i.key !== key)), 3500)
   }), [game])
   if (!game) return null

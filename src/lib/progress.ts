@@ -31,7 +31,7 @@ export function getGoal(): number { return Number(localStorage.getItem(GOAL_KEY)
 export function setGoal(n: number) { localStorage.setItem(GOAL_KEY, String(n)); listeners.forEach((f) => f()) }
 
 /** XP per activity kind; practice exercises are worth more than flipping a card. */
-const XP: Record<string, number> = { review: 1, quiz: 1, practice: 2, listen: 2 }
+const XP: Record<string, number> = { review: 1, quiz: 1, practice: 2, listen: 2, write: 2 }
 
 export function totals() {
   const a = load()

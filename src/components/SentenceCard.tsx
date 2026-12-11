@@ -8,7 +8,9 @@ import { waysFor, type Way } from '../data/ways'
 import { orders, SLOTS, toChunks } from '../lib/order'
 import { soundOf } from '../lib/romaji'
 import { glossOf, shortGloss } from '../lib/gloss'
-import { toRomaji } from 'wanakana'
+import { toHiragana, toRomaji } from 'wanakana'
+import { speak } from '../lib/speech'
+import { play } from '../lib/sfx'
 import { Speak } from './Speak'
 
 export type Mode = 'full' | 'order' | 'drop' | 'spoken' | 'ways'
@@ -163,7 +165,16 @@ export function SentenceCard({ s, mode, readings, romaji = false, meanings = fal
   const hasSpoken = changes.length > 0
   const scenes = mode === 'spoken' && s.spokenScenes ? s.spokenScenes : s.scenes
 
-  const toggle = (i: number) => setActive(active === i ? null : i)
+  // Tapping a part selects it and reads it aloud (particles by their sound: は → わ).
+  const toggle = (i: number) => {
+    const g = s.segs[i]
+    if (g && active !== i && g.role !== 'mark') {
+      const said = mode === 'spoken' && g.spoken && 'to' in g.spoken ? g.spoken.to : g.jp
+      play('tap')
+      speak(g.role === 'particle' ? toHiragana(soundOf(said, undefined, 'particle') || said) : said)
+    }
+    setActive(active === i ? null : i)
+  }
 
   if (mode === 'ways') {
     return <article className="rounded-2xl border border-line bg-card p-4 sm:p-6"><WaysView s={s} readings={readings} romaji={romaji} list={ways} /></article>

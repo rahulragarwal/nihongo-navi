@@ -1,7 +1,7 @@
 // Suggestions while typing: dictionary words that start with what's typed, and common phrases.
 import { toHiragana, toRomaji } from 'wanakana'
 import { PHRASES } from '../data/phrases'
-import { entriesStartingWith, toEntryKey, type DictEntry } from './dictionary'
+import { entriesStartingWith, toEntryKey, type DictEntry, formsStartingWith } from './dictionary'
 import { written } from './sentence'
 
 export type Suggestion = {
@@ -58,7 +58,14 @@ async function wordMatches(token: string, limit: number): Promise<DictEntry[]> {
 
 export async function suggest(input: string): Promise<Suggestion[]> {
   const text = input.replace(/^\s+/, '')
-  if (!text || /[一-龯]/.test(text)) return []
+  if (!text) return []
+  // Kanji typed (or picked from a keyboard): words that start with it.
+  if (/[一-龯々]/.test(text) && !/\s/.test(text.trim())) {
+    return (await formsStartingWith(text.trim())).map((e) => ({
+      kind: 'word' as const, jp: e.kanji[0], reading: e.kana[0], en: e.senses[0]?.gloss.slice(0, 2).join('; ') ?? '', value: e.kanji[0], commit: true,
+    }))
+  }
+  if (/[一-龯]/.test(text)) return []
   const tokens = text.split(/\s+/)
   const typingNext = /\s$/.test(text)
   const last = typingNext ? '' : tokens.at(-1)!

@@ -75,3 +75,15 @@ export async function fetchJmdictPriority() {
     return pri
   })
 }
+
+/** KRADFILE / RADKFILE kanji components (EDRDG, CC BY-SA 4.0). */
+export async function fetchKradzip() {
+  return tryIt('KRADFILE/RADKFILE', () => download('http://ftp.edrdg.org/pub/Nihongo/kradzip.zip', 'kradzip.zip'))
+}
+
+/** New-JLPT kanji levels (Jonathan Waller's lists via davidluzgouveia/kanji-data, MIT). */
+export async function fetchJlptNew() {
+  return tryIt('new JLPT kanji lists', () =>
+    download('https://raw.githubusercontent.com/davidluzgouveia/kanji-data/master/kanji.json', 'kanji-data.json'),
+  )
+}

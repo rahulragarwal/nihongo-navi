@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { BookmarkButton } from '../mywords/BookmarkButton'
 import { goLearn } from '../../lib/route'
 import { CultureTopic, GrammarTopic, KatakanaExtraTopic, PitchTopic, TimeTopic, TypingTopic } from './MoreTopics'
 import { AizuchiTopic, ChunksTopic, ConjugationTopic, KanaTopic, KeigoTopic, NumbersTopic, OrderTopic, ParticlesTopic, QuestionsTopic, SpeakTopic } from './Topics'
@@ -73,8 +74,26 @@ export function Learn({ topic }: { topic: string }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-      {/* Topic list: sidebar on desktop, scrollable strip on phones */}
-      <nav className="nn-fade-x -mx-3 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:px-0">
+      {/* Phones and tablets: all topics in a fold-out grid, no sideways scrolling. */}
+      <details className="group rounded-2xl border border-line bg-card lg:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2 text-sm">
+          <span><span className="text-muted">Topics · </span><b>{t.title}</b></span>
+          <span aria-hidden className="text-muted transition group-open:rotate-180">▾</span>
+        </summary>
+        <ol className="grid grid-cols-2 gap-1.5 border-t border-line p-2 sm:grid-cols-3">
+          {TOPICS.map((x, n) => (
+            <li key={x.key} className={n === PATH ? 'col-span-full mt-1 border-t border-line pt-2' : ''}>
+              {n === PATH && <p className="px-1 pb-1 text-xs font-bold tracking-widest text-muted uppercase">Go further</p>}
+              <button onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; goLearn(x.key) }}
+                className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-1.5 text-left text-sm ${x.key === t.key ? 'bg-ink text-card' : 'border border-line text-ink hover:border-ink'}`}>
+                {n < PATH ? <span className="font-bold">{n + 1}</span> : <span aria-hidden>+</span>}{x.title}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </details>
+      {/* Desktop: sidebar */}
+      <nav className="hidden lg:block">
         <ol className="flex gap-1.5 pr-10 lg:sticky lg:top-24 lg:flex-col lg:pr-0">
           {TOPICS.map((x, n) => (
             <li key={x.key} className={`shrink-0 ${n === PATH ? 'lg:mt-3 lg:border-t lg:border-line lg:pt-3' : ''}`}>
@@ -88,7 +107,10 @@ export function Learn({ topic }: { topic: string }) {
       </nav>
       <section className="min-w-0">
         <p className="text-sm text-muted">{i < PATH ? `Step ${i + 1} of ${PATH}` : 'Go further'}</p>
-        <h1 className="flex items-baseline gap-3 text-2xl font-bold">{t.title}<span lang="ja" className="font-display text-lg text-muted">{t.jp}</span></h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="flex items-baseline gap-3 text-2xl font-bold">{t.title}<span lang="ja" className="font-display text-lg text-muted">{t.jp}</span></h1>
+          <BookmarkButton id={t.key} title={t.title} />
+        </div>
         <div key={topic} className="mt-4">{t.render(arg ? decodeURIComponent(arg) : undefined)}</div>
         <div className="mt-8 flex justify-between gap-3 text-sm">
           {i > 0 ? <button onClick={() => goLearn(TOPICS[i - 1].key)} className="rounded-full border border-line px-4 py-2 hover:border-ink">← {TOPICS[i - 1].title}</button> : <span />}

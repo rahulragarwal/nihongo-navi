@@ -2,6 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { furigana } from '../../lib/furigana'
 import type { ChoiceState } from '../../data/practice'
 import { recordActivity } from '../../lib/progress'
+import { play } from '../../lib/sfx'
+import { canSpeak } from '../../lib/speech'
+import { convert } from '../../lib/romaji'
 
 export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <div className={`rounded-2xl border border-line bg-card p-4 sm:p-5 ${className}`}>{children}</div>
@@ -48,7 +51,7 @@ type Result = { label: string; ok: boolean }
  */
 export function Round<T>({ make, kind = 'practice', label, render }: {
   make: () => T[]
-  kind?: 'practice' | 'listen'
+  kind?: string
   label: (item: T) => string
   render: (item: T, answer: (correct: boolean) => void, answered: boolean) => ReactNode
 }) {
@@ -60,6 +63,8 @@ export function Round<T>({ make, kind = 'practice', label, render }: {
   const answer = (ok: boolean) => {
     if (answered) return
     recordActivity(kind)
+    play(ok ? 'correct' : 'wrong')
+    if (i + 1 === deck.length) window.setTimeout(() => play('level'), 450)
     setResults((r) => [...r, { label: label(deck[i]), ok }])
   }
   const restart = () => { setDeck(make()); setI(0); setResults([]) }
@@ -104,5 +109,51 @@ export function Round<T>({ make, kind = 'practice', label, render }: {
         )}
       </Card>
     </div>
+  )
+}
+
+export function NoVoiceNote({ extra }: { extra?: string }) {
+  return (
+    <div className="mb-3 rounded-2xl border border-line bg-faint p-4 text-sm">
+      <p className="font-bold">No Japanese voice found in this browser</p>
+      <p className="mt-1 text-muted">
+        {canSpeak ? 'Your device has text-to-speech but no Japanese voice installed, so playback may be silent or sound wrong.' : 'This browser can\'t play speech.'}
+        {extra ? ` ${extra}` : ''} To add a voice, install Japanese in your device's language or speech settings (on phones: Text-to-speech settings), then reload.
+      </p>
+    </div>
+  )
+}
+
+/** A row of pill toggles. */
+export function Pills<K extends string>({ options, value, onChange, label }: {
+  options: { key: K; label: ReactNode }[]; value: K | K[]; onChange: (k: K) => void; label?: string
+}) {
+  const on = (k: K) => (Array.isArray(value) ? value.includes(k) : value === k)
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      {options.map((o) => (
+        <button key={o.key} type="button" aria-pressed={on(o.key)} onClick={() => { onChange(o.key) }}
+          className={`min-h-11 rounded-full px-3.5 py-1.5 text-sm sm:min-h-0 ${on(o.key) ? 'bg-ink text-card' : 'border border-line bg-card text-muted hover:text-ink'}`}>{o.label}</button>
+      ))}
+    </div>
+  )
+}
+
+/** Text box that accepts romaji or kana and previews the kana underneath. */
+export function KanaInput({ value, onChange, onSubmit, disabled, placeholder = 'Type romaji or kana', label, preview = true }: {
+  value: string; onChange: (s: string) => void; onSubmit: () => void; disabled?: boolean; placeholder?: string; label: string; preview?: boolean
+}) {
+  const conv = convert(value)
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSubmit() }}>
+      <input value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} autoFocus
+        autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} aria-label={label} placeholder={placeholder}
+        className="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-lg outline-none focus:border-ink disabled:opacity-70" />
+      {preview && (
+        <p lang="ja" className="mt-1 min-h-8 font-display text-2xl font-extrabold break-all" aria-live="polite">
+          {conv && !conv.hasKanji ? conv.hiragana : conv?.hasKanji ? conv.input : <span className="text-base font-normal text-muted" lang="en">Kana appears here as you type.</span>}
+        </p>
+      )}
+    </form>
   )
 }

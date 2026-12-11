@@ -1,21 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { choiceState, listeningPool, ROUND, shuffle, type ListenItem } from '../../data/practice'
 import { LEVELS } from '../../data/samples'
-import { canSpeak, hasJapaneseVoice, speak } from '../../lib/speech'
+import { canSpeak, speak } from '../../lib/speech'
 import { Choice, Round, Verdict } from './ui'
-
-function useHasVoice() {
-  const [has, setHas] = useState(() => hasJapaneseVoice())
-  useEffect(() => {
-    if (!canSpeak) return
-    const update = () => setHas(hasJapaneseVoice())
-    window.speechSynthesis.addEventListener('voiceschanged', update)
-    // Voices often load a moment after the page.
-    const t = window.setTimeout(update, 800)
-    return () => { window.speechSynthesis.removeEventListener('voiceschanged', update); window.clearTimeout(t) }
-  }, [])
-  return has
-}
+import { useHasVoice } from './useHasVoice'
 
 function Question({ item, answer, answered, voice }: { item: ListenItem; answer: (ok: boolean) => void; answered: boolean; voice: boolean }) {
   const [picked, setPicked] = useState<string | null>(null)

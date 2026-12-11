@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Entry } from '../data/samples'
 import { splitMora, type Conversion } from '../lib/romaji'
 import { Speak } from './Speak'
+import { SaveWord } from './mywords/SaveWord'
 import { PitchGraph } from './learn/MoreTopics'
 import { UsageMeter } from './UsageMeter'
 
@@ -69,6 +70,10 @@ export function Result({ conv, entry, sample, status, accent, reading }: Props) 
         {entry && sample && <span title="Hand-picked example with hand-written sentences" className="rounded-full border border-line px-2 text-[11px] text-muted">sample</span>}
         <p className="text-sm text-muted">romaji <b className="text-ink">{conv.romaji}</b></p>
         <Speak text={entry?.kanji ?? conv.hiragana} size="sm" />
+        {entry && <SaveWord jp={entry.kanji ?? entry.key} reading={entry.key} en={entry.meaning} />}
+        {entry?.kanji && /[一-龯]/.test(entry.kanji) && (
+          <a href={`#/write/${encodeURIComponent(entry.kanji.match(/[一-龯]/)![0])}`} className="text-sm underline underline-offset-4">✎ Write it</a>
+        )}
         {entry && /verb|adjective/.test(entry.pos) && (
           <a href={`#/learn/conjugation/${encodeURIComponent(entry.kanji ?? conv.hiragana)}`} className="text-sm underline underline-offset-4">All forms →</a>
         )}
