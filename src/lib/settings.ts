@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 export type ModeSetting = 'light' | 'dark' | 'system'
-export type Theme = 'neutral' | 'paper' | 'slate' | 'sakura' | 'contrast' | 'nature' | 'enoshima' | 'akihabara' | 'sunset' | '8bit'
+export type Theme = 'neutral' | 'paper' | 'slate' | 'sakura' | 'contrast' | 'nature' | 'enoshima' | 'akihabara' | '8bit' | 'castle' | 'ninja' | 'drift'
 export type Palette = 'standard' | 'cb'
 export type Settings = { mode: ModeSetting; theme: Theme; palette: Palette; game: boolean; romaji: boolean }
 
@@ -23,17 +23,24 @@ export const THEMES: ThemeInfo[] = [
   { key: 'neutral', label: 'Neutral', swatch: ['#fafaf9', '#1c1917', '#2563eb'] },
   { key: 'paper', label: 'Washi paper', swatch: ['#f6f1e7', '#2a241c', '#a16207'] },
   { key: 'slate', label: 'Slate', swatch: ['#f8fafc', '#0f172a', '#2563eb'] },
-  { key: 'sakura', label: 'Sakura', swatch: ['#fdf7f8', '#2b1d21', '#db2777'] },
+  { key: 'sakura', label: 'Sakura', note: 'falling cherry blossoms', swatch: ['#fdf7f8', '#2b1d21', '#f48fb1'], fonts: 'Zen+Old+Mincho:wght@600;900' },
+  { key: 'castle', label: 'Castle', note: 'white walls, black tiles, gold', swatch: ['#f4f1ea', '#23272e', '#b08d3c'], fonts: 'Shippori+Antique+B1' },
   { key: 'nature', label: 'Nature', note: 'forest & moss', swatch: ['#f1f0e4', '#223022', '#4d7c0f'], fonts: 'Klee+One:wght@600' },
   { key: 'enoshima', label: 'Enoshima', note: 'sea, sand & sunset', swatch: ['#f5efe3', '#12304a', '#0e7490'], fonts: 'Zen+Maru+Gothic:wght@400;500;700;900' },
   { key: 'akihabara', label: 'Akihabara', note: 'neon signs at night', swatch: ['#0b0b14', '#f5f5ff', '#ff3ea5'], force: 'dark', fonts: 'Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@400;500;700' },
-  { key: 'sunset', label: 'Sunset City', note: '80s neon crime-drama night', swatch: ['#1a1030', '#ffeedd', '#ff7a59'], force: 'dark', fonts: 'RocknRoll+One' },
-  { key: '8bit', label: '8-bit', note: 'pixel retro game', swatch: ['#1a1c2c', '#f4f4f4', '#ffcd75'], force: 'dark', fonts: 'DotGothic16' },
+  { key: 'ninja', label: 'Shinobi', note: 'ninja in Meiji woodblock blues', swatch: ['#0d1726', '#efe6d2', '#d7263d'], force: 'dark', fonts: 'Yuji+Syuku' },
+  { key: 'drift', label: 'Midnight Drift', note: 'Tokyo street racing at night', swatch: ['#07080f', '#eef1ff', '#ff3d7f'], force: 'dark', fonts: 'Reggae+One' },
+  { key: '8bit', label: '8-bit', note: 'retro RPG screen', swatch: ['#12142a', '#f4f4f4', '#ffcd75'], force: 'dark', fonts: 'DotGothic16&family=Press+Start+2P' },
   { key: 'contrast', label: 'High contrast', swatch: ['#ffffff', '#000000', '#000000'] },
 ]
 
 function load(): Settings {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return DEFAULTS }
+  try {
+    const s: Settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    // A theme that was removed falls back to the default.
+    if (!THEMES.some((t) => t.key === s.theme)) s.theme = DEFAULTS.theme
+    return s
+  } catch { return DEFAULTS }
 }
 
 function loadFonts(t: ThemeInfo) {

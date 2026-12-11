@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { goLearn } from '../../lib/route'
-import { Practice } from '../practice/Practice' // TEMP-SCRATCH
 import { CultureTopic, GrammarTopic, KatakanaExtraTopic, PitchTopic, TimeTopic, TypingTopic } from './MoreTopics'
 import { AizuchiTopic, ChunksTopic, ConjugationTopic, KanaTopic, KeigoTopic, NumbersTopic, OrderTopic, ParticlesTopic, QuestionsTopic, SpeakTopic } from './Topics'
 
@@ -24,7 +23,6 @@ const TOPICS: Topic[] = [
   { key: 'katakana-extra', title: 'Katakana for foreign sounds', jp: '外来語', blurb: 'ティ, ファ, ヴ and made-in-Japan English', render: () => <KatakanaExtraTopic /> },
   { key: 'pitch', title: 'Pitch accent', jp: 'アクセント', blurb: 'High and low: 箸 vs 橋', render: () => <PitchTopic /> },
   { key: 'culture', title: 'Social rules', jp: '文化', blurb: 'In-group, saying no, names, Kansai-ben', render: () => <CultureTopic /> },
-  { key: 'zzp', title: 'TEMP', jp: '', blurb: '', render: (a) => <Practice tab={a ?? ''} /> }, // TEMP-SCRATCH
   { key: 'typing', title: 'Typing Japanese', jp: '入力', blurb: 'Set up a keyboard, romaji input', render: () => <TypingTopic /> },
 ]
 /** The first PATH topics are the numbered learning path; the rest are "Go further". */

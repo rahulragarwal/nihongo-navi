@@ -1,11 +1,9 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Forms } from './components/Forms'
 import { Guide } from './components/Guide'
 import { History } from './components/History'
 import { Celebrations, StreakChip } from './components/ProgressPanel'
-import { Learn } from './components/learn/Learn'
 import { Result } from './components/Result'
-import { Revise } from './components/Revise'
 import { Credits } from './components/Credits'
 import { DictView } from './components/DictView'
 import { Wave } from './components/Wave'
@@ -16,6 +14,11 @@ import { findSample } from './data/samples'
 import { useHistory } from './lib/history'
 import { convert } from './lib/romaji'
 import { goWord, useRoute } from './lib/route'
+
+// Bigger pages load on first visit.
+const Learn = lazy(() => import('./components/learn/Learn').then((m) => ({ default: m.Learn })))
+const Revise = lazy(() => import('./components/Revise').then((m) => ({ default: m.Revise })))
+const Practice = lazy(() => import('./components/practice/Practice').then((m) => ({ default: m.Practice })))
 
 const EXAMPLES = ['taberu', 'arigatou', 'sensei', 'ko-hi-', 'sumimasen', 'kitte']
 
@@ -40,20 +43,21 @@ export default function App() {
   }
   const pick = (w: string) => { setText(w); commit(w) }
 
-  const tab = (on: boolean) => `rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition ${on ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`
+  const tab = (on: boolean) => `flex-1 rounded-full px-3 py-1.5 text-center text-sm whitespace-nowrap transition sm:flex-none ${on ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`
 
   return (
     <div className="mx-auto min-h-dvh max-w-5xl px-3 pb-16 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 py-4 sm:py-5 print:hidden">
-        <a href="#/" className="flex items-baseline gap-2">
+      <header className="flex flex-wrap items-center gap-2 py-4 sm:gap-3 sm:py-5 print:hidden">
+        <a href="#/" className="mr-auto flex items-baseline gap-2">
           <Wave text="日本語ナビ" play={route.view === 'word' && !conv} className="font-display text-2xl font-extrabold" />
           <span className="hidden text-sm text-muted md:inline">nihongo-navi</span>
         </a>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <nav className="mr-auto flex rounded-full border border-line bg-card p-0.5 sm:mr-0" aria-label="Main">
+        <div className="contents sm:flex sm:items-center sm:gap-2">
+          <nav className="order-last flex w-full rounded-full border border-line bg-card p-0.5 sm:order-none sm:w-auto" aria-label="Main">
             <a href={text ? `#/word/${encodeURIComponent(text)}` : '#/'} className={tab(route.view === 'word')}>Look up</a>
             <a href="#/learn/" className={tab(route.view === 'learn')}>Learn</a>
             <a href="#/revise" className={tab(route.view === 'revise')}>Revise</a>
+            <a href="#/practice" className={tab(route.view === 'practice')}>Practice</a>
           </nav>
           <StreakChip />
           <button onClick={() => setGuide(true)} title="Guide: word order, colours, particles"
@@ -62,9 +66,12 @@ export default function App() {
         </div>
       </header>
 
-      {route.view === 'learn' && <Learn topic={route.topic} />}
-      {route.view === 'revise' && <Revise />}
+      <Suspense fallback={<p className="py-10 text-center text-muted">Loading…</p>}>
+        {route.view === 'learn' && <Learn topic={route.topic} />}
+        {route.view === 'revise' && <Revise />}
+        </Suspense>
       {route.view === 'credits' && <Credits />}
+      {route.view === 'practice' && <Practice tab={route.tab} />}
 
       {route.view === 'word' && (
         <>
@@ -88,6 +95,7 @@ export default function App() {
                 <div className="mt-8 flex flex-wrap justify-center gap-2 text-sm">
                   <a href="#/learn/" className="rounded-full bg-ink px-4 py-2 text-card">Start the 10-step path →</a>
                   <a href="#/revise" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">Revise kana &amp; kanji</a>
+                  <a href="#/practice" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">Practice</a>
                 </div>
               </section>
             )}

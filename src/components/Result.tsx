@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Entry } from '../data/samples'
 import { splitMora, type Conversion } from '../lib/romaji'
 import { Speak } from './Speak'
+import { PitchGraph } from './learn/MoreTopics'
 import { UsageMeter } from './UsageMeter'
 
 function Copy({ text }: { text: string }) {
@@ -39,7 +40,7 @@ type Props = {
   reading?: string
 }
 
-export function Result({ conv, entry, sample, status }: Props) {
+export function Result({ conv, entry, sample, status, accent, reading }: Props) {
   const [showSounds, setShowSounds] = useState(false)
   const units = splitMora(conv.hiragana.replace(/\s+/g, ''))
   const tricky = [...new Map(units.filter((u) => u.note).map((u) => [u.note, u])).values()]
@@ -76,6 +77,14 @@ export function Result({ conv, entry, sample, status }: Props) {
           {showSounds ? 'Hide' : 'Show'} sounds
         </button>
       </div>
+
+      {accent !== undefined && reading && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-4">
+          <span className="text-xs font-bold tracking-widest text-muted uppercase">Pitch</span>
+          <PitchGraph kana={reading} accent={accent} />
+          <a href="#/learn/pitch" className="text-sm text-muted underline underline-offset-4 hover:text-ink">What is pitch accent?</a>
+        </div>
+      )}
 
       {entry && <div className="mt-5 border-t border-line pt-4"><UsageMeter entry={entry} /></div>}
 
