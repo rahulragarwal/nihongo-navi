@@ -3,7 +3,7 @@
 // Japanese voice data. This panel opens when speech fails (src/lib/speech.ts reports why), when
 // a phone user says they heard nothing, or from Settings → Sounds.
 import { useEffect, useState } from 'react'
-import { isAndroid, isIOS, japaneseVoices, onSpeech, probeSpeech, setVoicePref, voicePref, voiceReport, type Probe, type SpeechProblem } from '../lib/speech'
+import { isAndroid, isIOS, japaneseVoices, onSpeech, probeSpeech, setVoicePref, voiceId, voicePref, voiceReport, type Probe, type SpeechProblem } from '../lib/speech'
 
 /** Window event that opens the panel (Settings → "Test the Japanese voice"). */
 export const SPEECH_HELP_EVENT = 'nn:speech-help'
@@ -32,6 +32,7 @@ export function SpeechHelp() {
   const [probes, setProbes] = useState<Record<string, Probe>>({})
   const [saved, setSaved] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [scan, setScan] = useState<{ state: 'idle' | 'running' | 'found' | 'none'; at: number; total: number; name?: string; log: string[] }>({ state: 'idle', at: 0, total: 0, log: [] })
 
   useEffect(() => {
     let shown = false // automatic prompts: once per visit
@@ -94,7 +95,37 @@ export function SpeechHelp() {
     `voices ${v.total}, ja ${v.japanese.length}${v.japanese.length ? ': ' + v.japanese.slice(0, 4).join(' / ') : ''}`,
     `pref ${voicePref() ?? 'auto'}`,
     ...tests.map((t) => `${t.id}: ${says(probes[t.id]) || 'not run'}`),
+    ...(scan.log.length ? ['scan:', ...scan.log] : []),
   ].join('\n')
+  // Try the language alone, then every Japanese voice by name, and keep the first one the phone
+  // accepts. Chrome's own pick can be a voice the engine refuses while another one works.
+  const runScan = () => {
+    const all = japaneseVoices()
+    const ways: { name: string; voice: SpeechSynthesisVoice | null; pref: string }[] = [
+      { name: 'automatic', voice: null, pref: 'lang' },
+      ...all.map((voice, i) => ({ name: `voice ${i + 1} (${voice.name}, ${voice.lang}${voice.localService ? ', on device' : ', network'})`, voice, pref: `voice:${voiceId(voice)}` })),
+    ]
+    const log: string[] = []
+    const step = (i: number) => {
+      if (i >= ways.length) { setScan({ state: 'none', at: i, total: ways.length, log }); return }
+      setScan({ state: 'running', at: i + 1, total: ways.length, log })
+      let settled = false
+      probeSpeech('こんにちは。日本語のテストです。', 'ja-JP', ways[i].voice, (p) => {
+        if (settled) return
+        if (p.state === 'started') {
+          settled = true
+          setVoicePref(ways[i].pref)
+          log.push(`${ways[i].name}: started`)
+          setScan({ state: 'found', at: i + 1, total: ways.length, name: ways[i].name, log })
+        } else if (p.state === 'error' || p.state === 'no-response' || (p.state === 'ended' && p.startMs === undefined)) {
+          settled = true
+          log.push(`${ways[i].name}: ${p.state === 'error' ? p.error : p.state}`)
+          window.setTimeout(() => step(i + 1), 350)
+        }
+      })
+    }
+    step(0)
+  }
   const copy = () => { void navigator.clipboard?.writeText(report).then(() => setCopied(true)).catch(() => {}) }
   return (
     <div role="dialog" aria-modal="false" aria-labelledby="speech-help-title" data-nospeak data-sfx="off"
@@ -137,6 +168,14 @@ export function SpeechHelp() {
         <div className="mt-3 rounded-xl bg-faint p-3">
           <p className="font-bold">Sound check</p>
           <p className="mt-1 text-muted">Play each one. When you hear a Japanese one, tap “I hear this one” and the app will always speak that way.</p>
+          <div className="mt-2 rounded-lg bg-card p-2">
+            <button type="button" onClick={runScan} disabled={scan.state === 'running'} className={`${btn} bg-ink text-card disabled:opacity-60`}>Find a working voice automatically</button>
+            <p className="mt-1" role="status">
+              {scan.state === 'running' && `Trying ${scan.at} of ${scan.total}…`}
+              {scan.state === 'found' && `The phone accepted ${scan.name}. The app will use it from now on. If you heard it, you are done.`}
+              {scan.state === 'none' && `The phone refused all ${scan.total} ways of speaking Japanese. Tap “Copy test report” below and send it.`}
+            </p>
+          </div>
           <ul className="mt-2 space-y-2">
             {tests.map((t) => (
               <li key={t.id} className="rounded-lg bg-card p-2">

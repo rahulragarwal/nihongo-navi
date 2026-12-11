@@ -62,7 +62,7 @@ export function japaneseVoices(): SpeechSynthesisVoice[] {
   const ja = (canSpeak ? window.speechSynthesis.getVoices() : []).filter(isJa)
   return [...ja.filter((v) => v.localService), ...ja.filter((v) => !v.localService)]
 }
-const voiceId = (v: SpeechSynthesisVoice) => v.voiceURI || v.name
+export const voiceId = (v: SpeechSynthesisVoice) => v.voiceURI || v.name
 
 /** The voice to name on the utterance, or null to let the engine choose from the language. */
 function voiceFor(attempt: number): SpeechSynthesisVoice | null {
@@ -95,7 +95,7 @@ function utter(text: string, slow: boolean, attempt: number) {
   const u = new SpeechSynthesisUtterance(text)
   u.lang = 'ja-JP'
   const v = voiceFor(attempt)
-  if (v) u.voice = v
+  if (v) { u.voice = v; u.lang = v.lang || 'ja-JP' }
   u.rate = slow ? 0.6 : 0.95
   u.volume = 1
   current = u // keep a reference: Chrome can drop an utterance that gets garbage-collected
@@ -170,7 +170,7 @@ export function probeSpeech(text: string, lang: string, voice: SpeechSynthesisVo
   lastSpoke = performance.now()
   const go = () => {
     const u = new SpeechSynthesisUtterance(text)
-    u.lang = lang
+    u.lang = voice?.lang || lang
     if (voice) u.voice = voice
     u.volume = 1
     current = u
