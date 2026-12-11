@@ -75,7 +75,18 @@ const WATER: Kit = {
   flip: s([[900, 0, 0.06, 'sine', 1500]], 0.05),
 }
 
+/** Sitar plucks with a little upward glide (meend) and tabla strokes, for the India theme. */
+const SITAR: Kit = {
+  tap: s([[880, 0, 0.06, 'sine', 520]], 0.07), // tabla "na"
+  open: s([[523, 0, 0.18, 'sawtooth', 540]], 0.03),
+  flip: s([[659, 0, 0.16, 'sawtooth', 680]], 0.03),
+  correct: s([[523, 0, 0.16, 'sawtooth', 535], [659, 0.1, 0.16, 'sawtooth', 672], [784, 0.2, 0.35, 'sawtooth', 800]], 0.03),
+  wrong: s([[140, 0, 0.32, 'sine', 85]], 0.2), // tabla "ge"
+  level: s([[262, 0, 0.12, 'sine', 160], [523, 0.12, 0.14, 'sawtooth', 535], [587, 0.24, 0.14, 'sawtooth', 600], [740, 0.36, 0.14, 'sawtooth', 755], [784, 0.48, 0.5, 'sawtooth', 800]], 0.035),
+}
+
 const KITS: Record<string, Kit> = {
+  india: SITAR,
   sakura: KOTO, castle: KOTO, ninja: SHINOBI, nature: WATER, enoshima: WATER, '8bit': CHIP, akihabara: NEON, drift: DRIFT,
 }
 

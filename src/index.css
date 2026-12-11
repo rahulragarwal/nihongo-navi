@@ -375,3 +375,43 @@ html[data-size="xl"] { font-size: 125%; }
 .nn-vertical { writing-mode: vertical-rl; margin-left: auto; width: fit-content; max-width: 100%; }
 .nn-vertical > div { padding-inline: 0.5rem; }
 .nn-vertical button { writing-mode: inherit; }
+
+/* ---------- India: saffron, white & green, rangoli ---------- */
+[data-theme="india"] {
+  --color-paper: #fbf5e9; --color-card: #fffdf7; --color-line: #ecdcc0;
+  --color-ink: #2b1a0c; --color-muted: #7a6650; --color-faint: #f6ecd9;
+  --color-r-topic: #0b3d91; --color-r-object: #b5650d; --color-r-action: #0f7a0f;
+  --color-r-detail: #7b2fa6; --color-r-particle: #c8186e; --color-r-other: #0e7490;
+  --font-display: "Kaisei Decol", "Shippori Mincho", serif;
+}
+[data-theme="india"] body {
+  /* saffron glow above, green below, faint rangoli in two corners */
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g opacity='0.28'><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(0 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(45 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(90 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(135 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(180 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(225 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(270 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(315 60 60)'/><circle cx='60' cy='60' r='14' fill='%23fbf5e9' stroke='%230b3d91' stroke-width='3'/><circle cx='102.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='77.6' cy='102.5' r='4' fill='%23d4a017'/><circle cx='42.4' cy='102.5' r='4' fill='%23d4a017'/><circle cx='17.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='17.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='42.4' cy='17.5' r='4' fill='%23d4a017'/><circle cx='77.6' cy='17.5' r='4' fill='%23d4a017'/><circle cx='102.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='60' cy='60' r='5' fill='%230b3d91'/></g></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g opacity='0.28'><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(0 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(45 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(90 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(135 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(180 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(225 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(270 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(315 60 60)'/><circle cx='60' cy='60' r='14' fill='%23fbf5e9' stroke='%230b3d91' stroke-width='3'/><circle cx='102.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='77.6' cy='102.5' r='4' fill='%23d4a017'/><circle cx='42.4' cy='102.5' r='4' fill='%23d4a017'/><circle cx='17.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='17.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='42.4' cy='17.5' r='4' fill='%23d4a017'/><circle cx='77.6' cy='17.5' r='4' fill='%23d4a017'/><circle cx='102.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='60' cy='60' r='5' fill='%230b3d91'/></g></svg>"),
+    linear-gradient(180deg, rgba(232, 137, 43, 0.16) 0%, transparent 24%),
+    linear-gradient(0deg, rgba(19, 136, 8, 0.12) 0%, transparent 26%);
+  background-repeat: no-repeat;
+  background-size: 220px 220px, 160px 160px, auto, auto;
+  background-position: right -70px top -70px, left -50px bottom -50px, 0 0, 0 0;
+  background-attachment: fixed;
+}
+/* A thin tricolour band across the top. */
+[data-theme="india"] body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; z-index: 50; pointer-events: none;
+  background: linear-gradient(90deg, #e8892b 0 33.3%, #ffffff 33.3% 66.6%, #138808 66.6%);
+}
+[data-theme="india"] :is(section, article).bg-card { border-top: 3px solid color-mix(in srgb, #e8892b 55%, transparent); }
+[data-mode="dark"][data-theme="india"] {
+  --color-paper: #120d1c; --color-card: #1b1428; --color-line: #33284a;
+  --color-ink: #fbf1e0; --color-muted: #b4a48c; --color-faint: #221a32;
+  --color-r-topic: #7fb0ff; --color-r-object: #ffb35c; --color-r-action: #6fdc6f;
+  --color-r-detail: #d29cff; --color-r-particle: #ff7fb8; --color-r-other: #5fd0e6;
+}
+[data-mode="dark"][data-theme="india"] body {
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g opacity='0.28'><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(0 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(45 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(90 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(135 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(180 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(225 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(270 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(315 60 60)'/><circle cx='60' cy='60' r='14' fill='%23fbf5e9' stroke='%230b3d91' stroke-width='3'/><circle cx='102.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='77.6' cy='102.5' r='4' fill='%23d4a017'/><circle cx='42.4' cy='102.5' r='4' fill='%23d4a017'/><circle cx='17.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='17.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='42.4' cy='17.5' r='4' fill='%23d4a017'/><circle cx='77.6' cy='17.5' r='4' fill='%23d4a017'/><circle cx='102.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='60' cy='60' r='5' fill='%230b3d91'/></g></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g opacity='0.28'><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(0 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(45 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(90 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(135 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(180 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(225 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23e8892b' transform='rotate(270 60 60)'/><ellipse cx='60' cy='30' rx='9' ry='22' fill='%23138808' transform='rotate(315 60 60)'/><circle cx='60' cy='60' r='14' fill='%23fbf5e9' stroke='%230b3d91' stroke-width='3'/><circle cx='102.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='77.6' cy='102.5' r='4' fill='%23d4a017'/><circle cx='42.4' cy='102.5' r='4' fill='%23d4a017'/><circle cx='17.5' cy='77.6' r='4' fill='%23d4a017'/><circle cx='17.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='42.4' cy='17.5' r='4' fill='%23d4a017'/><circle cx='77.6' cy='17.5' r='4' fill='%23d4a017'/><circle cx='102.5' cy='42.4' r='4' fill='%23d4a017'/><circle cx='60' cy='60' r='5' fill='%230b3d91'/></g></svg>"),
+    radial-gradient(ellipse 70% 30% at 50% 0%, rgba(232, 137, 43, 0.18), transparent 70%),
+    radial-gradient(ellipse 70% 30% at 50% 100%, rgba(19, 136, 8, 0.16), transparent 70%);
+}
