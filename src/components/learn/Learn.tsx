@@ -1,0 +1,102 @@
+import type { ReactNode } from 'react'
+import { goLearn } from '../../lib/route'
+import { Practice } from '../practice/Practice' // TEMP-SCRATCH
+import { CultureTopic, GrammarTopic, KatakanaExtraTopic, PitchTopic, TimeTopic, TypingTopic } from './MoreTopics'
+import { AizuchiTopic, ChunksTopic, ConjugationTopic, KanaTopic, KeigoTopic, NumbersTopic, OrderTopic, ParticlesTopic, QuestionsTopic, SpeakTopic } from './Topics'
+
+type Topic = { key: string; title: string; jp: string; blurb: string; render: (arg?: string) => ReactNode }
+
+/** Follows the learning path: kana → order → listening → particles → politeness → … → speaking. */
+const TOPICS: Topic[] = [
+  { key: 'hiragana', title: 'Hiragana & katakana', jp: 'ひらがな', blurb: 'Every sound, tap to hear it', render: () => <KanaTopic /> },
+  { key: 'order', title: 'Word order', jp: '語順', blurb: 'The verb goes last', render: () => <OrderTopic /> },
+  { key: 'aizuchi', title: 'Aizuchi', jp: '相槌', blurb: 'Sounds that show you are listening', render: () => <AizuchiTopic /> },
+  { key: 'particles', title: 'Particles', jp: '助詞', blurb: 'は が を に で and friends', render: () => <ParticlesTopic /> },
+  { key: 'keigo', title: 'Keigo', jp: '敬語', blurb: 'Polite, honorific and humble speech', render: () => <KeigoTopic /> },
+  { key: 'numbers', title: 'Numbers & counters', jp: '数字', blurb: 'Any number, and how to count things', render: () => <NumbersTopic /> },
+  { key: 'conjugation', title: 'Conjugation', jp: '活用', blurb: 'Every form of a verb or adjective', render: (w) => <ConjugationTopic initial={w} /> },
+  { key: 'chunks', title: 'Chunks', jp: '決まり文句', blurb: 'Set phrases for daily life', render: () => <ChunksTopic /> },
+  { key: 'questions', title: 'Questions', jp: '質問', blurb: 'Question words and how to ask', render: () => <QuestionsTopic /> },
+  { key: 'speak', title: 'Speak', jp: '話す', blurb: 'Listen, shadow, record yourself', render: () => <SpeakTopic /> },
+  // Go further (after the path)
+  { key: 'grammar', title: 'Grammar patterns', jp: '文法', blurb: 'たい, てもいい, たら, あげる/くれる and more', render: (k) => <GrammarTopic initial={k} /> },
+  { key: 'time', title: 'Time & dates', jp: '日付', blurb: 'Days, months, clock times, last week', render: () => <TimeTopic /> },
+  { key: 'katakana-extra', title: 'Katakana for foreign sounds', jp: '外来語', blurb: 'ティ, ファ, ヴ and made-in-Japan English', render: () => <KatakanaExtraTopic /> },
+  { key: 'pitch', title: 'Pitch accent', jp: 'アクセント', blurb: 'High and low: 箸 vs 橋', render: () => <PitchTopic /> },
+  { key: 'culture', title: 'Social rules', jp: '文化', blurb: 'In-group, saying no, names, Kansai-ben', render: () => <CultureTopic /> },
+  { key: 'zzp', title: 'TEMP', jp: '', blurb: '', render: (a) => <Practice tab={a ?? ''} /> }, // TEMP-SCRATCH
+  { key: 'typing', title: 'Typing Japanese', jp: '入力', blurb: 'Set up a keyboard, romaji input', render: () => <TypingTopic /> },
+]
+/** The first PATH topics are the numbered learning path; the rest are "Go further". */
+const PATH = 10
+
+export function Learn({ topic }: { topic: string }) {
+  const [key, arg] = topic.split('/')
+  const i = TOPICS.findIndex((t) => t.key === key)
+  const t = TOPICS[i]
+
+  if (!t) {
+    return (
+      <div>
+        <h1 className="text-2xl font-bold">Learn</h1>
+        <p className="mt-1 text-muted">Ten steps, in the order that helps most. Every Japanese example can be played aloud.</p>
+        <h2 className="mt-5 text-xs font-bold tracking-widest text-muted uppercase">The path</h2>
+        <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+          {TOPICS.slice(0, PATH).map((t, n) => (
+            <li key={t.key}>
+              <button onClick={() => goLearn(t.key)} className="flex w-full items-center gap-4 rounded-2xl border border-line bg-card p-4 text-left hover:border-ink">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink font-bold text-card">{n + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-2"><b>{t.title}</b><span lang="ja" className="font-display text-sm text-muted">{t.jp}</span></span>
+                  <span className="block text-sm text-muted">{t.blurb}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <h2 className="mt-8 text-xs font-bold tracking-widest text-muted uppercase">Go further</h2>
+        <p className="mt-1 text-sm text-muted">Once the path feels comfortable, dip into these in any order.</p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {TOPICS.slice(PATH).map((t) => (
+            <li key={t.key}>
+              <button onClick={() => goLearn(t.key)} className="flex w-full items-center gap-4 rounded-2xl border border-line bg-card p-4 text-left hover:border-ink">
+                <span lang="ja" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line font-display text-sm font-bold">{t.jp.slice(0, 1)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-2"><b>{t.title}</b><span lang="ja" className="font-display text-sm text-muted">{t.jp}</span></span>
+                  <span className="block text-sm text-muted">{t.blurb}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+      {/* Topic list: sidebar on desktop, scrollable strip on phones */}
+      <nav className="-mx-3 overflow-x-auto px-3 lg:mx-0 lg:px-0">
+        <ol className="flex gap-1.5 lg:sticky lg:top-24 lg:flex-col">
+          {TOPICS.map((x, n) => (
+            <li key={x.key} className={`shrink-0 ${n === PATH ? 'lg:mt-3 lg:border-t lg:border-line lg:pt-3' : ''}`}>
+              <button onClick={() => goLearn(x.key)}
+                className={`flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-left text-sm whitespace-nowrap lg:rounded-xl ${x.key === t.key ? 'bg-ink text-card' : 'border border-line bg-card text-muted hover:text-ink lg:border-transparent lg:bg-transparent'}`}>
+                {n < PATH ? <span className="font-bold">{n + 1}</span> : <span aria-hidden>+</span>}{x.title}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <section className="min-w-0">
+        <p className="text-sm text-muted">{i < PATH ? `Step ${i + 1} of ${PATH}` : 'Go further'}</p>
+        <h1 className="flex items-baseline gap-3 text-2xl font-bold">{t.title}<span lang="ja" className="font-display text-lg text-muted">{t.jp}</span></h1>
+        <div key={topic} className="mt-4">{t.render(arg ? decodeURIComponent(arg) : undefined)}</div>
+        <div className="mt-8 flex justify-between gap-3 text-sm">
+          {i > 0 ? <button onClick={() => goLearn(TOPICS[i - 1].key)} className="rounded-full border border-line px-4 py-2 hover:border-ink">← {TOPICS[i - 1].title}</button> : <span />}
+          {i < TOPICS.length - 1 && <button onClick={() => goLearn(TOPICS[i + 1].key)} className="rounded-full bg-ink px-4 py-2 text-card">{TOPICS[i + 1].title} →</button>}
+        </div>
+      </section>
+    </div>
+  )
+}

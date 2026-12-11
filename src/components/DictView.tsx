@@ -1,0 +1,124 @@
+import { useEffect, useState } from 'react'
+import type { Entry } from '../data/samples'
+import { getSentences, lookup, lookupForm, type DictEntry, type DictSentence } from '../lib/dictionary'
+import { convert, type Conversion } from '../lib/romaji'
+import { Result } from './Result'
+import { Sentences } from './Sentences'
+
+/** Fetch something for `key`; `data` is undefined while the answer for this key is still loading. */
+function useAsync<T>(key: string, load: (key: string) => Promise<T>): T | undefined {
+  const [res, setRes] = useState<{ key: string; data: T } | null>(null)
+  useEffect(() => {
+    let live = true
+    load(key).then((data) => { if (live) setRes({ key, data }) })
+    return () => { live = false }
+  }, [key, load])
+  return res && res.key === key ? res.data : undefined
+}
+
+const byKanji = (q: string) => lookupForm(q)
+const byKana = (q: string) => lookup(q)
+const sentencesFor = (ids: string) => (ids ? getSentences(ids.split(',').slice(0, 6)) : Promise.resolve([] as DictSentence[]))
+
+/** Shape a dictionary entry like the hand-written samples so the same components can show it. */
+function toEntry(d: DictEntry): Entry {
+  const kanji = d.kanji[0] ?? null
+  return {
+    key: d.kana[0],
+    kanji,
+    kanjiNote: kanji && d.usuallyKana ? `Usually written in kana: ${d.kana[0]}` : kanji ? undefined : 'Written in kana only',
+    meaning: d.senses[0]?.gloss.slice(0, 3).join('; ') ?? '',
+    pos: d.pos,
+    forms: [],
+    register: d.register,
+    common: d.common,
+    sentences: [],
+  }
+}
+
+export function DictView({ conv, onGuide }: { conv: Conversion; onGuide: () => void }) {
+  const query = conv.hasKanji ? conv.input : conv.hiragana
+  const entries = useAsync(query, conv.hasKanji ? byKanji : byKana)
+  const [pick, setPick] = useState({ query: '', i: 0 })
+  const i = pick.query === query && entries && pick.i < entries.length ? pick.i : 0
+  const d = entries?.[i]
+
+  // Typed kanji: show the scripts for the word's reading.
+  const shown = conv.hasKanji ? (d ? convert(d.kana[0]) : null) : conv
+
+  const sentences = useAsync(d ? d.sentences.join(',') : '', sentencesFor)
+
+  if (!entries) {
+    return shown
+      ? <Result conv={shown} status="loading" />
+      : <p className="rounded-2xl border border-line bg-card p-6 text-muted">Looking up <b lang="ja" className="text-ink">{conv.input}</b>…</p>
+  }
+
+  if (!d) {
+    return (
+      <>
+        {shown && <Result conv={shown} status="none" />}
+        {!conv.incomplete && (
+          <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">
+            No dictionary entry for <b lang="ja" className="text-ink">{conv.hasKanji ? conv.input : conv.hiragana}</b>.{' '}
+            {conv.hasKanji
+              ? 'Try the word without endings, or type its reading in romaji.'
+              : 'Try the dictionary form (taberu, not tabemasu), or check long vowels: ou, ei, and - for katakana (ko-hi-).'}
+          </p>
+        )}
+      </>
+    )
+  }
+
+  const entry = toEntry(d)
+  return (
+    <>
+      {entries.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+          <span className="mr-1 text-muted">{entries.length} words read <span lang="ja">{d.kana[0]}</span>:</span>
+          {entries.map((e, n) => (
+            <button key={e.id} onClick={() => setPick({ query, i: n })} aria-pressed={n === i}
+              className={`rounded-full border px-3 py-1 ${n === i ? 'border-ink bg-ink text-card' : 'border-line bg-card hover:border-ink'}`}>
+              <span lang="ja" className="font-display">{e.kanji[0] ?? e.kana[0]}</span>
+              <span className={`ml-1.5 ${n === i ? 'text-card/70' : 'text-muted'}`}>{e.senses[0]?.gloss[0]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {shown && <Result conv={shown} entry={entry} accent={d.accent?.[0]} reading={d.kana[0]} />}
+
+      <Senses d={d} />
+
+      {sentences && sentences.length > 0 && <Sentences items={sentences} onGuide={onGuide} />}
+      {!sentences && d.sentences.length > 0 && <p className="text-sm text-muted">Loading example sentences…</p>}
+    </>
+  )
+}
+
+function Senses({ d }: { d: DictEntry }) {
+  if (d.senses.length < 2 && !d.kanji[1] && !d.kana[1]) return null
+  return (
+    <section className="rounded-2xl border border-line bg-card p-4 sm:p-5">
+      <h3 className="text-xs font-bold tracking-widest text-muted uppercase">Meanings</h3>
+      <ol className="mt-3 space-y-2">
+        {d.senses.map((s, n) => (
+          <li key={n} className="grid grid-cols-[1.5rem_1fr] gap-1">
+            <span className="text-sm text-muted">{n + 1}.</span>
+            <div className="min-w-0">
+              <p>{s.gloss.join('; ')}</p>
+              {(s.pos.length > 0 || s.misc.length > 0) && (
+                <p className="mt-0.5 text-xs text-muted">{[...s.pos, ...s.misc].join(' · ')}</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {(d.kanji.length > 1 || d.kana.length > 1) && (
+        <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
+          Also written <span lang="ja" className="font-display text-ink">{[...d.kanji.slice(1), ...d.kana.slice(1)].join('、')}</span>
+        </p>
+      )}
+    </section>
+  )
+}

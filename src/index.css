@@ -1,0 +1,216 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+
+@theme {
+  --font-sans: "Zen Kaku Gothic New", system-ui, sans-serif;
+  --font-display: "Shippori Mincho", "Yu Mincho", serif;
+
+  /* UI surface colours: overridden per theme / mode below */
+  --color-paper: #fafaf9;
+  --color-card: #ffffff;
+  --color-line: #e7e5e4;
+  --color-ink: #1c1917;
+  --color-muted: #78716c;
+  --color-faint: #f5f5f4;
+
+  /* Sentence roles: the same colour marks the Japanese part and its English meaning */
+  --color-r-topic: #2563eb;     /* who / what: blue */
+  --color-r-object: #a16207;    /* object: golden brown */
+  --color-r-action: #047857;    /* action: green */
+  --color-r-detail: #7c3aed;    /* when / where / how: violet */
+  --color-r-particle: #db2777;  /* particles: pink, also shown as a pill */
+  --color-r-other: #0e7490;     /* calling out: teal */
+  --color-r-mark: #a8a29e;      /* punctuation: grey */
+}
+
+/* ---------- Themes (light) ---------- */
+[data-theme="paper"] {
+  --color-paper: #f6f1e7; --color-card: #fffdf8; --color-line: #e6dccb;
+  --color-ink: #2a241c; --color-muted: #7a7064; --color-faint: #f1ebe0;
+}
+[data-theme="slate"] {
+  --color-paper: #f8fafc; --color-card: #ffffff; --color-line: #e2e8f0;
+  --color-ink: #0f172a; --color-muted: #64748b; --color-faint: #f1f5f9;
+}
+[data-theme="sakura"] {
+  --color-paper: #fdf7f8; --color-card: #ffffff; --color-line: #f1dfe3;
+  --color-ink: #2b1d21; --color-muted: #86707a; --color-faint: #faeef1;
+}
+[data-theme="contrast"] {
+  --color-paper: #ffffff; --color-card: #ffffff; --color-line: #1c1917;
+  --color-ink: #000000; --color-muted: #3f3f46; --color-faint: #f4f4f5;
+}
+
+/* ---------- Dark mode ---------- */
+[data-mode="dark"] {
+  --color-paper: #141312; --color-card: #1d1b1a; --color-line: #34312e;
+  --color-ink: #f2efea; --color-muted: #a39d95; --color-faint: #262321;
+  --color-r-topic: #7aa7ff;
+  --color-r-object: #e0b252;
+  --color-r-action: #4fd1a5;
+  --color-r-detail: #b89bff;
+  --color-r-particle: #ff7eb6;
+  --color-r-other: #56c8de;
+  --color-r-mark: #8a847d;
+  color-scheme: dark;
+}
+[data-mode="dark"][data-theme="paper"] {
+  --color-paper: #16130f; --color-card: #201c16; --color-line: #3a3329; --color-faint: #29241d; --color-ink: #f3ece0; --color-muted: #a89d8c;
+}
+[data-mode="dark"][data-theme="slate"] {
+  --color-paper: #0b1120; --color-card: #111a2e; --color-line: #24304a; --color-faint: #18223a; --color-ink: #e8eefa; --color-muted: #94a3b8;
+}
+[data-mode="dark"][data-theme="sakura"] {
+  --color-paper: #171114; --color-card: #21181c; --color-line: #3b2b32; --color-faint: #2a1f24; --color-ink: #f7eaef; --color-muted: #b39ca6;
+}
+[data-mode="dark"][data-theme="contrast"] {
+  --color-paper: #000000; --color-card: #000000; --color-line: #f4f4f5; --color-faint: #18181b; --color-ink: #ffffff; --color-muted: #d4d4d8;
+}
+
+/* ---------- Colour-blind-safe text palette (Okabe–Ito based) ---------- */
+html[data-palette="cb"] {
+  --color-r-topic: #0072b2;
+  --color-r-object: #b26b00;
+  --color-r-action: #007a5a;
+  --color-r-detail: #6a3d9a;
+  --color-r-particle: #c4307a;
+  --color-r-other: #3a7ca5;
+}
+html[data-mode="dark"][data-palette="cb"] {
+  --color-r-topic: #56b4e9;
+  --color-r-object: #e69f00;
+  --color-r-action: #2ec4a0;
+  --color-r-detail: #c3a6e8;
+  --color-r-particle: #ff8cc6;
+  --color-r-other: #8ecae6;
+}
+
+html { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-muted); font-weight: 400; }
+
+/* =====================================================================
+   Character themes. Each keeps particles clearly apart from objects.
+   ===================================================================== */
+
+/* ---------- Nature: forest, moss, paper ---------- */
+[data-theme="nature"] {
+  --color-paper: #f1f0e4; --color-card: #fbfaf3; --color-line: #d9d6c1;
+  --color-ink: #223022; --color-muted: #66715e; --color-faint: #ebe9da;
+  --color-r-topic: #1d5fa8; --color-r-object: #9a6b12; --color-r-action: #3f7a12;
+  --color-r-detail: #7044b8; --color-r-particle: #c2357a; --color-r-other: #11788a;
+  --font-display: "Klee One", "Shippori Mincho", serif;
+}
+[data-theme="nature"] body {
+  background-image:
+    radial-gradient(ellipse 60% 40% at 10% 0%, rgba(77, 124, 15, 0.10), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 100% 100%, rgba(77, 124, 15, 0.10), transparent 70%);
+  background-attachment: fixed;
+}
+[data-mode="dark"][data-theme="nature"] {
+  --color-paper: #101712; --color-card: #18211a; --color-line: #2c3a2e;
+  --color-ink: #e9efe2; --color-muted: #9aa893; --color-faint: #1f2a21;
+  --color-r-topic: #7fb2ff; --color-r-object: #e3b75a; --color-r-action: #8fd16a;
+  --color-r-detail: #c2a2ff; --color-r-particle: #ff86c0; --color-r-other: #63cbdc;
+}
+
+/* ---------- Enoshima: sand, sea, island sunset ---------- */
+[data-theme="enoshima"] {
+  --color-paper: #f5efe3; --color-card: #fffdf8; --color-line: #e0d6c2;
+  --color-ink: #12304a; --color-muted: #5f7389; --color-faint: #efe7d7;
+  --color-r-topic: #1b5fb0; --color-r-object: #a5600f; --color-r-action: #0d7a63;
+  --color-r-detail: #6d3fc0; --color-r-particle: #d63a7a; --color-r-other: #0e7490;
+  --font-sans: "Zen Maru Gothic", "Zen Kaku Gothic New", system-ui, sans-serif;
+  --font-display: "Zen Maru Gothic", "Shippori Mincho", serif;
+}
+[data-theme="enoshima"] body {
+  /* sky at the top, sea at the bottom */
+  background-image:
+    linear-gradient(180deg, rgba(255, 170, 120, 0.18) 0%, transparent 22%),
+    linear-gradient(0deg, rgba(14, 116, 144, 0.16) 0%, transparent 28%);
+  background-attachment: fixed;
+}
+[data-mode="dark"][data-theme="enoshima"] {
+  --color-paper: #0b1826; --color-card: #10233a; --color-line: #1f3a58;
+  --color-ink: #eef5fb; --color-muted: #93a9bf; --color-faint: #142b45;
+  --color-r-topic: #7cb7ff; --color-r-object: #f0b866; --color-r-action: #4fd6b3;
+  --color-r-detail: #b9a0ff; --color-r-particle: #ff8cbc; --color-r-other: #5fd0e6;
+}
+
+/* ---------- Akihabara: neon signs at night ---------- */
+[data-theme="akihabara"] {
+  --color-paper: #0b0b14; --color-card: #13131f; --color-line: #2c2c48;
+  --color-ink: #f5f5ff; --color-muted: #a0a0c0; --color-faint: #1b1b2c;
+  --color-r-topic: #4cc9ff; --color-r-object: #ffd23f; --color-r-action: #3dffa2;
+  --color-r-detail: #b388ff; --color-r-particle: #ff3ea5; --color-r-other: #00f0ff; --color-r-mark: #7a7a9a;
+  --font-sans: "M PLUS Rounded 1c", "Zen Kaku Gothic New", system-ui, sans-serif;
+  --font-display: "Mochiy Pop One", "M PLUS Rounded 1c", sans-serif;
+  color-scheme: dark;
+}
+[data-theme="akihabara"] body {
+  background-image:
+    radial-gradient(ellipse 45% 35% at 0% 0%, rgba(255, 62, 165, 0.20), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 100% 10%, rgba(0, 240, 255, 0.16), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 50% 100%, rgba(255, 210, 63, 0.10), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+  background-attachment: fixed;
+}
+[data-theme="akihabara"] .bg-card { box-shadow: 0 0 0 1px rgba(255, 62, 165, 0.25), 0 0 24px -8px rgba(0, 240, 255, 0.35); }
+
+/* ---------- Sunset City: 80s neon crime-drama night (original theme) ---------- */
+[data-theme="sunset"] {
+  --color-paper: #170e2b; --color-card: #221539; --color-line: #3e2a62;
+  --color-ink: #fff1e6; --color-muted: #bca8d8; --color-faint: #2b1c47;
+  --color-r-topic: #5ec8ff; --color-r-object: #ffc65c; --color-r-action: #4ef0b0;
+  --color-r-detail: #c49bff; --color-r-particle: #ff5fa8; --color-r-other: #36e0e0; --color-r-mark: #8d7aa8;
+  --font-display: "RocknRoll One", "Zen Kaku Gothic New", sans-serif;
+  color-scheme: dark;
+}
+[data-theme="sunset"] body {
+  /* sunset band behind the header, palm-silhouette-free so it stays original */
+  background-image:
+    linear-gradient(180deg, #ff7a59 0px, #ff4f8b 90px, #8a3ffc 200px, transparent 360px),
+    radial-gradient(ellipse 70% 30% at 50% 100%, rgba(255, 95, 168, 0.18), transparent 70%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+[data-theme="sunset"] h1 { text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ---------- 8-bit: pixel retro game ---------- */
+[data-theme="8bit"] {
+  --color-paper: #1a1c2c; --color-card: #262b44; --color-line: #4a5078;
+  --color-ink: #f4f4f4; --color-muted: #a3a9cc; --color-faint: #30365a;
+  --color-r-topic: #41a6f6; --color-r-object: #ffcd75; --color-r-action: #38d16a;
+  --color-r-detail: #c77dff; --color-r-particle: #ff77a8; --color-r-other: #73eff7; --color-r-mark: #8b93b8;
+  --font-sans: "DotGothic16", "Zen Kaku Gothic New", monospace;
+  --font-display: "DotGothic16", monospace;
+  --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-xl: 0; --radius-2xl: 0; --radius-3xl: 0;
+  color-scheme: dark;
+}
+[data-theme="8bit"] body {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 8px 8px;
+  image-rendering: pixelated;
+}
+[data-theme="8bit"] .bg-card { box-shadow: 4px 4px 0 0 #0d0e17; }
+[data-theme="8bit"] .rounded-full { border-radius: 0; }
+[data-theme="8bit"] .font-extrabold { font-weight: 400; }
+
+/* ---------- Game mode: celebration effects ---------- */
+@keyframes nn-pop { 0% { transform: translateY(12px) scale(0.96); opacity: 0 } 100% { transform: none; opacity: 1 } }
+@keyframes nn-fall { 0% { transform: translateY(-10vh) rotate(0) } 100% { transform: translateY(110vh) rotate(720deg) } }
+.nn-pop { animation: nn-pop 0.25s ease-out; }
+.nn-confetti { position: fixed; top: 0; width: 8px; height: 12px; z-index: 60; pointer-events: none; animation: nn-fall 1.8s linear forwards; }
+
+/* Home screen: letters hop in a slow wave and pick up the highlight colours. */
+@keyframes nn-wave {
+  0%, 55%, 100% { transform: translateY(0) rotate(0); color: inherit; }
+  12% { transform: translateY(-0.22em) rotate(-6deg); color: var(--nn-c); }
+  24% { transform: translateY(0.03em) rotate(2deg); color: var(--nn-c); }
+  36% { transform: translateY(0) rotate(0); }
+}
+.nn-wave > span { display: inline-block; animation: nn-wave 3.6s ease-in-out infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .nn-wave > span { animation: none; } }

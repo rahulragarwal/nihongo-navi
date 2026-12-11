@@ -1,0 +1,112 @@
+import { useMemo, useState } from 'react'
+import { Forms } from './components/Forms'
+import { Guide } from './components/Guide'
+import { History } from './components/History'
+import { Celebrations, StreakChip } from './components/ProgressPanel'
+import { Learn } from './components/learn/Learn'
+import { Result } from './components/Result'
+import { Revise } from './components/Revise'
+import { Credits } from './components/Credits'
+import { DictView } from './components/DictView'
+import { Wave } from './components/Wave'
+import { SearchBar } from './components/SearchBar'
+import { Sentences } from './components/Sentences'
+import { SettingsMenu } from './components/SettingsMenu'
+import { findSample } from './data/samples'
+import { useHistory } from './lib/history'
+import { convert } from './lib/romaji'
+import { goWord, useRoute } from './lib/route'
+
+const EXAMPLES = ['taberu', 'arigatou', 'sensei', 'ko-hi-', 'sumimasen', 'kitte']
+
+export default function App() {
+  const route = useRoute()
+  const routeWord = route.view === 'word' ? route.word : ''
+  const [text, setText] = useState(routeWord)
+  const [guide, setGuide] = useState(false)
+  const history = useHistory()
+
+  // Back/forward and shared links update the box.
+  const [lastRoute, setLastRoute] = useState(routeWord)
+  if (routeWord !== lastRoute) { setLastRoute(routeWord); setText(routeWord) }
+
+  const conv = useMemo(() => convert(text), [text])
+  const entry = conv && !conv.incomplete ? findSample(conv.hiragana) : undefined
+
+  const commit = (w: string) => {
+    goWord(w)
+    const c = convert(w)
+    if (c && !c.incomplete) history.add(w)
+  }
+  const pick = (w: string) => { setText(w); commit(w) }
+
+  const tab = (on: boolean) => `rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition ${on ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-5xl px-3 pb-16 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 py-4 sm:py-5 print:hidden">
+        <a href="#/" className="flex items-baseline gap-2">
+          <Wave text="日本語ナビ" play={route.view === 'word' && !conv} className="font-display text-2xl font-extrabold" />
+          <span className="hidden text-sm text-muted md:inline">nihongo-navi</span>
+        </a>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <nav className="mr-auto flex rounded-full border border-line bg-card p-0.5 sm:mr-0" aria-label="Main">
+            <a href={text ? `#/word/${encodeURIComponent(text)}` : '#/'} className={tab(route.view === 'word')}>Look up</a>
+            <a href="#/learn/" className={tab(route.view === 'learn')}>Learn</a>
+            <a href="#/revise" className={tab(route.view === 'revise')}>Revise</a>
+          </nav>
+          <StreakChip />
+          <button onClick={() => setGuide(true)} title="Guide: word order, colours, particles"
+            className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card font-bold hover:border-ink" aria-label="Open guide">?</button>
+          <SettingsMenu />
+        </div>
+      </header>
+
+      {route.view === 'learn' && <Learn topic={route.topic} />}
+      {route.view === 'revise' && <Revise />}
+      {route.view === 'credits' && <Credits />}
+
+      {route.view === 'word' && (
+        <>
+          {/* Input */}
+          <div className="sticky top-0 z-20 -mx-3 bg-paper/90 px-3 pt-1 pb-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
+            <SearchBar value={text} onChange={setText} onCommit={commit} />
+            <div className="mt-2"><History items={history.items} onPick={pick} onClear={history.clear} layout="chips" /></div>
+          </div>
+
+          {/* Output */}
+          <main className="mt-3 space-y-6">
+            {!conv && (
+              <section className="py-10 text-center sm:py-16">
+                <p className="font-display text-5xl font-extrabold sm:text-6xl"><Wave text="ようこそ" /></p>
+                <p className="mt-3 text-muted">Type a word in romaji, kana or kanji. It turns into Japanese as you type.</p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {EXAMPLES.map((w) => (
+                    <button key={w} onClick={() => pick(w)} className="rounded-full border border-line bg-card px-3 py-1 hover:border-ink">{w}</button>
+                  ))}
+                </div>
+                <div className="mt-8 flex flex-wrap justify-center gap-2 text-sm">
+                  <a href="#/learn/" className="rounded-full bg-ink px-4 py-2 text-card">Start the 10-step path →</a>
+                  <a href="#/revise" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">Revise kana &amp; kanji</a>
+                </div>
+              </section>
+            )}
+
+            {conv && entry && (
+              <>
+                <Result conv={conv} entry={entry} sample />
+                <Sentences items={entry.sentences} onGuide={() => setGuide(true)} />
+                <Forms entry={entry} />
+              </>
+            )}
+
+            {conv && !entry && <DictView conv={conv} onGuide={() => setGuide(true)} />}
+          </main>
+        </>
+      )}
+
+      <Guide open={guide} onClose={() => setGuide(false)} />
+      <Celebrations />
+    </div>
+  )
+}

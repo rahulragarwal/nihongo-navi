@@ -1,0 +1,115 @@
+// Offline dictionary: static JSON built by `npm run build:data` (scripts/build-data.mjs)
+// and served from public/data/. Everything is fetched lazily and cached in memory.
+import type { Sentence } from '../data/samples'
+
+export type DictSense = { gloss: string[]; pos: string[]; misc: string[]; xref?: string[] }
+
+export type DictEntry = {
+  id: string
+  /** Writings, most common first (may be empty). */
+  kanji: string[]
+  /** Readings, hiragana or katakana as in JMdict. */
+  kana: string[]
+  /** JMdict 'uk' tag on the first sense. */
+  usuallyKana: boolean
+  /** Short label for the first sense, e.g. 'verb (ichidan)', 'noun', 'い-adjective', 'expression'. */
+  pos: string
+  /** Up to 5 senses, up to 6 glosses each; pos/misc as readable English labels. */
+  senses: DictSense[]
+  /** 1–5, 5 = very common. */
+  common: number
+  /** 0 = everyday talk … 100 = official / written. */
+  register: number
+  /** Pitch accent number(s) for the first reading (kanjium). */
+  accent?: number[]
+  /** Tatoeba sentence ids (see getSentences). */
+  sentences: string[]
+}
+
+export type DictSentence = Sentence & { id: string; enText: string }
+
+export type KanjiData = {
+  k: string
+  meaning: string[]
+  /** On readings in katakana, as given by KANJIDIC. */
+  on: string[]
+  /** Kun readings, '.' marks okurigana (た.べる). */
+  kun: string[]
+  strokes: number
+  jlpt: 5 | 4
+  grade?: number
+  /** Newspaper frequency rank (1 = most frequent). */
+  freq?: number
+  /** KanjiVG stroke path `d` values in stroke order (109×109 viewBox). */
+  paths: string[]
+  /** Up to 3 very common words that use this kanji. */
+  words: { w: string; r: string; en: string }[]
+}
+
+const BASE = `${import.meta.env.BASE_URL}data/`
+const SENTENCE_SHARDS = 64
+
+const cache = new Map<string, Promise<unknown>>()
+
+/** Fetch a JSON file once; a missing or broken file resolves to `fallback`. */
+function getJson<T>(path: string, fallback: T): Promise<T> {
+  let p = cache.get(path) as Promise<T> | undefined
+  if (!p) {
+    p = fetch(BASE + path)
+      .then((r) => (r.ok ? (r.json() as Promise<T>) : fallback))
+      .catch(() => fallback)
+    cache.set(path, p)
+  }
+  return p
+}
+
+/** Katakana → hiragana (ー and other characters unchanged). Keys of the word index use this. */
+export function toEntryKey(kana: string): string {
+  let out = ''
+  for (const ch of kana.trim()) {
+    const c = ch.codePointAt(0)!
+    out += c >= 0x30a1 && c <= 0x30f6 ? String.fromCodePoint(c - 0x60) : ch
+  }
+  return out
+}
+
+const KANJI = /[㐀-鿿豈-﫿々〆]/
+
+/** Entries whose reading is exactly `hiragana` (katakana is accepted too), most common first. */
+export async function lookup(hiragana: string): Promise<DictEntry[]> {
+  const key = toEntryKey(hiragana)
+  if (!key) return []
+  const shard = await getJson<Record<string, DictEntry[]>>(`words/${key.codePointAt(0)!.toString(16)}.json`, {})
+  return shard[key] ?? []
+}
+
+/** Look up a written form: kanji writings go through forms.json, kana goes straight to lookup. */
+export async function lookupForm(text: string): Promise<DictEntry[]> {
+  const t = text.trim()
+  if (!t) return []
+  if (!KANJI.test(t)) return lookup(t)
+  const forms = await getJson<Record<string, string>>('forms.json', {})
+  const key = forms[t]
+  if (!key) return []
+  const all = await lookup(key)
+  const exact = all.filter((e) => e.kanji.includes(t))
+  return exact.length ? exact : all
+}
+
+/** Sentences by Tatoeba id, in the order asked for; unknown ids are skipped. */
+export async function getSentences(ids: string[]): Promise<DictSentence[]> {
+  const shards = await Promise.all(
+    ids.map((id) => getJson<Record<string, DictSentence>>(`sentences/${Number(id) % SENTENCE_SHARDS}.json`, {})),
+  )
+  const out: DictSentence[] = []
+  ids.forEach((id, i) => {
+    const s = shards[i][id]
+    if (s) out.push(s)
+  })
+  return out
+}
+
+/** JLPT N5 + N4 kanji, N5 first, then by frequency. */
+export async function loadKanji(): Promise<KanjiData[]> {
+  return getJson<KanjiData[]>('kanji.json', [])
+}
