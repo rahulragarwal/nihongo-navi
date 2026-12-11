@@ -239,7 +239,26 @@ function Copula() {
   return (
     <div className="mt-3">
       <p className="text-xs font-bold tracking-widest text-muted uppercase">All the forms</p>
-      <div className="mt-1 overflow-x-auto rounded-xl border border-line">
+      {/* Phones: one card per word type, no sideways scrolling. */}
+      <div className="mt-1 grid gap-2 sm:hidden">
+        {cols.map((c) => (
+          <div key={c} className="rounded-xl border border-line p-3">
+            <p className="text-sm"><J className="text-base">{COPULA_HEAD[c].jp}</J> <span lang="ja" className="text-muted">{COPULA_HEAD[c].reading}</span> <span className="text-xs text-muted">{COPULA_HEAD[c].en}</span></p>
+            <dl className="mt-1 divide-y divide-line text-sm">
+              {COPULA.map((r) => (
+                <div key={r.label} className="flex items-start gap-3 py-1.5">
+                  <dt className="w-24 shrink-0 text-xs text-muted">{r.label}</dt>
+                  <dd className="min-w-0 flex-1" lang="ja">
+                    <span className="block font-display font-extrabold break-words">{r[c][0]}</span>
+                    {r[c][1] !== r[c][0] && <span className="block text-muted">{r[c][1]} <span lang="en" className="text-[10px]">plain</span></span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 hidden overflow-x-auto rounded-xl border border-line sm:block">
         <table className="w-full min-w-[520px] text-left text-sm">
           <thead className="text-xs text-muted">
             <tr><th className="p-2"></th>{cols.map((c) => <th key={c} className="p-2"><J className="text-base text-ink">{COPULA_HEAD[c].jp}</J> <span lang="ja">{COPULA_HEAD[c].reading}</span><span className="block font-normal">{COPULA_HEAD[c].en}</span></th>)}</tr>
@@ -311,6 +330,8 @@ function DateWidget() {
   )
 }
 
+const REL_COLS = ['−2', 'Last', 'This', 'Next', '+2']
+
 export function TimeTopic() {
   return (
     <div>
@@ -355,9 +376,28 @@ export function TimeTopic() {
       <div className="mt-3"><ExList items={TIME_EXAMPLES} /></div>
 
       <H>Yesterday, next week, ago</H>
-      <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-card">
+      {/* Phones: one card per row (day, week, month, year), no sideways scrolling. */}
+      <div className="mt-2 grid gap-2 sm:hidden">
+        {RELATIVE.map((r) => (
+          <div key={r.row} className="rounded-2xl border border-line bg-card px-3 py-2">
+            <p className="text-xs font-bold tracking-widest text-muted uppercase">{r.row}</p>
+            <ul className="divide-y divide-line">
+              {r.cells.map((c, i) => (
+                <li key={c.jp}>
+                  <button onClick={() => speak(c.r)} className="flex min-h-11 w-full items-center gap-3 py-1 text-left hover:bg-faint">
+                    <span className="w-9 shrink-0 text-xs text-muted">{REL_COLS[i]}</span>
+                    <span className="w-24 shrink-0"><J className="block text-base">{c.jp}</J><span lang="ja" className="block text-xs text-muted">{c.r}</span></span>
+                    <span className="min-w-0 flex-1 text-xs text-muted">{c.en}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 hidden overflow-x-auto rounded-2xl border border-line bg-card sm:block">
         <table className="w-full min-w-[560px] text-sm">
-          <thead className="text-xs text-muted"><tr><th className="p-2 text-left"></th>{['−2', 'Last', 'This', 'Next', '+2'].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead>
+          <thead className="text-xs text-muted"><tr><th className="p-2 text-left"></th>{REL_COLS.map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">
             {RELATIVE.map((r) => (
               <tr key={r.row}>

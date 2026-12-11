@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 //   #/revise        flashcards and quiz
 //   #/practice/tab  exercises
 //   #/credits       data sources and licences
-//   #/words, #/kanji/日, #/stats, #/print, #/write/日, #/read, #/tutor, #/share  tools
+//   #/words, #/kanji/日, #/stats, #/print, #/write/日, #/read, #/tutor, #/share, #/help (manual)  tools
 export type Route =
   | { view: 'word'; word: string }
   | { view: 'learn'; topic: string }
@@ -16,7 +16,7 @@ export type Route =
   | { view: Page; arg: string }
 
 /** Pages addressed as #/<page>/<arg>. */
-export const PAGES = ['words', 'kanji', 'stats', 'print', 'write', 'read', 'tutor', 'share'] as const
+export const PAGES = ['words', 'kanji', 'stats', 'print', 'write', 'read', 'tutor', 'share', 'help'] as const
 export type Page = (typeof PAGES)[number]
 
 function read(): Route {

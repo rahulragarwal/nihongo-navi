@@ -121,7 +121,11 @@ export function SentenceView({ input }: { input: string }) {
           <ul className="mt-3 space-y-2">
             {shorts.map((w, i) => (
               <li key={i} className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,16rem)_1fr] sm:items-baseline">
-                <span lang="ja" className="font-display text-lg font-extrabold">{w.jp} <span className="text-muted">←</span> {w.short!.full}</span>
+                <span className="font-display text-lg font-extrabold">
+                  {/* Each form is its own tap target, so tapping one reads just that form. */}
+                  <span lang="ja">{w.jp}</span> <span className="text-muted">←</span>{' '}
+                  {w.short!.full.split(/\s*\/\s*/).map((f, k) => <span key={k}>{k > 0 && <span className="text-muted"> / </span>}<span lang="ja">{f}</span></span>)}
+                </span>
                 <span className="text-sm text-muted">{w.short!.note}</span>
               </li>
             ))}

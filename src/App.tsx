@@ -16,6 +16,8 @@ import { useHistory } from './lib/history'
 import { convert } from './lib/romaji'
 import { goWord, useRoute } from './lib/route'
 import { useAutoSpeak } from './lib/speech'
+import { useT } from './lib/i18n'
+import { useSettings } from './lib/settings'
 
 // Bigger pages load on first visit.
 const Learn = lazy(() => import('./components/learn/Learn').then((m) => ({ default: m.Learn })))
@@ -30,6 +32,7 @@ const PAGE_VIEWS = {
   read: lazy(() => import('./components/reader/Reader').then((m) => ({ default: m.Reader }))),
   tutor: lazy(() => import('./components/tutor/Tutor').then((m) => ({ default: m.Tutor }))),
   share: lazy(() => import('./components/share/Share').then((m) => ({ default: m.Share }))),
+  help: lazy(() => import('./components/Manual').then((m) => ({ default: () => <m.Manual /> }))),
 }
 
 const TOOLS: [string, string, string][] = [
@@ -58,12 +61,15 @@ const INTRO: Record<string, string> = {
   print: 'Print worksheets: tracing sheets, vocab lists and kanji practice pages to print.',
   tutor: 'AI tutor: an optional chat tutor that runs entirely in your browser. Nothing is sent anywhere.',
   share: 'Shared text: Japanese sent to this app from another app.',
+  help: 'User manual: every feature and how to use it.',
 }
 
 const EXAMPLES = ['taberu', 'arigatou', 'sensei', 'ko-hi-', 'sumimasen', 'kitte']
 
 export default function App() {
   const route = useRoute()
+  const t = useT()
+  const [{ lang }] = useSettings()
   const routeWord = route.view === 'word' ? route.word : ''
   const [text, setText] = useState(routeWord)
   const [guide, setGuide] = useState(false)
@@ -102,10 +108,10 @@ export default function App() {
         </a>
         <div className="contents sm:flex sm:items-center sm:gap-2">
           <nav className="order-last flex w-full rounded-full border border-line bg-card p-0.5 sm:order-none sm:w-auto" aria-label="Main">
-            <a href={text ? `#/word/${encodeURIComponent(text)}` : '#/'} className={tab(route.view === 'word')}>Look up</a>
-            <a href="#/learn/" className={tab(route.view === 'learn')}>Learn</a>
-            <a href="#/revise" className={tab(route.view === 'revise')}>Revise</a>
-            <a href="#/practice" className={tab(route.view === 'practice')}>Practice</a>
+            <a href={text ? `#/word/${encodeURIComponent(text)}` : '#/'} className={tab(route.view === 'word')}>{t('Look up')}</a>
+            <a href="#/learn/" className={tab(route.view === 'learn')}>{t('Learn')}</a>
+            <a href="#/revise" className={tab(route.view === 'revise')}>{t('Revise')}</a>
+            <a href="#/practice" className={tab(route.view === 'practice')}>{t('Practice')}</a>
           </nav>
           <StreakChip />
           <button onClick={() => setGuide(true)} title="Guide: word order, colours, particles"
@@ -115,7 +121,7 @@ export default function App() {
       </header>
 
       {INTRO[route.view] && (() => {
-        const [name, ...rest] = INTRO[route.view].split(': ')
+        const [name, ...rest] = t(INTRO[route.view]).split(': ')
         return (
           <p className="-mt-1 mb-5 max-w-3xl border-l-2 border-line pl-3 text-sm text-muted sm:-mt-2 print:hidden">
             <b className="font-bold text-ink">{name}</b> · {rest.join(': ')}
@@ -142,7 +148,7 @@ export default function App() {
             {previous && (
               <button type="button" onClick={() => window.history.back()}
                 className="mt-2 inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-sm text-muted hover:border-ink hover:text-ink sm:min-h-0">
-                <span aria-hidden>←</span> Back to <b lang="ja" className="truncate font-display text-ink">{previous}</b>
+                <span aria-hidden>←</span> {t('Back to')} <b lang="ja" className="truncate font-display text-ink">{previous}</b>
               </button>
             )}
             <div className="mt-2"><History items={history.items} onPick={pick} onClear={history.clear} layout="chips" /></div>
@@ -153,7 +159,7 @@ export default function App() {
             {!conv && (
               <section className="py-10 text-center sm:py-16">
                 <p className="font-display text-5xl font-extrabold sm:text-6xl"><Wave text="ようこそ" /></p>
-                <p className="mt-3 text-muted">Type a word in romaji, kana or kanji. It turns into Japanese as you type.</p>
+                <p className="mt-3 text-muted">{t('Type a word in romaji, kana or kanji. It turns into Japanese as you type.')}</p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                   {EXAMPLES.map((w) => (
                     <button key={w} onClick={() => pick(w)} className="rounded-full border border-line bg-card px-3 py-1 hover:border-ink">{w}</button>
@@ -161,15 +167,15 @@ export default function App() {
                 </div>
                 <ColourDemo onTry={pick} />
                 <div className="mt-8 flex flex-wrap justify-center gap-2 text-sm">
-                  <a href="#/learn/" className="rounded-full bg-ink px-4 py-2 text-card">Start the 10-step path →</a>
-                  <a href="#/revise" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">Revise kana &amp; kanji</a>
-                  <a href="#/practice" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">Practice</a>
+                  <a href="#/learn/" className="rounded-full bg-ink px-4 py-2 text-card">{t('Start the 10-step path →')}</a>
+                  <a href="#/revise" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">{t('Revise kana & kanji')}</a>
+                  <a href="#/practice" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">{t('Practice')}</a>
                 </div>
                 <nav aria-label="Tools" className="mx-auto mt-6 grid max-w-2xl grid-cols-2 gap-2 text-left text-sm sm:grid-cols-4">
                   {TOOLS.map(([href, jp, en]) => (
                     <a key={href} href={href} className="rounded-2xl border border-line bg-card px-3 py-2 hover:border-ink">
                       <span className="block font-display text-base text-ink">{jp}</span>
-                      <span className="text-muted">{en}</span>
+                      <span className="text-muted">{t(en)}</span>
                     </a>
                   ))}
                 </nav>
@@ -192,16 +198,18 @@ export default function App() {
       {/* Shown on every page and theme. */}
       <footer className="relative z-10 mt-12 border-t border-line pt-4 pb-8 text-xs leading-relaxed text-muted print:hidden">
         <p>
-          <b className="text-ink">Disclaimer:</b> 日本語ナビ is a free learning aid. Readings, meanings, sentence breakdowns, other ways to say
+          <b className="text-ink">{t('Disclaimer:')}</b> {lang === 'hi' ? t('disclaimer-body') : <>日本語ナビ is a free learning aid. Readings, meanings, sentence breakdowns, other ways to say
           things and English searches are made automatically from open dictionaries and simple rules, so they can be wrong or
           sound unnatural. Check anything important with a teacher or native speaker. Speech uses your device's voice; speaking
-          checks, translation and the AI tutor depend on your browser.
+          checks, translation and the AI tutor depend on your browser.</>}
         </p>
         <p className="mt-2">
-          <a href="#/credits" className="underline underline-offset-2 hover:text-ink">Credits &amp; licences</a>
+          <a href="#/help" className="underline underline-offset-2 hover:text-ink">{t('User manual')}</a>
           {' · '}
-          <a href="https://github.com/rahulragarwal/nihongo-navi" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">Source on GitHub</a>
-          {' · '}No account, no tracking: your progress stays on this device.
+          <a href="#/credits" className="underline underline-offset-2 hover:text-ink">{t('Credits & licences')}</a>
+          {' · '}
+          <a href="https://github.com/rahulragarwal/nihongo-navi" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">{t('Source on GitHub')}</a>
+          {' · '}{t('No account, no tracking: your progress stays on this device.')}
         </p>
       </footer>
 

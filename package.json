@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "postbuild": "node scripts/build-sw.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
-    "build:data": "node scripts/build-data.mjs",
+    "build:data": "node scripts/build-data.mjs && npm run build:strokes && npm run build:english",
+    "build:pages": "node scripts/build-pages.mjs",
     "deploy": "node scripts/deploy.mjs",
     "build:strokes": "node scripts/build-strokes.mjs",
     "build:english": "node scripts/build-english.mjs"

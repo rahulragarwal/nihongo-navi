@@ -1,3 +1,4 @@
+import { useT } from '../lib/i18n'
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent as KeyEvent } from 'react'
 
 // Draw a kanji to search: stroke data and recogniser load only when opened.
@@ -26,6 +27,7 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
   // Text for which the list was closed (picked or Esc); it reopens when the text changes.
   const [closedFor, setClosedFor] = useState<string | null>(null)
   const [drawing, setDrawing] = useState(false)
+  const t = useT()
   // Japanese keyboards use Enter to confirm a kana→kanji conversion; don't search then.
   const composing = useRef(false)
   const open = focused && value.trim().length > 0 && closedFor !== value
@@ -76,7 +78,7 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
           onKeyDown={onKeyDown}
           onCompositionStart={() => { composing.current = true }}
           onCompositionEnd={() => { setTimeout(() => { composing.current = false }, 0) }}
-          placeholder="Romaji, kana, kanji or English: taberu"
+          placeholder={t('Romaji, kana, kanji or English: taberu')}
           aria-label="Word or sentence in romaji, kana, kanji or English"
           role="combobox" aria-expanded={shown} aria-controls="nn-suggest" aria-autocomplete="list"
           aria-activedescendant={sel >= 0 ? `nn-sug-${sel}` : undefined}
@@ -88,7 +90,7 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
             className="rounded-full px-2 text-xl leading-none text-muted hover:text-ink">×</button>
         )}
         <button type="button" onClick={() => setDrawing(true)} title="Draw a kanji to search" aria-label="Draw a kanji to search"
-          className="grid h-10 min-w-10 place-items-center rounded-full border border-line px-2 text-sm text-muted hover:border-ink hover:text-ink sm:h-9">✎<span className="sr-only sm:not-sr-only sm:ml-1">Draw</span></button>
+          className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-full border border-line px-2.5 text-sm text-muted hover:border-ink hover:text-ink sm:h-9">✎<span className="sr-only sm:not-sr-only">Draw</span></button>
         <kbd className="hidden rounded border border-line px-1.5 text-xs text-muted lg:inline">/</kbd>
       </form>
       {drawing && (

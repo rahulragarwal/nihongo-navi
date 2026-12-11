@@ -60,6 +60,8 @@
         el.dataset.theme = s.theme || 'neutral'
         el.dataset.palette = s.palette || 'standard'
         el.dataset.game = s.game === false ? 'off' : 'on'
+        if (s.size) el.dataset.size = s.size
+        if (s.lang === 'hi') el.lang = 'hi'
       } catch (e) {}
     </script>
   </head>

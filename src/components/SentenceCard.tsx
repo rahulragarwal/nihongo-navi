@@ -10,6 +10,7 @@ import { soundOf } from '../lib/romaji'
 import { glossOf, shortGloss } from '../lib/gloss'
 import { toHiragana, toRomaji } from 'wanakana'
 import { speak } from '../lib/speech'
+import { knowsReading } from '../lib/known'
 import { play } from '../lib/sfx'
 import { Speak } from './Speak'
 
@@ -105,7 +106,8 @@ function Sound({ text }: { text: string }) {
 }
 
 function Ruby({ jp, reading, show }: { jp: string; reading?: string; show: boolean }) {
-  if (!reading || !show) return <>{jp}</>
+  // Readings fade away for words and kanji you already know (Settings).
+  if (!reading || !show || knowsReading(jp)) return <>{jp}</>
   return <>{furigana(jp, reading).map((p, i) => (p.rt ? <ruby key={i}>{p.text}<rt>{p.rt}</rt></ruby> : <span key={i}>{p.text}</span>))}</>
 }
 
@@ -168,7 +170,7 @@ export function SentenceCard({ s, mode, readings, romaji = false, meanings = fal
   // Tapping a part selects it and reads it aloud (particles by their sound: は → わ).
   const toggle = (i: number) => {
     const g = s.segs[i]
-    if (g && active !== i && g.role !== 'mark') {
+    if (g && g.role !== 'mark') {
       const said = mode === 'spoken' && g.spoken && 'to' in g.spoken ? g.spoken.to : g.jp
       play('tap')
       speak(g.role === 'particle' ? toHiragana(soundOf(said, undefined, 'particle') || said) : said)

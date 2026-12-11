@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Builds the offline dictionary served from public/data/.
-//   npm run build:data
+//   npm run build:data   (this script, then build-strokes.mjs and build-english.mjs)
+// Running this file alone wipes public/data, including strokes-kana.json and en/,
+// which the two follow-up scripts recreate; use the npm script to rebuild everything.
 // Downloads are cached in scripts/.cache/ (delete it to refresh sources).
 // Output format: see the types in src/lib/dictionary.ts.
 import fs from 'node:fs'
@@ -216,6 +218,7 @@ if (tat) {
 }
 
 // ---------------------------------------------------------------- write
+// Wipes everything; strokes-kana.json and en/ come back via npm run build:data (see header).
 fs.rmSync(OUT, { recursive: true, force: true })
 fs.mkdirSync(path.join(OUT, 'words'), { recursive: true })
 fs.mkdirSync(path.join(OUT, 'sentences'), { recursive: true })

@@ -176,24 +176,55 @@ export function NumbersTopic() {
       </Card>
       <H>Counting things</H>
       <p className="mt-1 text-sm text-muted">Japanese adds a <b className="text-ink">counter</b> after the number that depends on what you count. つ works for most things when you're unsure.</p>
-      <div className="mt-2 overflow-x-auto rounded-2xl border border-line bg-card">
+      {/* Phones and tablets: one card per counter (no sideways scrolling). */}
+      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:hidden">
+        {COUNTER_ROWS.map((c) => (
+          <div key={c.suffix} className="rounded-2xl border border-line bg-card p-3">
+            <p><b lang="ja" className="font-display text-lg">〜{c.suffix}</b> <span className="text-xs text-muted">{c.for}</span></p>
+            <ol className="mt-2 grid grid-cols-5 gap-1 text-center" lang="ja">
+              {c.r.map((r, i) => (
+                <li key={i}>
+                  <button type="button" onClick={() => speak(r)} className="min-h-11 w-full rounded-lg px-0.5 py-1 hover:bg-faint">
+                    <span lang="en" className="block text-[11px] text-muted">{i + 1}</span>
+                    <span className={`block text-xs break-all ${c.irregular(r, i) ? 'font-bold text-r-particle' : ''}`}>{r}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+      {/* Desktop: numbers down, counters across, so all seven columns fit. */}
+      <div className="mt-2 hidden overflow-x-auto rounded-2xl border border-line bg-card lg:block">
         <table className="w-full text-sm">
-          <thead className="text-xs text-muted"><tr><th className="p-2 text-left">Counter</th>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => <th key={i} className="p-2">{i}</th>)}</tr></thead>
+          <thead className="text-xs text-muted">
+            <tr><th className="p-2"></th>{COUNTER_ROWS.map((c) => <th key={c.suffix} className="p-2 align-bottom font-normal"><b lang="ja" className="block font-display text-base text-ink">〜{c.suffix}</b>{c.for}</th>)}</tr>
+          </thead>
           <tbody className="divide-y divide-line" lang="ja">
-            <tr><td className="p-2"><b className="font-display">〜つ</b><span className="block text-xs text-muted">general</span></td>{NATIVE.map((r) => <td key={r} className="p-2 text-center whitespace-nowrap">{r}</td>)}</tr>
-            {COUNTERS.map((c) => (
-              <tr key={c.suffix}><td className="p-2"><b className="font-display">〜{c.suffix}</b><span className="block text-xs text-muted">{c.for}</span></td>
-                {c.r.map((r, i) => <td key={i} className={`p-2 text-center whitespace-nowrap ${isIrregular(c.reading, r, i) ? 'font-bold text-r-particle' : ''}`}>{r}</td>)}</tr>
+            {NATIVE.map((_, i) => (
+              <tr key={i}>
+                <th className="p-2 text-muted">{i + 1}</th>
+                {COUNTER_ROWS.map((c) => (
+                  <td key={c.suffix} className="p-1 text-center">
+                    <button type="button" onClick={() => speak(c.r[i])} className={`w-full rounded-lg px-1 py-1 whitespace-nowrap hover:bg-faint ${c.irregular(c.r[i], i) ? 'font-bold text-r-particle' : ''}`}>{c.r[i]}</button>
+                  </td>
+                ))}
+              </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-muted">Highlighted readings change sound; those are the ones to practise.</p>
+      <p className="mt-2 text-xs text-muted">Highlighted readings change sound; those are the ones to practise. Tap any reading to hear it.</p>
     </div>
   )
 }
 const PLAIN = ['いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう', 'じゅう']
 function isIrregular(counter: string, r: string, i: number) { return r !== PLAIN[i] + counter }
+/** つ (native numbers) first, then the Sino-Japanese counters; つ forms are all "irregular" so none are highlighted. */
+const COUNTER_ROWS = [
+  { suffix: 'つ', for: 'general', r: NATIVE, irregular: () => false },
+  ...COUNTERS.map((c) => ({ suffix: c.suffix, for: c.for, r: c.r, irregular: (r: string, i: number) => isIrregular(c.reading, r, i) })),
+]
 
 // ---------- 7. Conjugation ----------
 const TYPES: { key: WordType; label: string }[] = [

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { BookmarkButton } from '../mywords/BookmarkButton'
 import { goLearn } from '../../lib/route'
 import { CultureTopic, GrammarTopic, KatakanaExtraTopic, PitchTopic, TimeTopic, TypingTopic } from './MoreTopics'
+import { TravelTopic } from './Travel'
 import { AizuchiTopic, ChunksTopic, ConjugationTopic, KanaTopic, KeigoTopic, NumbersTopic, OrderTopic, ParticlesTopic, QuestionsTopic, SpeakTopic } from './Topics'
 
 type Topic = { key: string; title: string; jp: string; blurb: string; render: (arg?: string) => ReactNode }
@@ -19,6 +20,7 @@ const TOPICS: Topic[] = [
   { key: 'questions', title: 'Questions', jp: '質問', blurb: 'Question words and how to ask', render: () => <QuestionsTopic /> },
   { key: 'speak', title: 'Speak', jp: '話す', blurb: 'Listen, shadow, record yourself', render: () => <SpeakTopic /> },
   // Go further (after the path)
+  { key: 'travel', title: 'Travel phrases', jp: '旅行', blurb: 'Stations, hotels, ordering, shopping, emergencies', render: () => <TravelTopic /> },
   { key: 'grammar', title: 'Grammar patterns', jp: '文法', blurb: 'たい, てもいい, たら, あげる/くれる and more', render: (k) => <GrammarTopic initial={k} /> },
   { key: 'time', title: 'Time & dates', jp: '日付', blurb: 'Days, months, clock times, last week', render: () => <TimeTopic /> },
   { key: 'katakana-extra', title: 'Katakana for foreign sounds', jp: '外来語', blurb: 'ティ, ファ, ヴ and made-in-Japan English', render: () => <KatakanaExtraTopic /> },
@@ -108,7 +110,7 @@ export function Learn({ topic }: { topic: string }) {
       <section className="min-w-0">
         <p className="text-sm text-muted">{i < PATH ? `Step ${i + 1} of ${PATH}` : 'Go further'}</p>
         <div className="flex items-center justify-between gap-3">
-          <h1 className="flex items-baseline gap-3 text-2xl font-bold">{t.title}<span lang="ja" className="font-display text-lg text-muted">{t.jp}</span></h1>
+          <h1 className="flex flex-wrap items-baseline gap-x-3 text-2xl font-bold">{t.title}<span lang="ja" className="font-display text-lg text-muted">{t.jp}</span></h1>
           <BookmarkButton id={t.key} title={t.title} />
         </div>
         <div key={topic} className="mt-4">{t.render(arg ? decodeURIComponent(arg) : undefined)}</div>

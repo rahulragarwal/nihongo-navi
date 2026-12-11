@@ -19,6 +19,9 @@ export function Reader(_props: { arg: string }) {
   const [text, setText] = useState(() => localStorage.getItem(KEY) ?? '')
   const [settled, setSettled] = useState(text) // text after typing pauses
   const [furigana, setFurigana] = useState(() => localStorage.getItem(FURI_KEY) !== 'off')
+  // 縦書き: top to bottom, right to left, like books and newspapers.
+  const [vertical, setVertical] = useState(() => localStorage.getItem('nn-reader-vertical') === 'on')
+  const toggleVertical = () => setVertical((v) => { localStorage.setItem('nn-reader-vertical', v ? 'off' : 'on'); return !v })
   const [image, setImage] = useState(false)
   const [cache, setCache] = useState<Record<string, Analysis>>({})
   const [picked, setPicked] = useState<{ s: number; w: number } | null>(null)
@@ -96,11 +99,14 @@ export function Reader(_props: { arg: string }) {
             <button type="button" onClick={toggleFuri} aria-pressed={furigana} className={`${PILL} ${furigana ? 'border-ink' : ''}`}>
               <ruby lang="ja" className="font-display">漢<rt className="text-[0.55em]">かん</rt></ruby> Readings {furigana ? 'on' : 'off'}
             </button>
+            <button type="button" onClick={toggleVertical} aria-pressed={vertical} className={`${PILL} ${vertical ? 'border-ink' : ''}`}>
+              <span lang="ja" className="font-display">縦</span> Vertical {vertical ? 'on' : 'off'}
+            </button>
             {canSpeak && <button type="button" onClick={() => speak(whole)} className={PILL}>🔊 Read it all</button>}
             {canSpeak && <button type="button" onClick={() => speak(whole, true)} className={PILL}>🐢 Slowly</button>}
           </div>
 
-          <div className="mt-3 divide-y divide-line/60">
+          <div className={vertical ? 'nn-vertical mt-3 max-h-[75vh] overflow-x-auto' : 'mt-3 divide-y divide-line/60'}>
             {paragraphs.map((p, pi) => (
               <div key={pi} className="py-2">
                 {p.map((s, si) => {

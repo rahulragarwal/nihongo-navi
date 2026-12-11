@@ -366,3 +366,12 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
 
 /* Japanese text can be tapped to hear it. */
 @media (hover: hover) { #root [lang="ja"]:not(input, textarea) { cursor: pointer; } }
+
+/* Text size setting: everything is sized in rem, so scaling the root scales the app. */
+html[data-size="large"] { font-size: 112.5%; }
+html[data-size="xl"] { font-size: 125%; }
+
+/* Reader 縦書き mode: columns run top to bottom, right to left. Wide text scrolls sideways by nature. */
+.nn-vertical { writing-mode: vertical-rl; margin-left: auto; width: fit-content; max-width: 100%; }
+.nn-vertical > div { padding-inline: 0.5rem; }
+.nn-vertical button { writing-mode: inherit; }

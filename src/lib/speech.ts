@@ -62,15 +62,46 @@ export function installTapToSpeak() {
   document.addEventListener('click', (e) => {
     const target = e.target as Element | null
     const el = target?.closest('[lang="ja"]')
-    if (!el || target?.closest('a[href], input, textarea, select, [data-nospeak], [contenteditable]')) return
+    // Buttons and links handle their own taps; this is only for plain Japanese text.
+    if (!el || target?.closest('button, a[href], input, textarea, select, label, [data-nospeak], [contenteditable]')) return
     if (window.getSelection()?.toString()) return // selecting text, not tapping
+    const run = runAt(e.clientX, e.clientY)
     setTimeout(() => {
       if (performance.now() - lastSpoke < 150) return
       // The tapped ruby base, or the smallest Japanese element, without furigana.
       const copy = el.cloneNode(true) as Element
       copy.querySelectorAll('rt, rp').forEach((r) => r.remove())
-      const text = copy.textContent?.replace(/\s+/g, '').trim()
-      if (text && /[\u3040-\u30ff\u3400-\u9fff]/.test(text) && text.length <= 300) speak(text)
+      // Keep only the Japanese: romaji and English glosses shown under words are skipped.
+      const text = copy.textContent?.replace(/[^\u3005\u3040-\u30ff\u3400-\u9fff\uff10-\uff19、。？！]/g, '')
+      if (!text || !/[\u3040-\u30ff\u3400-\u9fff]/.test(text) || text.length > 300) return
+      // Several forms on one line (です ← であります / でございます): read only the tapped one.
+      const parts = (copy.textContent ?? '').split(/[^\u3005\u3040-\u30ff\u3400-\u9fff]+/).filter(Boolean)
+      speak(parts.length > 1 && run ? run : text)
     }, 0)
   })
+}
+
+const JA = /[\u3005\u3040-\u30ff\u3400-\u9fff]/
+
+/** The unbroken run of Japanese characters under the pointer, if any. */
+function runAt(x: number, y: number): string | null {
+  const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null }
+  let node: Node | null = null
+  let offset = 0
+  if (doc.caretPositionFromPoint) {
+    const p = doc.caretPositionFromPoint(x, y)
+    if (p) { node = p.offsetNode; offset = p.offset }
+  } else if (document.caretRangeFromPoint) {
+    const r = document.caretRangeFromPoint(x, y)
+    if (r) { node = r.startContainer; offset = r.startOffset }
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE || node.parentElement?.closest('rt')) return null
+  const t = (node as Text).data
+  let a = Math.min(offset, t.length)
+  let b = a
+  if (!JA.test(t[a] ?? '') && JA.test(t[a - 1] ?? '')) { a--; b-- }
+  if (!JA.test(t[a] ?? '')) return null
+  while (a > 0 && JA.test(t[a - 1])) a--
+  while (b < t.length && JA.test(t[b])) b++
+  return t.slice(a, b) || null
 }

@@ -38,7 +38,7 @@ export function Guide({ open, onClose }: { open: boolean; onClose: () => void })
       <aside role="dialog" aria-label="Guide to sentence parts"
         className={`absolute right-0 bottom-0 left-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-card p-5 shadow-2xl transition-transform duration-300 md:top-0 md:left-auto md:max-h-none md:w-[400px] md:rounded-none md:rounded-l-3xl ${open ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-x-full md:translate-y-0'}`}>
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Guide</h2>
+          <h2 className="text-lg font-bold">Guide <a href="#/help" onClick={onClose} className="ml-2 text-sm font-normal text-muted underline underline-offset-4 hover:text-ink">Full user manual →</a></h2>
           <button onClick={onClose} className="rounded-full px-3 py-1 text-muted hover:bg-faint hover:text-ink">Close</button>
         </div>
 

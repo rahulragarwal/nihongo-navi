@@ -1,3 +1,4 @@
+import { knowsReading } from '../../lib/known'
 // Splitting pasted Japanese into paragraphs and sentences, and sample texts to try.
 import type { Word } from '../../lib/sentence'
 
@@ -36,7 +37,7 @@ export function shown(w: Word): string {
 /** A reading worth showing as furigana: only for words with kanji and a clean kana reading. */
 export function rubyReading(w: Word): string | undefined {
   const text = shown(w)
-  return KANJI.test(text) && KANA_ONLY.test(w.reading) ? w.reading : undefined
+  return KANJI.test(text) && KANA_ONLY.test(w.reading) && !knowsReading(text) ? w.reading : undefined
 }
 
 export const SAMPLES: { title: string; text: string }[] = [
