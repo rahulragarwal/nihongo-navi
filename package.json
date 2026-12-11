@@ -12,14 +12,18 @@
     "deploy": "node scripts/deploy.mjs"
   },
   "dependencies": {
+    "@mlc-ai/web-llm": "^0.2.89",
     "@tailwindcss/vite": "^4.3.5",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
+    "tesseract.js": "^7.0.0",
     "wanakana": "^5.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",

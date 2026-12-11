@@ -6,17 +6,25 @@ import { useEffect, useState } from 'react'
 //   #/revise        flashcards and quiz
 //   #/practice/tab  exercises
 //   #/credits       data sources and licences
+//   #/words, #/kanji/日, #/stats, #/print, #/write/日, #/read, #/tutor, #/share  tools
 export type Route =
   | { view: 'word'; word: string }
   | { view: 'learn'; topic: string }
   | { view: 'revise' }
   | { view: 'practice'; tab: string }
   | { view: 'credits' }
+  | { view: Page; arg: string }
+
+/** Pages addressed as #/<page>/<arg>. */
+export const PAGES = ['words', 'kanji', 'stats', 'print', 'write', 'read', 'tutor', 'share'] as const
+export type Page = (typeof PAGES)[number]
 
 function read(): Route {
   const h = window.location.hash
   if (h.startsWith('#/revise')) return { view: 'revise' }
   if (h.startsWith('#/credits')) return { view: 'credits' }
+  const page = h.match(/^#\/([a-z]+)\/?(.*)$/)
+  if (page && (PAGES as readonly string[]).includes(page[1])) return { view: page[1] as Page, arg: decodeURIComponent(page[2]) }
   const practice = h.match(/^#\/practice\/?(.*)$/)
   if (practice) return { view: 'practice', tab: decodeURIComponent(practice[1]) }
   const learn = h.match(/^#\/learn\/?(.*)$/)

@@ -20,6 +20,27 @@ import { goWord, useRoute } from './lib/route'
 const Learn = lazy(() => import('./components/learn/Learn').then((m) => ({ default: m.Learn })))
 const Revise = lazy(() => import('./components/Revise').then((m) => ({ default: m.Revise })))
 const Practice = lazy(() => import('./components/practice/Practice').then((m) => ({ default: m.Practice })))
+const PAGE_VIEWS = {
+  words: lazy(() => import('./components/mywords/MyWords').then((m) => ({ default: m.MyWords }))),
+  kanji: lazy(() => import('./components/kanji/KanjiPage').then((m) => ({ default: m.KanjiPage }))),
+  stats: lazy(() => import('./components/stats/Stats').then((m) => ({ default: m.Stats }))),
+  print: lazy(() => import('./components/print/Print').then((m) => ({ default: m.Print }))),
+  write: lazy(() => import('./components/write/Write').then((m) => ({ default: m.Write }))),
+  read: lazy(() => import('./components/reader/Reader').then((m) => ({ default: m.Reader }))),
+  tutor: lazy(() => import('./components/tutor/Tutor').then((m) => ({ default: m.Tutor }))),
+  share: lazy(() => import('./components/share/Share').then((m) => ({ default: m.Share }))),
+}
+
+const TOOLS: [string, string, string][] = [
+  ['#/words', '単語帳', 'My words'],
+  ['#/kanji/', '漢字', 'Kanji explorer'],
+  ['#/write/', '書く', 'Writing practice'],
+  ['#/read', '読む', 'Reader'],
+  ['#/stats', '記録', 'Your stats'],
+  ['#/print', '印刷', 'Print worksheets'],
+  ['#/tutor', '先生', 'AI tutor'],
+  ['#/learn/travel', '旅行', 'Travel phrases'],
+]
 
 const EXAMPLES = ['taberu', 'arigatou', 'sensei', 'ko-hi-', 'sumimasen', 'kitte']
 
@@ -70,7 +91,11 @@ export default function App() {
       <Suspense fallback={<p className="py-10 text-center text-muted">Loading…</p>}>
         {route.view === 'learn' && <Learn topic={route.topic} />}
         {route.view === 'revise' && <Revise />}
-        </Suspense>
+        {'arg' in route && (() => {
+          const View = PAGE_VIEWS[route.view]
+          return <View arg={route.arg} />
+        })()}
+      </Suspense>
       {route.view === 'credits' && <Credits />}
       {route.view === 'practice' && <Practice tab={route.tab} />}
 
@@ -99,6 +124,14 @@ export default function App() {
                   <a href="#/revise" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">Revise kana &amp; kanji</a>
                   <a href="#/practice" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">Practice</a>
                 </div>
+                <nav aria-label="Tools" className="mx-auto mt-6 grid max-w-2xl grid-cols-2 gap-2 text-left text-sm sm:grid-cols-4">
+                  {TOOLS.map(([href, jp, en]) => (
+                    <a key={href} href={href} className="rounded-2xl border border-line bg-card px-3 py-2 hover:border-ink">
+                      <span className="block font-display text-base text-ink">{jp}</span>
+                      <span className="text-muted">{en}</span>
+                    </a>
+                  ))}
+                </nav>
               </section>
             )}
 
