@@ -13,8 +13,8 @@
 // - Fonts: self-hosted slices (/fonts/*.woff2) cache-first on demand, fonts.css in the shell;
 //   Google theme fonts stale-while-revalidate. Other hosts (tesseract / web-llm CDNs) are not touched.
 // The page (src/lib/offline.ts) reloads itself gracefully when a new version takes over.
-const BUILD = '75d7ea2db4'
-const ASSETS = ["./assets/index-Dc0qZc0l.js","./assets/index-Tem55-5E.css","./assets/anki-CvsdD74v.js","./assets/browser-BGqcr2Vl.js","./assets/DrawPad-nwuxsAh4.js","./assets/DrawSearch-CVRYhhLp.js","./assets/kanjiDeck-DhI4_JqO.js","./assets/KanjiPage-mO0awFaS.js","./assets/Learn-DdmY8KeL.js","./assets/Manual-BnB1_nS9.js","./assets/MyWords-DCXTvt7B.js","./assets/notes-DEJE7I1G.js","./assets/Practice-CF72_F3I.js","./assets/practice-ClVsN3DW.js","./assets/Print-C0XwrO8w.js","./assets/Quest-D-jXwwP7.js","./assets/Reader-BnXBRku4.js","./assets/Revise-BpVQbxKa.js","./assets/Scene-CMKz6Qgl.css","./assets/Scene-CW5Lyvzw.js","./assets/Share-CK_zwW8J.js","./assets/Stats-DzKWmbMs.js","./assets/StrokeOrder-DiwJ8tbP.js","./assets/Tutor-DRCJ-yqM.js","./assets/ui-DzJbfvuT.js","./assets/Write-D41h6Jmu.js"]
+const BUILD = 'bb83a8e61d'
+const ASSETS = ["./assets/index-DSCUia8V.js","./assets/index-Tem55-5E.css","./assets/anki-qhrmpwGe.js","./assets/browser-BTTnrpwU.js","./assets/DrawPad-CcXxq1di.js","./assets/DrawSearch-BmdZw_xH.js","./assets/kanjiDeck-DhI4_JqO.js","./assets/KanjiPage-DY8JXn9F.js","./assets/Learn-xn2wLvPD.js","./assets/Manual-yt4E8Zes.js","./assets/MyWords-DQ1hmhoV.js","./assets/notes-DQ-9y1Gk.js","./assets/practice-D7QUVF0M.js","./assets/Practice-qxsHPA-h.js","./assets/Print-Byr3OPbP.js","./assets/Quest-BcbzMOiQ.js","./assets/Reader-wJJCEQIr.js","./assets/Revise-CydJ1HJm.js","./assets/Scene-CMKz6Qgl.css","./assets/Scene-Doewn_It.js","./assets/Share-Dqrko91E.js","./assets/Stats-DZKcRdB7.js","./assets/StrokeOrder-DCQfqkWp.js","./assets/Tutor-BtMgZ2U-.js","./assets/ui-iQhDXrup.js","./assets/Write-BiJXsr9O.js"]
 const CORE_DATA = ["./data/meta.json","./data/kanji.json","./data/strokes-kana.json","./data/vocab-n5.json","./data/words/index.json"]
 
 const SHELL_CACHE = `nn-shell-${BUILD}`
