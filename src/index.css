@@ -19,9 +19,9 @@
   --color-r-object: #a16207;    /* object: golden brown */
   --color-r-action: #047857;    /* action: green */
   --color-r-detail: #7c3aed;    /* when / where / how: violet */
-  --color-r-particle: #db2777;  /* particles: pink, also shown as a pill */
+  --color-r-particle: #be185d;  /* particles: pink, also shown as a pill (4.5:1 on its own tint) */
   --color-r-other: #0e7490;     /* calling out: teal */
-  --color-r-mark: #a8a29e;      /* punctuation: grey */
+  --color-r-mark: #78716c;      /* punctuation: grey (4.5:1 on the page) */
 }
 
 /*

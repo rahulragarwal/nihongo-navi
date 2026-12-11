@@ -39,6 +39,12 @@ function variants(kana: string): string[] {
   // Romaji doubles the vowel where katakana writes ー: biiru → ビール, koohii → コーヒー
   const dbl = toKatakana(kana).replace(/([ァ-ヶー])([アイウエオ])/g, (m, a: string, v: string) => (splitMora(toHiragana(a))[0]?.romaji.slice(-1) === toRomajiVowel(v) ? a + 'ー' : m))
   if (dbl !== toKatakana(kana)) out.unshift(dbl)
+  // …and kana spells an o-row long vowel with う, an e-row one with い: こうひい → コーヒー, けいき → ケーキ
+  const dbl2 = toKatakana(kana).replace(/([ァ-ヶー])([アイウエオ])/g, (m, a: string, v: string) => {
+    const pv = splitMora(toHiragana(a))[0]?.romaji.slice(-1), tv = toRomajiVowel(v)
+    return pv === tv || (pv === 'o' && tv === 'u') || (pv === 'e' && tv === 'i') ? a + 'ー' : m
+  })
+  if (dbl2 !== dbl && dbl2 !== toKatakana(kana)) out.splice(1, 0, dbl2)
   return [...new Set(out)]
 }
 

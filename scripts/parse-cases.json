@@ -258,5 +258,19 @@
  { "glossFor": [ "ため", "ため", "sake" ] },
  { "glossFor": [ "会い", "あい", "meet" ] },
  { "glossFor": [ "取り", "とり", "take" ] },
- { "glossFor": [ "しよう", "しよう", "do" ] }
+ { "glossFor": [ "しよう", "しよう", "do" ] },
+ { "q": "kireina hana", "route": "sentence", "seg": "きれい|な|花", "gloss": { "な": "links" }, "lit": "pretty · (describing) · flower" },
+ { "q": "genkina kodomo", "route": "sentence", "seg": "げんき|な|子供" },
+ { "q": "shinakereba naranai", "route": "sentence", "seg": "しなければならない", "base": { "しなければならない": "する" }, "gloss": { "しなければならない": "have to" } },
+ { "q": "ikanakereba narimasen", "route": "sentence", "seg": "行かなければなりません", "base": { "行かなければなりません": "行く" } },
+ { "q": "watashi wa gakusei ja arimasen", "route": "sentence", "seg": "私|は|学生|じゃありません", "lit": "is not" },
+ { "q": "kare wa sensei ni homerareta", "route": "sentence", "seg": "彼|は|先生|に|褒められた", "gloss": { "褒められた": "passive" }, "notGloss": { "褒められた": "can" } },
+ { "q": "sushi ga taberareru", "route": "sentence", "gloss": { "食べられる": "can" } },
+ { "q": "食べられなかった", "route": "word", "first": "食べる", "viaBase": "食べる" },
+ { "q": "コーヒー", "route": "word", "first": "コーヒー" },
+ { "q": "ケーキ", "route": "word", "first": "ケーキ" },
+ { "q": "kouhii", "route": "word", "first": "コーヒー" },
+ { "q": "thank you", "route": "english", "en": "ありがとうございます" },
+ { "q": "good morning", "route": "english", "en": "おはようございます" },
+ { "q": "excuse me", "route": "english", "en": "すみません" }
 ]

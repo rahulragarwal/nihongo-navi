@@ -138,7 +138,8 @@ self.addEventListener('fetch', (e) => {
 
   if (url.pathname.startsWith(`${scope}assets/`)) {
     e.respondWith(caches.open(ASSET_CACHE).then(async (c) => {
-      const hit = await c.match(req)
+      // Hashed files are the same for every request, so a host's "Vary: Origin" must not cause a miss
+      const hit = await c.match(req, { ignoreVary: true })
       if (hit) return hit
       const res = await fetch(req)
       if (res.ok) { e.waitUntil(c.put(req, res.clone()).then(() => noteAssets([req.url]))) }

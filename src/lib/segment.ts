@@ -7,7 +7,7 @@ import { correctWord } from './fixup'
 
 const PARTICLES = new Set(['は', 'が', 'を', 'に', 'で', 'と', 'も', 'の', 'へ', 'か', 'ね', 'よ', 'や', 'わ', 'ぞ', 'さ', 'な',
   'から', 'まで', 'より', 'けど', 'だけ', 'しか', 'って', 'には', 'では', 'とは', 'へは', 'でも', 'にも'])
-const COPULA = new Set(['です', 'でした', 'だ', 'だった', 'でしょう', 'だろう', 'ではありません', 'じゃない', 'じゃありません', 'である', 'ます', 'ません', 'ました', 'かもしれません', 'かもしれない'])
+const COPULA = new Set(['です', 'でした', 'だ', 'だった', 'でしょう', 'だろう', 'ではありません', 'じゃない', 'じゃありません', 'じゃなかった', 'じゃないです', 'じゃありませんでした', 'ではない', 'ではなかった', 'ではありませんでした', 'である', 'ます', 'ません', 'ました', 'かもしれません', 'かもしれない'])
 // Long enough for a verb with its helper ending: 行かなければなりません
 const MAX = 16
 const GREETINGS = new Set(['今日は', '今晩は', 'こんにちは', 'こんばんは'])
@@ -22,10 +22,22 @@ function isWord(piece: string): Promise<boolean> {
   return p
 }
 
+const naAdj = new Map<string, Promise<boolean>>()
+/** Is this piece a な-adjective (きれい, 静か)? Then a な right after it is its noun link, not part of another word. */
+function isNaAdj(piece: string): Promise<boolean> {
+  let p = naAdj.get(piece)
+  if (!p) {
+    p = findWord(piece).then((r) => !r.via && r.entries.some((e) => /な-adjective/.test(e.pos))).catch(() => false)
+    naAdj.set(piece, p)
+  }
+  return p
+}
+
 /** Does this token need splitting? Only Japanese (or romaji) with no spaces that isn't already one word. */
 export async function needsSplit(token: string): Promise<boolean> {
   if (token.length < 3) return false
   const t = /[a-z]/i.test(token) ? toHiragana(token.toLowerCase()) : token
+  if (COPULA.has(t)) return false
   if (!isJapanese(t.replace(/[ー〜0-9０-９]/g, ''))) return false
   // Romaji with a long vowel left out (biiru → ビール) is one word, not 美 + いる
   if (/[a-z]/i.test(token) && !(await isWord(token)) && (await correctWord(t))) return false
@@ -54,6 +66,9 @@ export async function segment(token: string): Promise<string[]> {
   }
   const okAt = new Map<string, boolean>()
   await Promise.all(cands.map(async (c) => okAt.set(`${c.i}:${c.j}`, await c.ok)))
+  // きれい|な|花, not きれ|いな|花: a な-adjective right before な is slightly cheaper
+  const naAt = new Set<string>()
+  await Promise.all(cands.filter((c) => s[c.j] === 'な' && c.j - c.i >= 2).map(async (c) => { if (okAt.get(`${c.i}:${c.j}`) && (await isNaAdj(s.slice(c.i, c.j)))) naAt.add(`${c.i}:${c.j}`) }))
 
   // Cheapest split by dynamic programming.
   const best: { cost: number; from: number }[] = Array.from({ length: n + 1 }, () => ({ cost: Infinity, from: -1 }))
@@ -76,7 +91,7 @@ export async function segment(token: string): Promise<string[]> {
       if (grammar) cost = COPULA.has(piece) ? 0.9 : 1
       // ん rarely starts a word (なん|です, not な|んです)
       else if (piece.startsWith('ん') && okAt.get(`${i}:${j}`)) cost = 2.5
-      else if (okAt.get(`${i}:${j}`)) cost = piece.length === 1 && !/[㐀-鿿々]/.test(piece) ? 2.5 : 1
+      else if (okAt.get(`${i}:${j}`)) cost = piece.length === 1 && !/[㐀-鿿々]/.test(piece) ? 2.5 : naAt.has(`${i}:${j}`) ? 0.8 : 1
       else if (j === i + 1) cost = 6 // an unknown character stands alone
       else continue
       if (best[i].cost + cost < best[j].cost) best[j] = { cost: best[i].cost + cost, from: i }

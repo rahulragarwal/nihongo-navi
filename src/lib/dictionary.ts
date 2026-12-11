@@ -124,10 +124,16 @@ export function toEntryKey(kana: string): string {
 
 const KANJI = /[㐀-鿿豈-﫿々〆]/
 
+/** Every key of the word index starts with a hiragana; anything else (ー, 「, a, 1) has no file to fetch. */
+function hasShard(key: string): boolean {
+  const c = key.codePointAt(0) ?? 0
+  return c >= 0x3041 && c <= 0x3096
+}
+
 /** Entries whose reading is exactly `hiragana` (katakana is accepted too), most common first. */
 export async function lookup(hiragana: string): Promise<DictEntry[]> {
   const key = toEntryKey(hiragana)
-  if (!key) return []
+  if (!hasShard(key)) return []
   const shard = await getJson<Record<string, DictEntry[]>>((await wordFiles(key))[0], {})
   return shard[key] ?? []
 }
@@ -180,7 +186,7 @@ export async function loadKanji(): Promise<KanjiData[]> {
 /** Entries whose reading starts with `prefix` (hiragana), as [reading, entries] pairs. */
 export async function entriesStartingWith(prefix: string): Promise<[string, DictEntry[]][]> {
   const key = toEntryKey(prefix)
-  if (!key) return []
+  if (!hasShard(key)) return []
   const files = await wordFiles(key)
   const shards = await Promise.all(files.map((f) => getJson<Record<string, DictEntry[]>>(f, {})))
   return shards.flatMap((shard) => Object.entries(shard).filter(([k]) => k.startsWith(key)))

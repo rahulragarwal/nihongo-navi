@@ -123,6 +123,10 @@ const COPULA: Record<string, string> = {
   じゃありません: 'is not (polite)',
   ではありません: 'is not (formal)',
   じゃなかった: 'was not (casual)',
+  じゃありませんでした: 'was not (polite)',
+  ではない: 'is not (written)',
+  ではなかった: 'was not (written)',
+  ではありませんでした: 'was not (formal)',
   かもしれません: 'might be (polite)',
   かもしれない: 'might be',
 }
@@ -209,7 +213,17 @@ export async function findWord(text: string, opts: FindOpts = {}): Promise<{ ent
       const score = commonness(es) + coreRank(es[0].kana[0]) + (d.label === 'Stem' ? -0.5 : 0)
       if (!best || score > best.score) best = { entries: es, via: d, score }
     }
-    return best ? { entries: best.entries, via: best.via } : { entries: [] }
+    if (best) return { entries: best.entries, via: best.via }
+    // Two steps, e.g. 食べられなかった → 食べられる (past negative) → 食べる (can / passive).
+    for (const d of deinflect(text)) {
+      if (d.type !== 'ichidan' || d.aux) continue
+      for (const d2 of deinflect(d.base)) {
+        if (d2.aux) continue
+        const es = (await lookupForm(d2.base)).filter((e) => posFits(e.pos, d2.type))
+        if (es.length) return { entries: es, via: { ...d2, label: `${d2.label}, ${d.label}`, polite: d.polite } }
+      }
+    }
+    return { entries: [] }
   }
   // Keep ー as typed (コーヒー): toHiragana would spell the long vowel out (こうひい) and miss it
   const kana = /ー/.test(text) ? toEntryKey(text) : toHiragana(text)
@@ -281,6 +295,8 @@ export function tokens(input: string): string[] {
 }
 
 const PEOPLE = new Set(['友達', 'ともだち', '家族', '先生', '母', '父', '彼', '彼女', 'みんな', '誰', '妹', '弟', '姉', '兄', '子供', '友人'])
+/** A word for a person (友達, 先生, 彼…), by a short list and by its first meaning. */
+const isPerson = (w?: Word) => !!w && (PEOPLE.has(w.jp) || /\b(friend|person|people|mother|father|teacher|family|brother|sister|boyfriend|girlfriend|child|wife|husband|he|she|everyone|someone|boss|doctor|police)\b/.test(w.entry?.senses[0]?.gloss.join(' ') ?? ''))
 const isVerbish = (w: Word) => !!w.via || /verb|adjective/.test(w.entry?.pos ?? '')
 const MOTION = new Set(['いく', 'くる', 'かえる', '行く', '来る', '帰る'])
 
@@ -309,9 +325,32 @@ function joinCounters(parts: string[]): string[] {
   return out
 }
 
+const MUST_HEAD = /(なければ|なくては|なきゃ|なくちゃ)$/
+const MUST_TAIL = new Set(['ならない', 'なりません', 'いけない', 'いけません', 'ならなかった', 'なりませんでした'])
+/** Helper endings typed as separate words belong to the word before: "ja arimasen" is じゃありません, "shinakereba naranai" is one "must" form. */
+function joinHelpers(parts: string[]): string[] {
+  const out: string[] = []
+  for (const t of parts) {
+    const prev = out.at(-1)
+    if (prev !== undefined) {
+      const pk = toHiragana(prev), k = toHiragana(t)
+      if ((/^(じゃ|では)$/.test(pk) && COPULA[pk + k]) || (MUST_HEAD.test(pk) && MUST_TAIL.has(k))) { out[out.length - 1] = prev + t; continue }
+    }
+    out.push(t)
+  }
+  return out
+}
+
+/** The meaning shown for a word, with its form in brackets: "to eat (did, polite)". */
+function glossWith(meaning: string, via?: Deinflection): string {
+  if (!via) return meaning
+  const tag = via.en ? via.en.replace(/…-?(ing|ed)/g, '-$1').replace(/\s*…\s*/g, ' ').replace(/\s+([,)])/g, '$1').replace(/\s+/g, ' ').trim() : via.label.toLowerCase()
+  return `${meaning} (${tag}${via.polite && !/polite/.test(via.en) ? ', polite' : ''})`
+}
+
 export async function analyze(input: string): Promise<Analysis> {
   // Japanese typed without spaces (名前は何ですか) is split into words first.
-  const parts = await splitInput(joinCounters(tokens(input)))
+  const parts = await splitInput(joinHelpers(joinCounters(tokens(input))))
   const question = /[?？]\s*$/.test(input)
 
   const words: Word[] = await Promise.all(parts.map(async (t, i): Promise<Word> => {
@@ -341,7 +380,7 @@ export async function analyze(input: string): Promise<Analysis> {
       // Kana typed on a Japanese keyboard stays exactly as typed; romaji is shown in its usual writing
       jp: written_ || /[ぁ-ゟ゠-ヿ]/.test(t) ? t : via ? conjugatedJp(e, kana, via) : ownReading ? written(e) : kana,
       baseJp: via ? written(e) : undefined,
-      gloss: via ? `${meaning} (${via.en ? via.en.replace(/…-?(ing|ed)/g, '-$1').replace(/\s*…\s*/g, ' ').replace(/\s+([,)])/g, '$1').replace(/\s+/g, ' ').trim() : via.label.toLowerCase()}${via.polite && !/polite/.test(via.en) ? ', polite' : ''})` : meaning,
+      gloss: glossWith(meaning, via),
     }
   }))
 
@@ -363,6 +402,22 @@ export async function analyze(input: string): Promise<Analysis> {
     if (s) words[i] = s
   }
 
+  // な between a な-adjective and a noun links them (きれいな花); it is not the sentence-end な ("huh").
+  words.forEach((w, i) => {
+    const prev = words[i - 1], next = words[i + 1]
+    if (w.kind === 'particle' && w.jp === 'な' && next && next.kind !== 'particle' && /な-adjective/.test(prev?.entry?.pos ?? ''))
+      w.gloss = 'links a な-adjective to its noun: きれいな花 = "a pretty flower"'
+  })
+
+  // ichidan られる is both "can" and passive. After a person + に ("by …") it is the passive: 先生に褒められた.
+  words.forEach((w, i) => {
+    if (!w.via || !w.entry || !/^Can/.test(w.via.label) || (w.via.type !== 'ichidan' && w.via.type !== 'kuru')) return
+    const by = words.slice(0, i).some((x, j) => x.kind === 'particle' && x.jp === 'に' && isPerson(words[j - 1]))
+    if (!by) return
+    w.via = { ...w.via, label: w.via.label.replace(/^Can/, 'Passive'), en: 'passive: it is done to the subject' }
+    w.gloss = glossWith(meaningOf(w.entry), w.via)
+  })
+
   // Roles: a word takes its role from the particle after it; the end of the sentence is the action.
   let tail = words.length
   while (tail > 0 && (words[tail - 1].kind === 'particle' && ENDERS.has(words[tail - 1].jp))) tail--
@@ -375,7 +430,7 @@ export async function analyze(input: string): Promise<Analysis> {
   })
   // と joins nouns ("and") when a noun and a particle follow; otherwise it is "with" or quoting.
   // 友達と = "with a friend": with people, と usually means "with"
-  const person = (w?: Word) => !!w && (PEOPLE.has(w.jp) || /\b(friend|person|people|mother|father|teacher|family|brother|sister|boyfriend|girlfriend|child|wife|husband|he|she|everyone)\b/.test(w.entry?.senses[0]?.gloss.join(' ') ?? ''))
+  const person = isPerson
   const andAt = (j: number) => {
     const next = words[j + 1], after = words[j + 2]
     return words[j]?.jp === 'と' && next?.kind === 'word' && !isVerbish(next) && after?.kind === 'particle' && after.jp !== 'と' && !(person(words[j - 1]) && after.jp !== 'が' && after.jp !== 'は')
@@ -450,7 +505,7 @@ export function literalGloss(a: Analysis): string {
     か: '?', から: 'from', まで: 'until', ね: 'right?', よ: '!', や: 'and', より: 'than', けど: 'but', だけ: 'only', しか: 'only',
   }
   return a.words.map((w) => {
-    if (w.kind === 'particle') return w.jp === 'と' && /^"and"/.test(w.gloss) ? 'and' : PART[w.jp] ?? w.jp
+    if (w.kind === 'particle') return w.jp === 'と' && /^"and"/.test(w.gloss) ? 'and' : w.jp === 'な' && /^links/.test(w.gloss) ? '(describing)' : PART[w.jp] ?? w.jp
     if (w.kind === 'copula') return w.gloss.replace(/\s*\(.*\)$/, '')
     if (w.kind === 'unknown') return w.jp
     if (w.entry?.id.startsWith('num:')) return w.gloss.split(';')[0]

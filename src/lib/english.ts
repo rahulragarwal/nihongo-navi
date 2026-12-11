@@ -106,6 +106,22 @@ const PATTERNS: [RegExp, (x: string) => string, string][] = [
   [/^i don't understand$/, () => 'わかりません', "I don't understand"],
 ]
 
+// Set phrases that are not built from parts: the whole English phrase maps to one Japanese expression.
+const PHRASES: Record<string, [jp: string, kana: string]> = {
+  'thank you': ['ありがとうございます', 'ありがとうございます'], 'thank you very much': ['どうもありがとうございます', 'どうもありがとうございます'],
+  thanks: ['ありがとう', 'ありがとう'], hello: ['こんにちは', 'こんにちは'], 'good morning': ['おはようございます', 'おはようございます'],
+  'good afternoon': ['こんにちは', 'こんにちは'], 'good evening': ['こんばんは', 'こんばんは'], 'good night': ['おやすみなさい', 'おやすみなさい'],
+  goodbye: ['さようなら', 'さようなら'], 'see you': ['またね', 'またね'], 'see you later': ['またあとで', 'またあとで'], 'see you tomorrow': ['また明日', 'またあした'],
+  'excuse me': ['すみません', 'すみません'], sorry: ['ごめんなさい', 'ごめんなさい'], "i'm sorry": ['ごめんなさい', 'ごめんなさい'], 'i am sorry': ['ごめんなさい', 'ごめんなさい'],
+  "you're welcome": ['どういたしまして', 'どういたしまして'], 'you are welcome': ['どういたしまして', 'どういたしまして'],
+  'nice to meet you': ['はじめまして', 'はじめまして'], 'how are you': ['お元気ですか', 'おげんきですか'], "i'm fine": ['元気です', 'げんきです'],
+  'i understand': ['わかりました', 'わかりました'], 'i see': ['なるほど', 'なるほど'], cheers: ['乾杯', 'かんぱい'], welcome: ['ようこそ', 'ようこそ'],
+  'congratulations': ['おめでとうございます', 'おめでとうございます'], 'happy birthday': ['お誕生日おめでとうございます', 'おたんじょうびおめでとうございます'],
+  'help': ['助けて', 'たすけて'], 'help me': ['助けてください', 'たすけてください'], 'wait': ['待って', 'まって'], 'please wait': ['ちょっと待ってください', 'ちょっとまってください'],
+  'what time is it': ['今何時ですか', 'いまなんじですか'], 'what is your name': ['お名前は何ですか', 'おなまえはなんですか'], "what's your name": ['お名前は何ですか', 'おなまえはなんですか'],
+  'i love you': ['愛しています', 'あいしています'], 'let\'s go': ['行きましょう', 'いきましょう'], 'i don\'t know': ['わかりません', 'わかりません'],
+}
+
 const piece = (jp: string, kana = jp): EnPiece => ({ jp, kana })
 function built(pieces: EnPiece[], en: string, parts: string[], note?: string): EnSentence {
   const nice = en.replace(/\bi\b/g, 'I').replace(/^./, (c) => c.toUpperCase())
@@ -237,7 +253,8 @@ export async function searchEnglish(input: string): Promise<EnResult> {
   // Words to look up one by one: only the noun phrase when a pattern matched ("i would like water" → water)
   let content = text
 
-  const b = await buildSentence(text)
+  const phrase = PHRASES[text]
+  const b = phrase ? built([piece(phrase[0], phrase[1])], text, []) : await buildSentence(text)
   if (b) res.sentence = b
   else for (const [re, make, en] of PATTERNS) {
     const m = text.match(re)

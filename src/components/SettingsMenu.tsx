@@ -206,6 +206,9 @@ export function SettingsMenu() {
             <input type="checkbox" checked={s.autoSpeak} onChange={(e) => set({ autoSpeak: e.target.checked })} className="h-4 w-4 accent-ink" />
           </label>
 
+          <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new Event('nn:speech-help')) }}
+            className="mt-2 min-h-11 rounded-full border border-line px-4 py-1 text-sm hover:border-ink">🔊 No Japanese sound? Test and fix the voice</button>
+
           <H>Animation</H>
           <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 text-sm">
             <span>Background animation<span className="block text-xs text-muted">Moving scenery in the Animated themes. Off keeps the picture still.</span></span>

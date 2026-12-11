@@ -6,6 +6,7 @@ import { ErrorBoundary, StorageNotice } from './components/ErrorBoundary'
 import { registerServiceWorker } from './lib/offline'
 import { installClickSounds } from './lib/sfx'
 import { installTapToSpeak } from './lib/speech'
+import { SpeechHelp } from './components/SpeechHelp'
 
 // Text shared to the installed app (manifest share_target) arrives as ?text=…; show it on #/share.
 {
@@ -37,5 +38,6 @@ createRoot(document.getElementById('root')!).render(
       <App />
     </ErrorBoundary>
     <StorageNotice />
+    <SpeechHelp />
   </StrictMode>,
 )

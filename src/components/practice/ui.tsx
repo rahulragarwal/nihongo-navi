@@ -135,6 +135,7 @@ export function NoVoiceNote({ extra }: { extra?: string }) {
         {canSpeak ? 'Your device has text-to-speech but no Japanese voice installed, so playback may be silent or sound wrong.' : 'This browser can\'t play speech.'}
         {extra ? ` ${extra}` : ''} To add a voice, install Japanese in your device's language or speech settings (on phones: Text-to-speech settings), then reload.
       </p>
+      <button type="button" onClick={() => window.dispatchEvent(new Event('nn:speech-help'))} className="mt-2 min-h-11 rounded-full border border-line bg-card px-4 py-1 hover:border-ink">Show me how</button>
     </div>
   )
 }

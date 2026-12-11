@@ -179,7 +179,7 @@ export default function App() {
       {/* Animated scenery themes draw behind the page; nothing for the other themes. */}
       <SceneLayer />
       <header className="flex flex-wrap items-center gap-2 py-3 [[data-size=xl]_&]:gap-1.5 sm:gap-3 sm:py-5 print:hidden">
-        <a href="#/" className="mr-auto flex min-w-0 items-baseline gap-2" aria-label={t('日本語ナビ home')}>
+        <a href="#/" className="mr-auto flex min-w-0 items-baseline gap-2" aria-label={`日本語ナビ nihongo-navi: ${t('日本語ナビ home')}`}>
           <Wave text="日本語ナビ" play={home} className="font-display text-2xl font-extrabold whitespace-nowrap [[data-size=xl]_&]:text-xl" />
           <span className="hidden text-sm text-muted md:inline">nihongo-navi</span>
         </a>
