@@ -27,7 +27,7 @@ export function SearchBar({ value, onChange, onCommit }: Props) {
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholder="Type romaji: taberu, arigatou, ko-hi-"
+        placeholder="Type a word or sentence: taberu"
         aria-label="Japanese word in romaji or kana"
         autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="search"
         className="min-w-0 flex-1 bg-transparent py-2 text-xl outline-none placeholder:text-muted/70"

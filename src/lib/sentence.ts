@@ -81,7 +81,7 @@ const ENDERS = new Set(['か', 'ね', 'よ', 'わ', 'な', 'ぞ', 'さ'])
 
 /** です and its family: what each form is, and its partners. */
 export const COPULA_FORMS: Record<string, string> = {
-  です: 'polite form of だ ("to be") · past: でした · not: じゃありません / じゃないです · very formal: でございます · historically shortened from であります / でございます',
+  です: 'polite form of だ ("to be") · past: でした · not: じゃありません / じゃないです · very formal: でございます',
   だ: 'casual form of です · past: だった · not: じゃない · written: である',
   でした: 'polite past of です ("was") · casual: だった · not: じゃありませんでした',
   だった: 'casual past of だ ("was") · polite: でした',

@@ -28,7 +28,7 @@ export function ProgressPanel() {
             <p className="text-xs text-muted">{s.xp} XP</p>
           </div>
         )}
-        <div className="min-w-40 flex-1">
+        <div className="order-last w-full sm:order-none sm:w-auto sm:min-w-40 sm:flex-1">
           <p className="flex justify-between text-sm"><span>Today</span><b>{s.done} / {s.goal}{s.done >= s.goal && ' ✓'}</b></p>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-faint"><div className="h-full bg-r-action transition-all" style={{ width: `${pct}%` }} /></div>
           {game && (
@@ -44,7 +44,7 @@ export function ProgressPanel() {
             ))}
           </p>
         </div>
-        <div className="flex h-12 items-end gap-1" aria-label="Last 7 days">
+        <div className="ml-auto flex h-12 items-end gap-1 sm:ml-0" aria-label="Last 7 days">
           {s.last7.map((d) => (
             <div key={d.day} title={`${d.day}: ${d.n}`} className="flex w-3 flex-col items-center justify-end">
               <div className={`w-full rounded-sm ${d.n >= s.goal ? 'bg-r-action' : d.n ? 'bg-muted/60' : 'bg-faint'}`} style={{ height: `${Math.max(8, (d.n / max) * 40)}px` }} />
@@ -91,7 +91,7 @@ export function StreakChip() {
   return (
     <a href="#/revise" title={`${s.streak}-day streak · today ${s.done}/${s.goal}${game ? ` · level ${s.level}` : ''}`}
       className="flex h-9 items-center gap-1 rounded-full border border-line bg-card px-2.5 text-sm hover:border-ink">
-      <span aria-hidden>🔥</span><b>{s.streak}</b>
+      <span aria-hidden>🔥</span><b>{s.streak}</b><span className="text-xs text-muted">{s.streak === 1 ? 'day' : 'days'}</span>
       {game && <span className="ml-1 hidden rounded-full bg-faint px-1.5 text-xs font-bold sm:inline">Lv {s.level}</span>}
     </a>
   )

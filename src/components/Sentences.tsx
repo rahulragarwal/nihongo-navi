@@ -34,7 +34,7 @@ export function Sentences({ items, onGuide }: { items: Sentence[]; onGuide: () =
             <input type="checkbox" checked={settings.meanings} onChange={(e) => setSettings({ meanings: e.target.checked })} className="accent-ink" />
             Meanings
           </label>
-          <div role="tablist" aria-label="Sentence view" className="flex max-w-full overflow-x-auto rounded-full border border-line bg-card p-0.5 [scrollbar-width:none]">
+          <div role="tablist" aria-label="Sentence view" className="flex flex-wrap rounded-2xl border border-line bg-card p-0.5 sm:flex-nowrap sm:rounded-full">
             {MODES.map((m) => (
               <button key={m.key} role="tab" aria-selected={mode === m.key} title={m.hint} onClick={() => setMode(m.key)}
                 className={`shrink-0 rounded-full px-3 py-1 text-sm whitespace-nowrap transition ${mode === m.key ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`}>

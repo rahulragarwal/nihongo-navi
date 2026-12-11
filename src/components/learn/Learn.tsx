@@ -74,8 +74,8 @@ export function Learn({ topic }: { topic: string }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
       {/* Topic list: sidebar on desktop, scrollable strip on phones */}
-      <nav className="-mx-3 overflow-x-auto px-3 lg:mx-0 lg:px-0">
-        <ol className="flex gap-1.5 lg:sticky lg:top-24 lg:flex-col">
+      <nav className="nn-fade-x -mx-3 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:px-0">
+        <ol className="flex gap-1.5 pr-10 lg:sticky lg:top-24 lg:flex-col lg:pr-0">
           {TOPICS.map((x, n) => (
             <li key={x.key} className={`shrink-0 ${n === PATH ? 'lg:mt-3 lg:border-t lg:border-line lg:pt-3' : ''}`}>
               <button onClick={() => goLearn(x.key)}

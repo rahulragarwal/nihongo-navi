@@ -56,7 +56,7 @@ export function SentenceView({ input }: { input: string }) {
       </section>
 
       <section>
-        <div role="tablist" aria-label="Sentence view" className="flex max-w-full overflow-x-auto rounded-full border border-line bg-card p-0.5 [scrollbar-width:none] sm:inline-flex">
+        <div role="tablist" aria-label="Sentence view" className="flex flex-wrap rounded-2xl border border-line bg-card p-0.5 sm:inline-flex sm:flex-nowrap sm:rounded-full">
           {TABS.map((t) => (
             <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
               className={`shrink-0 rounded-full px-3 py-1 text-sm whitespace-nowrap transition ${tab === t.key ? 'bg-ink text-card' : 'text-muted hover:text-ink'}`}>
@@ -77,8 +77,8 @@ export function SentenceView({ input }: { input: string }) {
                     <span lang="ja" className={`font-display text-xl font-extrabold ${color}`}>{w.jp}</span>
                     <span className="text-xs font-medium text-ink">{soundOf(w.jp, w.reading, w.role === 'particle' ? 'particle' : undefined) || w.typed}</span>
                     <span className="max-w-40 text-xs leading-snug text-muted">{w.gloss}</span>
-                    {w.short && <span className="max-w-40 text-[11px] leading-snug">short for <b lang="ja" className="font-display">{w.short.full}</b></span>}
-                    {w.forms && <span lang="ja" className="max-w-48 text-[11px] leading-snug text-muted">{w.forms}</span>}
+                    {w.short && <span className="max-w-56 text-xs leading-snug">short for <b lang="ja" className="font-display">{w.short.full}</b></span>}
+                    {w.forms && <span lang="ja" className="max-w-56 border-t border-line pt-1 text-xs leading-snug text-muted">{w.forms}</span>}
                     <span className={`mt-auto pt-1 text-[10px] font-bold tracking-wide uppercase ${color}`}>{w.kind === 'particle' ? 'particle' : r.label}</span>
                   </>
                 )
@@ -106,7 +106,7 @@ export function SentenceView({ input }: { input: string }) {
           <p className="mt-1 text-sm text-muted">Casual Japanese clips long words and phrases; the full form is the formal or written one.</p>
           <ul className="mt-3 space-y-2">
             {shorts.map((w, i) => (
-              <li key={i} className="grid grid-cols-[auto_1fr] items-baseline gap-x-3">
+              <li key={i} className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,16rem)_1fr] sm:items-baseline">
                 <span lang="ja" className="font-display text-lg font-extrabold">{w.jp} <span className="text-muted">←</span> {w.short!.full}</span>
                 <span className="text-sm text-muted">{w.short!.note}</span>
               </li>

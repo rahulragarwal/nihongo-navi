@@ -47,8 +47,8 @@ export function Practice({ tab }: { tab: string }) {
 
   return (
     <div>
-      <nav className="-mx-3 overflow-x-auto px-3">
-        <ul className="flex gap-1.5">
+      <nav className="nn-fade-x -mx-3 overflow-x-auto px-3 [scrollbar-width:none]">
+        <ul className="flex gap-1.5 pr-10 sm:pr-0">
           <li className="shrink-0"><button onClick={() => go('')} className="rounded-full border border-line bg-card px-3 py-1.5 text-sm text-muted hover:text-ink">← All</button></li>
           {TABS.map((x) => (
             <li key={x.key} className="shrink-0">

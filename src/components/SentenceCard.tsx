@@ -94,7 +94,7 @@ function useGlosses(segs: Seg[], on: boolean): string[] | null {
 
 /** Meaning under a word; an empty slot keeps the line level. */
 function Gloss({ text }: { text: string }) {
-  return <span title={text} className="pointer-events-none mb-0.5 h-4 max-w-[9rem] truncate font-sans text-[11px] leading-4 font-normal whitespace-nowrap text-muted italic">{text}</span>
+  return <span title={text} className="pointer-events-none mb-0.5 h-4 max-w-[8rem] truncate px-px font-sans text-xs leading-4 font-normal whitespace-nowrap text-muted">{text}</span>
 }
 
 /** Romaji under a word; an empty slot keeps the line level. */

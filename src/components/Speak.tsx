@@ -4,8 +4,8 @@ import { canSpeak, speak } from '../lib/speech'
 export function Speak({ text, size = 'md', slow = true }: { text: string; size?: 'sm' | 'md'; slow?: boolean }) {
   if (!canSpeak || !text) return null
   const cls = size === 'sm'
-    ? 'h-7 min-w-7 text-sm'
-    : 'h-9 min-w-9 text-base'
+    ? 'h-10 min-w-10 text-base sm:h-7 sm:min-w-7 sm:text-sm'
+    : 'h-11 min-w-11 text-base sm:h-9 sm:min-w-9'
   return (
     <span className="inline-flex shrink-0 gap-1 align-middle">
       <button type="button" onClick={(e) => { e.stopPropagation(); speak(text) }} aria-label={`Listen: ${text}`} title="Listen"

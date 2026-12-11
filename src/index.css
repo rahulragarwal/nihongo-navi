@@ -358,3 +358,8 @@ ruby rt { font-family: var(--font-sans); font-size: 0.45em; color: var(--color-m
 @media (max-width: 639px) {
   [data-theme="8bit"] nav a { font-size: 8px; padding-left: 0.35rem; padding-right: 0.35rem; }
 }
+
+/* Scrollable chip rows on phones fade out at the right edge, so it's clear there is more */
+@media (max-width: 1023px) {
+  .nn-fade-x { mask-image: linear-gradient(to right, #000 82%, transparent); }
+}

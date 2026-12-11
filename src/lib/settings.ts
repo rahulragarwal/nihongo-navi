@@ -6,7 +6,9 @@ export type Palette = 'standard' | 'cb'
 export type Settings = { mode: ModeSetting; theme: Theme; palette: Palette; game: boolean; romaji: boolean; meanings: boolean }
 
 const KEY = 'nihongo-navi:settings'
-const DEFAULTS: Settings = { mode: 'system', theme: 'neutral', palette: 'standard', game: true, romaji: false, meanings: true }
+const DEFAULTS: Settings = { mode: 'system', theme: 'neutral', palette: 'standard', game: true, romaji: false,
+  // Meanings under every word crowd a phone screen; one tap turns them on.
+  meanings: typeof window === 'undefined' || window.matchMedia('(min-width: 640px)').matches }
 
 export type ThemeInfo = {
   key: Theme

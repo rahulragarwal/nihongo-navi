@@ -7,6 +7,7 @@ import { Result } from './components/Result'
 import { Credits } from './components/Credits'
 import { DictView } from './components/DictView'
 import { Wave } from './components/Wave'
+import { ColourDemo } from './components/ColourDemo'
 import { SearchBar } from './components/SearchBar'
 import { Sentences } from './components/Sentences'
 import { SettingsMenu } from './components/SettingsMenu'
@@ -92,6 +93,7 @@ export default function App() {
                     <button key={w} onClick={() => pick(w)} className="rounded-full border border-line bg-card px-3 py-1 hover:border-ink">{w}</button>
                   ))}
                 </div>
+                <ColourDemo onTry={pick} />
                 <div className="mt-8 flex flex-wrap justify-center gap-2 text-sm">
                   <a href="#/learn/" className="rounded-full bg-ink px-4 py-2 text-card">Start the 10-step path →</a>
                   <a href="#/revise" className="rounded-full border border-line bg-card px-4 py-2 hover:border-ink">Revise kana &amp; kanji</a>
