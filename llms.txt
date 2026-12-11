@@ -1,0 +1,27 @@
+# Nihongo Navi (日本語ナビ)
+
+> Free, open-source Japanese learning web app. Type a word in romaji, kana or kanji to see hiragana, katakana and kanji, meanings, pitch accent, how common it is and whether it belongs to daily talk or formal writing, with colour-coded example sentences. Works offline in the browser; no account needed.
+
+App: https://rahulragarwal.github.io/nihongo-navi/
+Source: https://github.com/rahulragarwal/nihongo-navi
+
+## What it does
+
+- Dictionary: about 22,000 common Japanese words (JMdict) and 19,000 example sentences (Tatoeba), searchable by romaji, kana or kanji.
+- Sentences are colour-coded by role (topic, object, action, time/place, particle) with furigana and optional romaji. Views show Japanese word order, what can be dropped in speech, the casual spoken form, and several ways to say a sentence from formal keigo to slang.
+- Learning path: hiragana and katakana, word order, aizuchi, particles, keigo, numbers and counters, conjugation, set phrases, questions, speaking. Extra topics: grammar patterns, time and dates, katakana for foreign sounds, pitch accent, social rules, typing Japanese.
+- Revision: spaced-repetition flashcards for hiragana, katakana and JLPT N5/N4 kanji with stroke-order animation and memory stories.
+- Practice: particle quiz, sentence builder, listening, translation, graded reading.
+- Themes (including dark mode and a colour-blind-safe palette), streaks, XP and badges, installable as an offline app (PWA).
+
+## Good for
+
+Beginners and JLPT N5–N4 learners who want to understand how Japanese sentences are built, not only what words mean.
+
+## Links inside the app
+
+- Look up a word: https://rahulragarwal.github.io/nihongo-navi/#/word/taberu
+- Learning path: https://rahulragarwal.github.io/nihongo-navi/#/learn/
+- Revise kana and kanji: https://rahulragarwal.github.io/nihongo-navi/#/revise
+- Practice: https://rahulragarwal.github.io/nihongo-navi/#/practice
+- Data credits and licences: https://rahulragarwal.github.io/nihongo-navi/#/credits

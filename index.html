@@ -7,13 +7,49 @@
     <link rel="apple-touch-icon" href="/nihongo-navi/icons/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f6f1e7" />
-    <meta name="description" content="Type Japanese in romaji and see hiragana, katakana, kanji, particles and how the word is used." />
+    <meta name="description" content="Free Japanese learning app: type romaji to get hiragana, katakana and kanji, see colour-coded example sentences with particles, word order and casual vs formal forms, and revise kana and JLPT N5/N4 kanji with spaced repetition. Works offline, no sign-up." />
+    <meta name="keywords" content="learn Japanese, Japanese dictionary, romaji to hiragana, romaji to katakana, kanji, JLPT N5, JLPT N4, Japanese particles, Japanese word order, keigo, hiragana chart, katakana chart, kanji stroke order, Japanese flashcards, spaced repetition, pitch accent, 日本語" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://rahulragarwal.github.io/nihongo-navi/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nihongo Navi" />
+    <meta property="og:title" content="Nihongo Navi (日本語ナビ) – learn Japanese words, sentences and kanji" />
+    <meta property="og:description" content="Free Japanese learning app: type romaji to get hiragana, katakana and kanji, see colour-coded example sentences with particles, word order and casual vs formal forms, and revise kana and JLPT N5/N4 kanji with spaced repetition. Works offline, no sign-up." />
+    <meta property="og:url" content="https://rahulragarwal.github.io/nihongo-navi/" />
+    <meta property="og:image" content="https://rahulragarwal.github.io/nihongo-navi/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Nihongo Navi (日本語ナビ) – learn Japanese" />
+    <meta name="twitter:description" content="Free Japanese learning app: type romaji to get hiragana, katakana and kanji, see colour-coded example sentences with particles, word order and casual vs formal forms, and revise kana and JLPT N5/N4 kanji with spaced repetition. Works offline, no sign-up." />
+    <meta name="twitter:image" content="https://rahulragarwal.github.io/nihongo-navi/og.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Nihongo Navi",
+        "alternateName": "日本語ナビ",
+        "url": "https://rahulragarwal.github.io/nihongo-navi/",
+        "description": "Free Japanese learning app: type romaji to get hiragana, katakana and kanji, see colour-coded example sentences with particles, word order and casual vs formal forms, and revise kana and JLPT N5/N4 kanji with spaced repetition. Works offline, no sign-up.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any (web browser)",
+        "inLanguage": ["en", "ja"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "educationalLevel": "Beginner",
+        "teaches": ["Hiragana", "Katakana", "Kanji", "Japanese particles", "Japanese word order", "Keigo (polite Japanese)", "Japanese verb conjugation", "Japanese numbers", "Pitch accent"],
+        "sameAs": ["https://github.com/rahulragarwal/nihongo-navi"]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
-    <title>nihongo-navi</title>
+    <title>Nihongo Navi (日本語ナビ) – Learn Japanese: romaji to hiragana, katakana &amp; kanji</title>
+    <style>html.js #seo{display:none}</style>
     <script>
       // Apply saved theme before first paint (no light flash in dark mode).
+      document.documentElement.classList.add('js')
       try {
         var s = JSON.parse(localStorage.getItem('nihongo-navi:settings') || '{}')
         var m = s.mode || 'system'
@@ -30,6 +66,33 @@
     <link rel="stylesheet" crossorigin href="/nihongo-navi/assets/index-o01vQjsm.css">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown to crawlers and browsers without JavaScript; the app replaces it on load. -->
+      <main id="seo" style="max-width:48rem;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6">
+        <h1>Nihongo Navi (日本語ナビ): learn Japanese words, sentences and kanji</h1>
+        <p>Free Japanese learning app: type romaji to get hiragana, katakana and kanji, see colour-coded example sentences with particles, word order and casual vs formal forms, and revise kana and JLPT N5/N4 kanji with spaced repetition. Works offline, no sign-up.</p>
+        <h2>Look up any Japanese word</h2>
+        <p>Type a word in romaji (for example <em>taberu</em>, <em>arigatou</em> or <em>ko-hi-</em>), kana or kanji. See it in hiragana, katakana and kanji, its meanings, pitch accent, how common it is, and whether it belongs to daily talk or formal writing. Over 22,000 common words from JMdict and 19,000 example sentences from Tatoeba.</p>
+        <h2>Understand every sentence</h2>
+        <p>Example sentences are colour-coded by role: topic, object, action, time and place, and particles such as は, が, を, に and で. Switch views to see Japanese word order, what can be dropped when speaking, the casual spoken version, and several ways to say the same thing from formal keigo to slang. Furigana and romaji help beginners read along.</p>
+        <h2>A 10-step learning path</h2>
+        <ul>
+          <li>Hiragana and katakana charts with audio</li>
+          <li>Japanese word order (subject–object–verb)</li>
+          <li>Aizuchi: listening responses like そうですね</li>
+          <li>Particles explained with English comparisons</li>
+          <li>Keigo: polite, honorific and humble Japanese</li>
+          <li>Numbers and counters</li>
+          <li>Verb and adjective conjugation</li>
+          <li>Useful chunks and set phrases</li>
+          <li>Asking questions</li>
+          <li>Speaking practice with recording</li>
+        </ul>
+        <p>Go further with grammar patterns, telling the time and dates, katakana for foreign sounds, pitch accent, social rules and typing Japanese.</p>
+        <h2>Revise and practise</h2>
+        <p>Spaced-repetition flashcards for hiragana, katakana and JLPT N5 and N4 kanji, with stroke order animations and memory stories. Practice particle quizzes, a sentence builder, listening, translation and graded reading.</p>
+        <p>Free, open source, works offline and needs no account. <a href="https://github.com/rahulragarwal/nihongo-navi">Source on GitHub</a>.</p>
+      </main>
+    </div>
   </body>
 </html>
