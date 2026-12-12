@@ -13,8 +13,8 @@
 // - Fonts: self-hosted slices (/fonts/*.woff2) cache-first on demand, fonts.css in the shell;
 //   Google theme fonts stale-while-revalidate. Other hosts (tesseract / web-llm CDNs) are not touched.
 // The page (src/lib/offline.ts) reloads itself gracefully when a new version takes over.
-const BUILD = 'feda084fcc'
-const ASSETS = ["./assets/index-BiKkjOcJ.js","./assets/index-C4zrRXH1.css","./assets/anki-Cl9z62w4.js","./assets/Book-D1-X_ywF.js","./assets/browser-CiFwNKaR.js","./assets/contentIndex-5ePenkL2.js","./assets/DrawPad-9_veSzmj.js","./assets/DrawSearch-BPzU6ey0.js","./assets/kanjiDeck-DhI4_JqO.js","./assets/KanjiPage-Jq4cvDlF.js","./assets/Learn-qFwkELHW.js","./assets/Manual-DeGavF5_.js","./assets/MyWords-DR4KtL05.js","./assets/notes-DSVz32tf.js","./assets/practice-D712VLgT.js","./assets/Practice-DIWjYYMJ.js","./assets/Print-Ww7Awm3_.js","./assets/Quest-BZ7jR0hI.js","./assets/Reader-C97_jRNH.js","./assets/Revise-BYk0-al5.js","./assets/Scene-CMKz6Qgl.css","./assets/Scene-NjhcVv6Y.js","./assets/Share-CnFv-900.js","./assets/Stats-D6RgYzCb.js","./assets/StrokeOrder-YA0yPjGt.js","./assets/travel-ChghthGp.js","./assets/Tutor-CAiuTUn8.js","./assets/ui-ClApN1r3.js","./assets/Write-DToFaWHl.js"]
+const BUILD = '805229d44a'
+const ASSETS = ["./assets/index-DKPR772n.js","./assets/index-N6KMlVUO.css","./assets/anki-DA8ny4fG.js","./assets/Book-DatRoGaL.js","./assets/browser-Cwz991vb.js","./assets/contentIndex-aBX9mVIf.js","./assets/DrawPad-WQuve_tV.js","./assets/DrawSearch-Dx-ftSWf.js","./assets/kanjiDeck-DhI4_JqO.js","./assets/KanjiPage-BtSWGCJ4.js","./assets/kuro-C-JAlYS7.js","./assets/Learn-DTF19_VY.js","./assets/Manual-C3GMk6TU.js","./assets/modelEngine-C6bp6tug.js","./assets/MyWords-C-uRyxG7.js","./assets/notes-DQTaMtAC.js","./assets/ocr-C8DPRSoT.js","./assets/Practice-BEaXkzgJ.js","./assets/practice-DyUEFng1.js","./assets/Print-T-a8o6m0.js","./assets/Quest-Cv-RMlyB.js","./assets/Reader-BEkWTxU7.js","./assets/Revise-DuVPADSf.js","./assets/Scene-BR2yY30d.js","./assets/Scene-CMKz6Qgl.css","./assets/Share-DoKhdPts.js","./assets/Stats-Dbk_iEIj.js","./assets/StrokeOrder-C3dcVvlY.js","./assets/travel-ChghthGp.js","./assets/tutor-BNGGTc4P.js","./assets/Tutor-DC0wsw2k.js","./assets/ui-dB8TdCY4.js","./assets/Write-bpozX6Yg.js"]
 const CORE_DATA = ["./data/meta.json","./data/kanji.json","./data/strokes-kana.json","./data/vocab-n5.json","./data/words/index.json"]
 
 const SHELL_CACHE = `nn-shell-${BUILD}`
@@ -160,8 +160,20 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
-  if (url.pathname.startsWith(`${scope}data/`)) {
+  if (url.pathname.startsWith(`${scope}data/`) || url.pathname.startsWith(`${scope}bank/`)) {
     staleWhileRevalidate(e, DATA_CACHE)
+    return
+  }
+
+  // The dictionary analyser (18 MB) never changes between app versions: fetch it once, then always from the cache.
+  if (url.pathname.startsWith(`${scope}kuromoji/`)) {
+    e.respondWith(caches.open(DATA_CACHE).then(async (c) => {
+      const hit = await c.match(req)
+      if (hit) return hit
+      const res = await fetch(req)
+      if (res.ok) e.waitUntil(c.put(req, res.clone()))
+      return res
+    }))
     return
   }
 

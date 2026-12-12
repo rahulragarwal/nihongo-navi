@@ -1,0 +1,7 @@
+kuromoji.js 0.1.2, Copyright 2014 Takuya Asano, Copyright 2010-2014 Atilika Inc. and contributors.
+Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
+The loader in kuromoji.js is modified here to skip unpacking when the server already unpacked the file.
+
+dict/ is built from mecab-ipadic-2.7.0-20070801 (IPADIC), Copyright 2000-2007 Nara Institute of
+Science and Technology; used under the IPADIC licence, which permits use, copying and redistribution
+provided this notice is kept. Full text: node_modules/kuromoji/NOTICE.md in the source package.

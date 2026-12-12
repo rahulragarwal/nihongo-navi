@@ -1,0 +1,6 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/src-BSAIcYwD.js","assets/index-DKPR772n.js","assets/index-N6KMlVUO.css"])))=>i.map(i=>d[i]);
+import{N as e,Sn as t,Tn as n}from"./index-DKPR772n.js";var r=t({recognizeJapanese:()=>s}),i=`\\u3000-\\u30ff\\u3400-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef々〆`;function a(e){let t=RegExp(`([${i}])[ \\t]+(?=[${i}])`,`g`),n=RegExp(`([${i}])\\n(?=[${i}])`,`g`);return e.replace(/\r/g,``).replace(/[ \t]+\n/g,`
+`).replace(t,`$1`).replace(t,`$1`).split(/\n{2,}/).map(e=>e.replace(n,`$1`)).join(`
+`).split(`
+`).map(e=>e.trim()).filter(Boolean).join(`
+`)}var o={"loading tesseract core":`Loading the reader`,"initializing tesseract":`Starting up`,"loading language traineddata":`Downloading the Japanese model`,"initializing api":`Getting ready`,"recognizing text":`Reading the text`};async function s(t,{vertical:r=!1,onProgress:i}={}){let{createWorker:s}=await e(async()=>{let{createWorker:e}=await import(`./src-BSAIcYwD.js`).then(e=>n(e.default,1));return{createWorker:e}},__vite__mapDeps([0,1,2])),c=await s(r?`jpn_vert`:`jpn`,1,{logger:e=>i?.({label:o[e.status]??e.status,progress:e.progress??0})});try{let{data:e}=await c.recognize(t);return a(e.text??``)}finally{await c.terminate()}}export{s as n,r as t};
