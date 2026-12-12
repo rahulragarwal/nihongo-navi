@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ROLE_ORDER, ROLES } from '../../data/roles'
 import { analyze, type Analysis } from '../../lib/sentence'
+import { bulkEngine } from '../../lib/engine'
 import { play } from '../../lib/sfx'
 import { canSpeak, speak } from '../../lib/speech'
 import { canTranslate } from '../../lib/translate'
@@ -51,7 +52,7 @@ export function Reader(_props: { arg: string }) {
     const todo = [...new Set(flat.map(forAnalysis))].filter((k) => !(k in cache))
     if (!todo.length) return
     let live = true
-    Promise.all(todo.map(async (k) => [k, await analyze(k)] as const)).then((done) => {
+    Promise.all(todo.map(async (k) => [k, await analyze(k, bulkEngine())] as const)).then((done) => {
       if (live) setCache((c) => ({ ...c, ...Object.fromEntries(done) }))
     })
     return () => { live = false }

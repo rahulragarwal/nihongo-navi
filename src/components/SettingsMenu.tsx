@@ -1,4 +1,5 @@
 import { translate, useT } from '../lib/i18n'
+import { ENGINES } from '../lib/engine'
 import { TransferPanel } from './share/TransferPanel'
 import { Sheet } from './Sheet'
 import { play } from '../lib/sfx'
@@ -194,6 +195,17 @@ export function SettingsMenu() {
             <span>Hide readings (furigana) for words and kanji you already know</span>
             <input type="checkbox" checked={s.fade} onChange={(e) => set({ fade: e.target.checked })} className="h-4 w-4 accent-ink" />
           </label>
+
+          <H>Sentence engine</H>
+          <p className="mt-1 text-xs text-muted">How a sentence you type is split into words. Sentences found in the app's checked bank are shown from the bank whichever you pick.</p>
+          <div role="radiogroup" aria-label="Sentence engine" className="mt-2 space-y-1.5">
+            {ENGINES.map((e) => (
+              <label key={e.key} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 text-sm ${s.engine === e.key ? 'border-ink' : 'border-line'}`}>
+                <input type="radio" name="nn-engine" checked={s.engine === e.key} onChange={() => set({ engine: e.key })} className="mt-1 h-4 w-4 accent-ink" />
+                <span><span className="font-medium">{e.label}</span><span className="block text-xs text-muted">{e.note}</span></span>
+              </label>
+            ))}
+          </div>
 
           <H>Sounds</H>
           <label className="mt-2 flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm sm:min-h-0">

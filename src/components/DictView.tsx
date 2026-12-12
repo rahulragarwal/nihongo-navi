@@ -7,6 +7,7 @@ import { formName } from '../lib/deinflect'
 import { convert, type Conversion } from '../lib/romaji'
 import { Result } from './Result'
 import { Sentences } from './Sentences'
+import { BankExamples } from './BankExamples'
 import { SentenceView } from './SentenceView'
 import { trySplit } from '../lib/segment'
 import { useAutoSpeak } from '../lib/speech'
@@ -31,7 +32,8 @@ function useAsync<T>(key: string, load: (key: string) => Promise<T>): T | undefi
   return res && res.key === key ? res.data : undefined
 }
 
-const splitOne = (t: string) => (t ? trySplit(t) : Promise.resolve(null))
+// Closing punctuation (。？！」) is not part of the word, so it must not stop a pasted sentence from splitting.
+const splitOne = (t: string) => { const bare = tokens(t).join(''); return bare ? trySplit(bare) : Promise.resolve(null) }
 const fixOne = (t: string) => correctWord(t)
 // Does English search find anything for this? (coffee, water: romaji turns them into nonsense kana)
 const hasEnglish = async (t: string) => {
@@ -184,6 +186,7 @@ function WordView({ conv, typed, onGuide }: { conv: Conversion; typed?: string; 
 
       {sentences && sentences.length > 0 && <Sentences items={sentences} onGuide={onGuide} />}
       {!sentences && d.sentences.length > 0 && <p className="text-sm text-muted">Loading example sentences…</p>}
+      <BankExamples key={`bank-${d.id}`} entryId={d.id} skip={d.sentences} />
     </>
   )
 }

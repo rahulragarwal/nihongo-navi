@@ -88,7 +88,8 @@ export async function segment(token: string): Promise<string[]> {
       // 今日は / 今晩は are greetings only on their own (今日は、… or the whole input); inside a
       // sentence they are 今日 + は (今日は雨です = "today it rains")
       if (GREETINGS.has(piece) && !(i === 0 && (j === n || /[、。！!,]/.test(s[j])))) continue
-      if (grammar) cost = COPULA.has(piece) ? 0.9 : 1
+      // A particle is slightly cheaper than a word, so 日本|の|映画 beats 日|本の|映画 on a tie
+      if (grammar) cost = COPULA.has(piece) ? 0.9 : 0.97
       // ん rarely starts a word (なん|です, not な|んです)
       else if (piece.startsWith('ん') && okAt.get(`${i}:${j}`)) cost = 2.5
       else if (okAt.get(`${i}:${j}`)) cost = piece.length === 1 && !/[㐀-鿿々]/.test(piece) ? 2.5 : naAt.has(`${i}:${j}`) ? 0.8 : 1

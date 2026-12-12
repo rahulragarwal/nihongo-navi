@@ -25,11 +25,11 @@ async function run2english(q: string) {
   return { route: 'english', sentence: e.sentence ?? null, words: e.words.map((w) => ({ en: w.en, jp: w.matches.map((m) => m.jp) })) }
 }
 
-async function run(q: string) {
+async function run(q: string, engine?: 'rules' | 'dict' | 'model') {
   const r = await route(q)
   if (r === 'english') return run2english(q)
   if (r === 'sentence') {
-    const a = await analyze(q)
+    const a = await analyze(q, engine)
     const v = variantsOf(a)
     return {
       route: r, jp: a.jp, lit: literalGloss(a),

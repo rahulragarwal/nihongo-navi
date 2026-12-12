@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { setUiLanguage } from './domTranslate'
 import { skyDark } from './sky'
+import type { Engine } from './engine'
 
 export type ModeSetting = 'light' | 'dark' | 'system'
 export type Theme = 'neutral' | 'paper' | 'slate' | 'sakura' | 'contrast' | 'nature' | 'enoshima' | 'akihabara' | '8bit' | 'castle' | 'ninja' | 'drift' | 'india' | 'usa' | 'uk' | 'france' | 'korea' | 'dawn' | 'kana' | 'ocean' | 'fireflies' | 'snow'
 export type Palette = 'standard' | 'cb'
-export type Settings = { mode: ModeSetting; theme: Theme; palette: Palette; game: boolean; romaji: boolean; meanings: boolean; sounds: boolean; autoSpeak: boolean; motion: boolean; fade: boolean; size: TextSize; lang: 'en' | 'hi' }
+export type Settings = { mode: ModeSetting; theme: Theme; palette: Palette; game: boolean; romaji: boolean; meanings: boolean; sounds: boolean; autoSpeak: boolean; motion: boolean; fade: boolean; size: TextSize; lang: 'en' | 'hi'
+  /** Which engine splits a typed sentence into words (src/lib/engine.ts). */
+  engine: Engine }
 export type TextSize = 'normal' | 'large' | 'xl'
 
 const KEY = 'nihongo-navi:settings'
-const DEFAULTS: Settings = { mode: 'system', theme: 'neutral', palette: 'standard', game: true, romaji: false, sounds: true, autoSpeak: false, motion: true, fade: true, size: 'normal', lang: 'en',
+const DEFAULTS: Settings = { mode: 'system', theme: 'neutral', palette: 'standard', game: true, romaji: false, sounds: true, autoSpeak: false, motion: true, fade: true, size: 'normal', lang: 'en', engine: 'dict',
   // Meanings under every word crowd a phone screen; one tap turns them on.
   meanings: typeof window === 'undefined' || window.matchMedia('(min-width: 640px)').matches }
 

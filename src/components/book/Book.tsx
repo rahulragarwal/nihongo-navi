@@ -1,8 +1,11 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BOOK, BOOK_NAME, type BookLesson } from '../../data/textbook'
 import { add, get, update, useMyWords } from '../../lib/mywords'
 import { convert } from '../../lib/romaji'
-import { conjugatedJp, findWord, meaningOf, written } from '../../lib/sentence'
+import { analyze, conjugatedJp, findWord, meaningOf, written } from '../../lib/sentence'
+import { bulkEngine } from '../../lib/engine'
+import type { DictEntry } from '../../lib/dictionary'
+import type { OcrProgress } from '../../lib/ocr'
 import { getJSON, isObject, onChange, setJSON } from '../../lib/storage'
 import { Speak } from '../Speak'
 
@@ -64,6 +67,136 @@ async function addWord(line: string, n: number): Promise<'added' | 'tagged' | 'u
   return 'added'
 }
 
+/**
+ * The words of a photographed vocabulary list, one per line. Textbook lists put the kana first and the kanji
+ * spelling in brackets (おきます [起きます]) followed by the English: the kanji form is taken when there is one,
+ * otherwise the first Japanese run of the line. Everything else (romaji, English, numbers) is dropped. The
+ * learner checks the list before saving, and saving looks every word up in the dictionary.
+ */
+function wordsFromPhoto(text: string): string[] {
+  const out: string[] = []
+  const run = /[\u3040-\u30ff\u3400-\u9fff々〆ー～〜]+/g
+  for (const line of text.split('\n')) {
+    const bracket = /[［[【（(]\s*([\u3040-\u30ff\u3400-\u9fff々〆ー]+)\s*[］\]】）)]/.exec(line)?.[1]
+    const first = line.replace(/[［[【（(][^］\]】）)]*[］\]】）)]/g, ' ').match(run)?.[0]
+    const w = (bracket && /[\u3400-\u9fff]/.test(bracket) ? bracket : first ?? bracket ?? '').replace(/^[～〜]+|[～〜]+$/g, '')
+    // one kana alone is almost always a misread mark, not a word
+    if (w.length >= 2 || /[\u3400-\u9fff]/.test(w)) if (!out.includes(w)) out.push(w)
+  }
+  return out.slice(0, 80)
+}
+
+/** Read a photo of the vocabulary page in the learner's own book; the words go into the box for checking. */
+function PhotoWords({ onWords }: { onWords: (words: string[]) => void }) {
+  const camera = useRef<HTMLInputElement>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState<OcrProgress | null>(null)
+  const [msg, setMsg] = useState('')
+  const read = async (f: File | undefined) => {
+    if (!f) return
+    setMsg('')
+    setBusy({ label: 'Starting', progress: 0 })
+    try {
+      const { recognizeJapanese } = await import('../../lib/ocr')
+      const words = wordsFromPhoto(await recognizeJapanese(f, { onProgress: setBusy }))
+      if (words.length) onWords(words)
+      setMsg(words.length ? `Found ${words.length} words. Check them in the box (the reader can misread a character), then save.` : 'No Japanese words found. Try a sharper, well-lit photo of just the word list.')
+    } catch {
+      setMsg('The photo could not be read. The reader needs a one-time download of about 15 MB, so check the connection and try again.')
+    }
+    setBusy(null)
+    if (camera.current) camera.current.value = ''
+    if (file.current) file.current.value = ''
+  }
+  const btn = 'inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-ink'
+  return (
+    <div className="mt-3">
+      <div className="flex flex-wrap gap-2">
+        <label className={btn}>
+          Take a photo of the word list
+          <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" disabled={!!busy} onChange={(e) => void read(e.target.files?.[0])} />
+        </label>
+        <label className={btn}>
+          Choose a photo
+          <input ref={file} type="file" accept="image/*" className="sr-only" disabled={!!busy} onChange={(e) => void read(e.target.files?.[0])} />
+        </label>
+      </div>
+      {busy && <p role="status" className="mt-2 text-sm text-muted">{busy.label}… {Math.round(busy.progress * 100)}%</p>}
+      {msg && <p role="status" className="mt-2 text-sm text-muted">{msg}</p>}
+      <p className="mt-1 text-xs text-muted">The photo is read on this device and is not uploaded or kept.</p>
+    </div>
+  )
+}
+
+type ExampleWord = { jp: string; reading: string; en: string }
+
+/** The words used in this lesson's example sentences (the app's own), as dictionary words. */
+function useExampleWords(l: BookLesson): ExampleWord[] | null {
+  const [res, setRes] = useState<{ n: number; words: ExampleWord[] } | null>(null)
+  useEffect(() => {
+    let live = true
+    const parts = l.points.flatMap((p) => p.ex.split(/[→/／]/)).map((x) => x.trim()).filter(Boolean)
+    Promise.all(parts.map((x) => analyze(x, bulkEngine()).catch(() => null))).then((as) => {
+      const seen = new Set<string>()
+      const words: ExampleWord[] = []
+      for (const a of as) for (const w of a?.words ?? []) {
+        const e = w.entry as DictEntry | undefined
+        if (w.kind !== 'word' || !e) continue
+        const jp = written(e)
+        // numbers, times and counters (九, 六時, 時半) are not vocabulary to learn here
+        if (/^[〇一二三四五六七八九十百千万0-9０-９]/.test(jp) || /suffix|prefix|counter|numeric/i.test(String(e.pos))) continue
+        if (seen.has(jp)) continue
+        seen.add(jp)
+        // the meaning this sentence uses (どうして here is "why"), as the analysis chose it
+        words.push({ jp, reading: e.kana[0], en: (w.jp === jp && w.gloss) || meaningOf(e) })
+      }
+      if (live) setRes({ n: l.n, words })
+    })
+    return () => { live = false }
+  }, [l])
+  return res && res.n === l.n ? res.words : null
+}
+
+function ExampleWords({ l }: { l: BookLesson }) {
+  const words = useExampleWords(l)
+  const mine = useMyWords()
+  const tag = tagOf(l.n)
+  const inLesson = (jp: string) => !!mine.find((w) => w.jp === jp)?.tags?.includes(tag)
+  if (!words?.length) return null
+  const missing = words.filter((w) => !inLesson(w.jp))
+  const addOne = (w: ExampleWord) => {
+    const old = get(w.jp)
+    if (old) { if (!old.tags?.includes(tag)) update(w.jp, { tags: [...(old.tags ?? []), tag] }) }
+    else add({ ...w, tags: [tag] })
+  }
+  return (
+    <section className="rounded-2xl border border-line bg-card p-4">
+      <h3 className="font-display text-lg font-bold">Words in this lesson's examples</h3>
+      <p className="mt-1 text-sm text-muted">
+        The words used in the example sentences above, in their dictionary form. Tap one to open it, or add them to your words for this lesson.
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {words.map((w) => (
+          <li key={w.jp} className="flex items-stretch">
+            <a href={`#/word/${encodeURIComponent(w.jp)}`} title={w.en} className="inline-flex min-h-11 items-baseline gap-2 rounded-l-xl border border-line px-3 py-2 hover:border-ink">
+              <span lang="ja" className="font-display text-lg font-bold">{w.jp}</span>
+              {w.reading !== w.jp && <span lang="ja" className="text-xs text-muted">{w.reading}</span>}
+              <span className="max-w-36 truncate text-xs text-muted">{w.en}</span>
+            </a>
+            <button type="button" onClick={() => addOne(w)} disabled={inLesson(w.jp)} aria-label={inLesson(w.jp) ? `${w.jp} is in your lesson words` : `Add ${w.jp} to your lesson words`}
+              className="min-h-11 min-w-11 rounded-r-xl border border-l-0 border-line px-2 text-sm hover:border-ink disabled:text-muted">{inLesson(w.jp) ? '✓' : '+'}</button>
+          </li>
+        ))}
+      </ul>
+      {missing.length > 0 && (
+        <button type="button" onClick={() => missing.forEach(addOne)} className="mt-3 min-h-11 rounded-full border border-line px-4 text-sm hover:border-ink">
+          Add all {missing.length} to my words for lesson {l.n}
+        </button>
+      )}
+    </section>
+  )
+}
+
 function Words({ n }: { n: number }) {
   const words = useMyWords().filter((w) => w.tags?.includes(tagOf(n)))
   const [text, setText] = useState('')
@@ -84,12 +217,13 @@ function Words({ n }: { n: number }) {
     <section className="rounded-2xl border border-line bg-card p-4">
       <h3 className="font-display text-lg font-bold">Your words for lesson {n}</h3>
       <p className="mt-1 text-sm text-muted">
-        Type the new words from your book, one per line, in kanji, kana or romaji. Readings and meanings are filled in from the
-        dictionary, and the words become flashcards.
+        Type the new words from your book, one per line, in kanji, kana or romaji, or take a photo of the word list. Readings and
+        meanings are filled in from the dictionary, and the words become flashcards.
       </p>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} autoCapitalize="off" autoCorrect="off" spellCheck={false}
         aria-label={`New words for lesson ${n}`} placeholder={'たべます\nnomimasu\n学校'}
         className="mt-3 w-full rounded-xl border border-line bg-paper p-3 font-display text-lg outline-none focus:border-ink" />
+      <PhotoWords onWords={(ws) => { setText((t) => [t.trim(), ...ws].filter(Boolean).join('\n')); setMsg('') }} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={submit} disabled={busy || !text.trim()}
           className="min-h-11 rounded-full bg-ink px-4 text-sm font-bold text-card disabled:opacity-50">{busy ? 'Saving…' : 'Save words'}</button>
@@ -160,6 +294,7 @@ function Lesson({ l }: { l: BookLesson }) {
           {l.practice.map(([name, href]) => <a key={href} href={href} className={link}>{name}</a>)}
         </p>
       )}
+      <ExampleWords l={l} />
       <Words n={l.n} />
       <button type="button" onClick={toggle} className={`min-h-11 rounded-full px-5 text-sm font-bold ${done ? 'border border-line bg-card' : 'bg-ink text-card'}`}>
         {done ? '✓ Finished. Mark as not finished' : `I have finished lesson ${l.n}`}

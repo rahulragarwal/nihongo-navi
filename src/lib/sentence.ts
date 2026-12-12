@@ -7,7 +7,8 @@ import { countedEntry, parseCounted } from './counters'
 import { correctWord } from './fixup'
 import { deinflect, formName, posFits, type Deinflection } from './deinflect'
 import { lookup, lookupForm, type DictEntry, type DictSense, toEntryKey } from './dictionary'
-import { splitInput } from './segment'
+import { splitInput, trySplit } from './segment'
+import { currentEngine, engineCanRead, piecesFor, type Engine, type Piece } from './engine'
 
 export type Word = {
   /** What was typed for this word. */
@@ -30,6 +31,8 @@ export type Word = {
   short?: { full: string; note: string }
   /** A more specific label than the role's own ("Description (… is)"). */
   roleLabel?: string
+  /** A particle that joins two clauses (が "but", から "because"): it gives the word before it no role. */
+  joins?: boolean
 }
 
 /** Everyday contractions: the short spoken form and the full form it comes from. */
@@ -69,7 +72,15 @@ function shortFor(jp: string, e?: DictEntry, via?: Deinflection): Word['short'] 
   return undefined
 }
 
-export type Analysis = { words: Word[]; jp: string; notes: string[] }
+export type Analysis = {
+  words: Word[]
+  jp: string
+  notes: string[]
+  /** The engine that actually split the sentence. */
+  engine: Engine
+  /** Why the engine chosen in Settings was not used, when the rules took over. */
+  fallback?: string
+}
 
 /** Romaji particles whose spelling differs from their sound. */
 const SPOKEN: Record<string, string> = { wa: 'は', o: 'を', wo: 'を', e: 'へ' }
@@ -165,6 +176,16 @@ const GLOSS_FIX: Record<string, string> = {
   ため: 'for the sake of; for; because of', こと: 'thing; matter (makes a verb a noun)', もの: 'thing; object',
   とき: 'time; when', ところ: 'place; point (about to / just did)', はず: 'should be; expected to', つもり: 'intention; plan',
   よう: 'like; as if; so that', ほう: 'side; direction (…the better)', まま: 'as it is; unchanged', うち: 'inside; while; home',
+}
+
+/**
+ * Words usually written in kana whose first dictionary sense misleads a learner (あげる is listed
+ * under 上げる "to raise"). Used when the word is written in kana in the sentence.
+ */
+const KANA_SENSE: Record<string, string> = {
+  あげる: 'to give', あまり: 'not very (with a negative); too much', どうして: 'why; how', とおり: 'as; in the way that', あと: 'after; later; the rest',
+  せい: 'fault; because of (something bad)', わけ: 'reason; (it means that …)', そう: 'so; like that; (I hear / looks like)', いただく: 'to receive (humble)',
+  くださる: 'to give (to me; respectful)', できる: 'to be able to do; to be made', かける: 'to hang; to put on; to make (a call)', いる: 'to be (people, animals)',
 }
 
 /** A short meaning for an entry: its first ordinary sense. */
@@ -291,7 +312,7 @@ export function conjugatedJp(e: DictEntry, kana: string, via: Pick<Deinflection,
 }
 
 export function tokens(input: string): string[] {
-  return input.toLowerCase().replace(/[?？.!！。、,，]/g, ' ').trim().split(/\s+/).filter(Boolean)
+  return input.toLowerCase().replace(/[?？.!！。、,，「」『』（）()［］[\]・／/…‥]/g, ' ').trim().split(/\s+/).filter(Boolean)
 }
 
 const PEOPLE = new Set(['友達', 'ともだち', '家族', '先生', '母', '父', '彼', '彼女', 'みんな', '誰', '妹', '弟', '姉', '兄', '子供', '友人'])
@@ -348,12 +369,217 @@ function glossWith(meaning: string, via?: Deinflection): string {
   return `${meaning} (${tag}${via.polite && !/polite/.test(via.en) ? ', polite' : ''})`
 }
 
-export async function analyze(input: string): Promise<Analysis> {
+const KANJI_READ: Record<string, string> = { 前: 'まえ', 何時: 'なんじ', 状: 'じょう' }
+
+/** Clause-joining particles, as the dictionary analyser tags them. */
+const JOIN_GLOSS: Record<string, string> = {
+  が: '"but" (joins two sentences)', から: '"because" (after a full clause)', と: '"when / if" (after a plain verb)', けど: '"but", "although"',
+  けれど: '"but", "although"', けれども: '"but", "although"', ので: '"because", "so"', のに: '"even though"', し: '"and" (listing reasons)',
+  ながら: '"while"', ば: '"if"', ても: '"even if"', でも: '"even if"', たら: '"if / when"', なら: '"if (that is the case)"',
+}
+/** Particles beyond the beginner set, met in longer sentences. */
+const MORE_PARTICLES: Record<string, string> = {
+  など: '"and so on"', ほど: '"to the extent of", "about"', くらい: '"about"', ぐらい: '"about"', ばかり: '"only", "just"', こそ: 'emphasis: "this very …"',
+  さえ: '"even"', でも: '"even", "… or something"', とか: '"and such"', かな: '"I wonder"', かしら: '"I wonder"', ずつ: '"each"', について: '"about"',
+  によって: '"by", "depending on"', として: '"as"', という: '"called", "that says"', にとって: '"for (someone)"', に対して: '"toward", "in contrast to"',
+  のみ: '"only" (written)', ので: '"because", "so"', のに: '"even though"', けれど: '"but"', けれども: '"but"', し: '"and" (listing reasons)',
+  ながら: '"while"', ば: '"if"', たり: '"doing things like …" (a few examples of many)', だり: '"doing things like …" (a few examples of many)', っけ: '"…, was it?"', なあ: '"…, huh" (thinking aloud)', ねえ: '"…, right?"', による: '"by", "due to"', における: '"in", "at" (written)',
+}
+
+const MORE_COPULA: Record<string, string> = {
+  なら: '"if it is …", "speaking of …"', で: '"is … and" (て-form of だ)', な: 'is (before の / ので)', だろ: 'probably (casual)', でしょ: 'probably / …, right?',
+  だったら: '"if it is / was …"', でしたら: '"if it is …" (polite)', らしい: '"apparently", "it seems"', だって: '"I heard it is …"',
+}
+/** Set phrases the analyser cuts apart; shown whole. */
+const PHRASES = new Set(['によると', 'によって', 'について', 'かどうか', 'として', 'にとって', 'に対して', 'において', 'に関して', 'にもかかわらず', 'だけでなく', 'をもって', 'ならでは', 'わけにはいかない', 'どのくらい', 'どのぐらい'])
+/** Set phrases the app's dictionary does not list: shown with this meaning as one piece. */
+const PHRASE_GLOSS: Record<string, { kind: 'particle' | 'copula'; gloss: string }> = {
+  ならでは: { kind: 'particle', gloss: '"only (this place / person) has", "unique to"' },
+  をもって: { kind: 'particle', gloss: '"as of", "by means of" (formal)' },
+  わけにはいかない: { kind: 'copula', gloss: '"cannot very well (do)"; after ない: "have to"' },
+}
+
+/** Words from an engine's pieces: each one is looked up in the dictionary; nothing is taken on trust. */
+async function pieceWords(pieces: Piece[]): Promise<Word[]> {
+  const one = async (p: Piece): Promise<Word[]> => {
+    const s = p.surface
+    if (p.kind === 'mark') return []
+    if (p.kind === 'particle') {
+      const gloss = p.gloss ?? (p.joins ? JOIN_GLOSS[s] : undefined) ?? PARTICLE_GLOSS[s] ?? PARTICLES.find((x) => x.mark === s)?.role ?? MORE_PARTICLES[s] ?? 'particle'
+      return [{ typed: s, jp: s, reading: s, role: 'particle', kind: 'particle', gloss, joins: p.joins }]
+    }
+    if (p.kind === 'copula') return [{ typed: s, jp: s, reading: s, role: 'action', kind: 'copula', gloss: p.gloss ?? COPULA[s] ?? MORE_COPULA[s] ?? 'is (a form of だ / です)' }]
+
+    const kanji = KANJI.test(s) || /[0-9０-９]/.test(s)
+    let lemma = p.lemma && p.lemma !== s ? p.lemma : undefined
+    const same = (a: string, b: string) => toEntryKey(a) === toEntryKey(b)
+    const fits = (e: DictEntry) => { const l = lemma; return !l || e.kanji.includes(l) || e.kana.some((k) => same(k, l)) }
+    let { entries, via } = await findWord(s, { stem: kanji })
+    let formOf = false
+    if (lemma && !(via && entries.some(fits))) {
+      // The engine names the dictionary form; the rule tables only get to describe the ending
+      const l = lemma
+      const es = KANJI.test(l) ? await lookupForm(l) : rankDirect(toEntryKey(l), await lookup(l))
+      const d = deinflect(s, { stem: true }).find((x) => (same(x.base, l) || same(x.base, l + 'する')) && es.some((e) => posFits(e.pos, x.type)))
+      // The analyser's own dictionary lists "can" verbs separately (話せる) and files ございます under ござる;
+      // ours has 話す and ございます, which the rules found
+      if (es.length || !entries.length) {
+        entries = es
+        via = d
+        formOf = !d
+      } else lemma = undefined
+    }
+    // 止めないで: 止める is both とめる and やめる. The engine's reading of the stem says which.
+    const l0 = p.lemma
+    if (via && kanji && p.reading && l0 && KANJI.test(l0)) {
+      const tail = s.replace(/^.*[㐀-鿿々]/, '')
+      if (p.reading.endsWith(tail)) {
+        const lr = p.reading.slice(0, p.reading.length - tail.length) + l0.replace(/^.*[㐀-鿿々]/, '')
+        if (!entries.some((x) => x.kana.some((k) => same(k, lr)))) {
+          const alt = (await lookup(lr)).filter((x) => x.kanji.includes(l0) && posFits(x.pos, via!.type))
+          if (alt.length) entries = alt
+        }
+      }
+    }
+    // A writing with two words behind it (前: まえ "front", ぜん "previous"): the engine's reading picks the word
+    const plainKanji = kanji && !via && !formOf && !!p.reading
+    if (plainKanji && !entries.some((x) => x.kana.some((k) => same(k, p.reading!)))) {
+      const byReading = (await lookup(p.reading!)).filter((x) => x.kanji.includes(s))
+      if (byReading.length) entries = [...byReading, ...entries]
+    }
+    // An untrusted engine may claim any lump is "a form of" some word; without proof from the verb tables it is not shown
+    if (p.strict && formOf) return [{ typed: s, jp: s, reading: toEntryKey(s), role: 'other', kind: 'unknown', gloss: 'not found' }]
+    const e = entries.find((x) => fits(x) && (!plainKanji || x.kana.some((k) => same(k, p.reading!)))) ?? entries.find(fits)
+    if (!e) {
+      if (p.parts) return (await Promise.all(p.parts.map(one))).flat()
+      // A name of several words (東京大学) reads better as its parts when the rules know them all
+      if (!lemma && !/person/.test(p.name ?? '') && s.length > 2) {
+        const split = await trySplit(s)
+        if (split) return ruleWords(split.join(' '))
+      }
+      // お寺, ご家族: the polite prefix and a word the dictionary does have
+      if (!lemma && /^[おご御]./.test(s)) {
+        const rest = await one({ kind: 'word', surface: s.slice(1) })
+        if (rest.every((w) => w.kind !== 'unknown')) return [...(await one({ kind: 'word', surface: s[0] })), ...rest]
+      }
+      const gloss = p.name ?? (lemma ? `not in the dictionary (a form of ${lemma})` : 'not found')
+      return [{ typed: s, jp: s, reading: p.reading ?? toEntryKey(s), role: 'other', kind: 'unknown', gloss }]
+    }
+    const meaning = meaningOf(e)
+    const reading = !kanji ? toEntryKey(s)
+      : via ? readingOf(s, via.base, e.kana[0])
+      : formOf ? p.reading ?? s
+      : e.kana[0]
+    const w: Word = {
+      typed: s, jp: s, reading, role: 'other', kind: 'word', entry: e, via,
+      baseJp: via || formOf ? written(e) : undefined,
+      gloss: via ? glossWith(meaning, via) : formOf && p.endings ? `${meaning} (${p.endings})` : meaning,
+    }
+    if (formOf) w.forms = `${p.endings ?? 'a form'} of ${written(e)}`
+    return [w]
+  }
+  return (await Promise.all((await joinHelperForms(await joinPieces(pieces))).map(one))).flat()
+}
+
+/**
+ * Grammar patterns that span several pieces (撮って + も + いい, 読む + こと + が + できます) are taught as
+ * one form. Where the rule tables know the joined text as a helper form of the same verb, keep it whole.
+ */
+async function joinHelperForms(pieces: Piece[]): Promise<Piece[]> {
+  const out: Piece[] = []
+  for (let i = 0; i < pieces.length; i++) {
+    const p = pieces[i]
+    let merged: Piece | null = null
+    if (p.kind === 'word' && (p.conjugates || p.lemma)) {
+      const base = p.lemma ?? p.surface
+      for (let n = Math.min(4, pieces.length - 1 - i); n >= 1 && !merged; n--) {
+        const span = pieces.slice(i, i + n + 1)
+        if (span.some((x) => x.kind === 'mark' || x.joins && x.surface !== 'から')) continue
+        const joined = span.map((x) => x.surface).join('')
+        const r = await findWord(joined)
+        if (r.via?.aux && r.entries.some((e) => e.kanji.includes(base) || e.kana.some((k) => toEntryKey(k) === toEntryKey(base)))) {
+          const rs = span.map((x) => x.reading ?? (KANJI.test(x.surface) ? null : x.surface))
+          merged = { kind: 'word', surface: joined, lemma: base, conjugates: true, reading: rs.every((x) => x !== null) ? rs.join('') : undefined }
+          i += n
+        }
+      }
+    }
+    out.push(merged ?? p)
+  }
+  return out
+}
+
+/**
+ * The analyser cuts finer than a learner's dictionary: 昼 + ご飯, あの + 人, 一緒 + に. Where two
+ * neighbouring plain words are one dictionary entry written exactly that way, show the entry.
+ */
+async function joinPieces(pieces: Piece[]): Promise<Piece[]> {
+  const out: Piece[] = []
+  for (let i = 0; i < pieces.length; i++) {
+    const p = pieces[i]
+    // に + よる + と → によると "according to"; か + どうか → かどうか "whether or not"
+    let phrase = 0
+    for (const n of [6, 5, 4, 3, 2]) if (!phrase && PHRASES.has(pieces.slice(i, i + n).map((x) => x.surface).join('')) && pieces.slice(i, i + n).length === n) phrase = n
+    if (phrase) {
+      const surface = pieces.slice(i, i + phrase).map((x) => x.surface).join('')
+      const fixed = PHRASE_GLOSS[surface]
+      out.push(fixed ? { kind: fixed.kind, surface, gloss: fixed.gloss } : { kind: 'word', surface })
+      i += phrase - 1
+      continue
+    }
+    if (PHRASE_GLOSS[p.surface]) { out.push({ ...p, kind: PHRASE_GLOSS[p.surface].kind, gloss: PHRASE_GLOSS[p.surface].gloss }); continue }
+    const prev = out.at(-1)
+    const plain = (x?: Piece) => !!x && x.kind === 'word' && !x.conjugates && !x.name
+    if (plain(prev) && KANJI.test(prev!.surface + p.surface)) {
+      const joined = prev!.surface + p.surface
+      const adverb = p.kind === 'particle' && p.surface === 'に' && !p.joins
+      if (plain(p) || adverb) {
+        const es = (await lookupForm(joined)).filter((e) => e.kanji.includes(joined) && (!adverb || /adverb/.test(e.pos)))
+        if (es.length) { out[out.length - 1] = { kind: 'word', surface: joined, parts: [...(prev!.parts ?? [prev!]), p] }; continue }
+      }
+    }
+    // どこ + か, いつ + も, 何 + か: "somewhere", "always", "something" are words of their own
+    if (plain(prev) && p.kind === 'particle' && /^(か|も|でも)$/.test(p.surface) && /^(どこ|いつ|だれ|誰|なに|何|どれ|どちら|どう|いくつ|いくら)$/.test(prev!.surface)) {
+      const joined = prev!.surface + p.surface
+      const es = KANJI.test(joined) ? await lookupForm(joined) : await lookup(joined)
+      if (es.length) { out[out.length - 1] = { kind: 'word', surface: joined }; continue }
+    }
+    out.push(p)
+  }
+  return out
+}
+
+export async function analyze(input: string, engine: Engine = currentEngine()): Promise<Analysis> {
+  const question = /[?？]\s*$/.test(input)
+  // The dictionary analyser and the AI model only read Japanese script; anything else, and any failure, goes to the rules.
+  let used: Engine = 'rules'
+  let fallback: string | undefined
+  let words: Word[] | null = null
+  if (engine !== 'rules') {
+    if (!engineCanRead(input)) fallback = 'reads Japanese script only; romaji and kana typed with spaces use the built-in rules'
+    else if (engine === 'dict' && !KANJI.test(input) && (words = await ruleWords(input)).every((w) => w.kind !== 'unknown')) {
+      // The analyser is trained on text with kanji and loses its way in long runs of kana (わたしはまいにち…)
+      fallback = 'text with no kanji is read better by the built-in rules'
+    } else {
+      words = null
+      const r = await piecesFor(engine, input)
+      if ('pieces' in r) {
+        const ws = await pieceWords(r.pieces)
+        // A model's split is only kept when the dictionary recognises nearly every piece of it
+        const lost = ws.filter((w) => w.kind === 'unknown').length
+        if (engine === 'model' && lost > 0 && lost / ws.length > 0.2) fallback = 'the dictionary did not recognise the pieces the AI model produced'
+        else { words = ws; used = engine }
+      } else fallback = r.failed
+    }
+  }
+  words ??= await ruleWords(input)
+  return finish(words, question, used, fallback)
+}
+
+async function ruleWords(input: string): Promise<Word[]> {
   // Japanese typed without spaces (名前は何ですか) is split into words first.
   const parts = await splitInput(joinHelpers(joinCounters(tokens(input))))
-  const question = /[?？]\s*$/.test(input)
-
-  const words: Word[] = await Promise.all(parts.map(async (t, i): Promise<Word> => {
+  return Promise.all(parts.map(async (t, i): Promise<Word> => {
     // wa / o / e on their own are the particles は / を / へ
     const kana = SPOKEN[t] && i > 0 ? SPOKEN[t] : toHiragana(t)
     if (PARTICLE_SET.has(kana) && i > 0) {
@@ -363,6 +589,11 @@ export async function analyze(input: string): Promise<Analysis> {
     if (COPULA[kana]) return { typed: t, jp: kana, reading: kana, role: 'action', kind: 'copula', gloss: COPULA[kana] }
 
     let { entries, via } = await findWord(t, { stem: KANJI.test(t) })
+    // A few everyday kanji whose usual reading is not the one the word index files them under
+    if (KANJI_READ[t]) {
+      const usual = (await lookup(KANJI_READ[t])).filter((x) => x.kanji.includes(t))
+      if (usual.length) { entries = usual; via = undefined }
+    }
     // Romaji with a long vowel left out (tokyo → 東京, biiru → ビール)
     if (!entries.length && /^[a-z]+$/.test(t)) {
       const fix = await correctWord(kana)
@@ -383,7 +614,9 @@ export async function analyze(input: string): Promise<Analysis> {
       gloss: glossWith(meaning, via),
     }
   }))
+}
 
+async function finish(words: Word[], question: boolean, engine: Engine, fallback?: string): Promise<Analysis> {
   // にほん between を and a verb is 二本 ("two bottles"), not 日本
   for (let i = 1; i + 1 < words.length; i++) {
     const w = words[i], prev = words[i - 1], next = words[i + 1]
@@ -409,6 +642,19 @@ export async function analyze(input: string): Promise<Analysis> {
       w.gloss = 'links a な-adjective to its noun: きれいな花 = "a pretty flower"'
   })
 
+  words.forEach((w) => {
+    if (w.kind !== 'word' || !w.entry || KANJI.test(w.jp)) return
+    const fix = KANA_SENSE[toEntryKey(w.via?.base ?? w.entry.kana.find((k) => toEntryKey(k) === toEntryKey(w.jp)) ?? '')]
+    if (fix && !KANJI.test(w.via?.base ?? '')) w.gloss = w.gloss.replace(meaningOf(w.entry), fix)
+  })
+
+  // な straight after a plain dictionary-form verb at the end is the prohibition: 触るな = "don't touch!"
+  words.forEach((w, i) => {
+    const prev = words[i - 1]
+    if (w.kind === 'particle' && w.jp === 'な' && i === words.length - 1 && prev?.kind === 'word' && !prev.via && /^verb/.test(prev.entry?.pos ?? ''))
+      w.gloss = '"don\'t!" (a strong order not to, after the dictionary form)'
+  })
+
   // ichidan られる is both "can" and passive. After a person + に ("by …") it is the passive: 先生に褒められた.
   words.forEach((w, i) => {
     if (!w.via || !w.entry || !/^Can/.test(w.via.label) || (w.via.type !== 'ichidan' && w.via.type !== 'kuru')) return
@@ -422,7 +668,7 @@ export async function analyze(input: string): Promise<Analysis> {
   let tail = words.length
   while (tail > 0 && (words[tail - 1].kind === 'particle' && ENDERS.has(words[tail - 1].jp))) tail--
   while (tail > 0 && words[tail - 1].kind === 'copula') tail--
-  words.forEach((w) => { w.short = shortFor(w.jp, w.entry, w.via); w.forms = formsOf(w) })
+  words.forEach((w) => { w.short = shortFor(w.jp, w.entry, w.via); w.forms ??= formsOf(w) })
   // 何 is read なん before で/だ/の/と and counters' sounds (何ですか), なに elsewhere (何を).
   words.forEach((w, i) => {
     const next = words[i + 1]?.reading ?? ''
@@ -436,10 +682,10 @@ export async function analyze(input: string): Promise<Analysis> {
     return words[j]?.jp === 'と' && next?.kind === 'word' && !isVerbish(next) && after?.kind === 'particle' && after.jp !== 'と' && !(person(words[j - 1]) && after.jp !== 'が' && after.jp !== 'は')
   }
   words.forEach((w, j) => {
-    if (w.kind !== 'particle' || w.jp !== 'と') return
+    if (w.kind !== 'particle' || w.jp !== 'と' || w.joins) return
     const next = words[j + 1]
     if (andAt(j)) w.gloss = '"and" (joins two nouns)'
-    else if (next && /^(いう|おもう|言う|思う)$/.test(next.via?.base ?? next.entry?.kana[0] ?? '')) w.gloss = 'quote marker: "…" / that …'
+    else if (next && /^(いう|おもう|言う|思う|かく|書く|もうす|申す|よぶ|呼ぶ|きく|聞く|かんがえる|考える|こたえる|答える|つたえる|伝える)$/.test(next.via?.base ?? next.entry?.kana[0] ?? '')) w.gloss = 'quote marker: "…" / that …'
     else w.gloss = '"with" (together with someone)'
   })
 
@@ -448,7 +694,9 @@ export async function analyze(input: string): Promise<Analysis> {
     if (w.kind === 'particle' || w.kind === 'copula') return
     const next = words[i + 1]
     const pos = w.entry?.pos ?? ''
-    if (next?.kind === 'particle' && BEFORE[next.jp] && !(ENDERS.has(next.jp) && i + 1 >= tail)) {
+    // 行きますが、… / 高いから、… : the word before a clause-joining particle is that clause's predicate
+    if (next?.kind === 'particle' && next.joins && isVerbish(w)) w.role = 'action'
+    else if (next?.kind === 'particle' && !next.joins && BEFORE[next.jp] && !(ENDERS.has(next.jp) && i + 1 >= tail)) {
       w.role = BEFORE[next.jp]
       // 私の本を / 犬と猫が: the word takes the role of the noun it belongs to
       if (next.jp === 'の' || next.jp === 'や' || andAt(i + 1)) pending.add(i)
@@ -495,7 +743,7 @@ export async function analyze(input: string): Promise<Analysis> {
     notes.push('Words marked "not found" may be misspelt, a name, or a form the app can\'t trace back yet.')
 
   const jp = words.map((w) => w.jp).join('') + (question && !endsKa ? '？' : '。')
-  return { words, jp, notes }
+  return { words, jp, notes, engine, fallback }
 }
 
 /** A word-by-word literal gloss: "name · (topic) · what · is · ?". */

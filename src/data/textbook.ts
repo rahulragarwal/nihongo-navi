@@ -227,7 +227,7 @@ export const BOOK: BookLesson[] = [
     P('plain form かもしれません', 'might, may', '午後から雪が降るかもしれません。', 'It might snow from the afternoon.'),
   ] },
   { n: 33, title: 'Commands, signs and messages', practice: [Q_CONJ], points: [
-    P('imperative / prohibitive form', 'Do it! / Don\'t!', '急げ。 / 触るな。', 'Hurry up! / Don\'t touch!', CONJ),
+    P('imperative / prohibitive form', 'Do it! / Don\'t!', 'ここに触るな。', 'Don\'t touch this!', CONJ),
     P('〜と 読みます / 〜と 書いてあります', 'is read as … / it says …', 'あそこに「立入禁止」と書いてあります。', 'It says "No entry" over there.', G('toiu')),
     P('X は Y という 意味です', 'X means Y', 'このマークは「止まれ」という意味です。', 'This sign means "stop".', G('toiu')),
     P('plain form と 言っていました', '(someone) said that … (passing on a message)', '田中さんは少し遅れると言っていました。', 'Tanaka said he would be a little late.', G('toiu')),

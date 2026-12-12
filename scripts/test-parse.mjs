@@ -67,7 +67,7 @@ async function main() {
   if (!(await evaluate('!!window.__nn'))) throw new Error('window.__nn missing: is the dev server running?')
 
   if (probe) {
-    for (const q of probe) console.log(q, JSON.stringify(await evaluate(`window.__nn.run(${JSON.stringify(q)})`), null, 1))
+    for (const q of probe) console.log(q, JSON.stringify(await evaluate(`window.__nn.run(${JSON.stringify(q)}, 'rules')`), null, 1))
     return
   }
 
@@ -114,7 +114,7 @@ async function check(c) {
     has(`glossFor ${jp}`, await evaluate(`window.__nn.glossFor(${JSON.stringify(jp)}, ${JSON.stringify(reading)})`), want)
     return errs
   }
-  const r = await evaluate(`window.__nn.run(${JSON.stringify(c.q)})`)
+  const r = await evaluate(`window.__nn.run(${JSON.stringify(c.q)}, 'rules')`)
   if (c.route) eq('route', r.route, c.route)
   if (r.route === 'sentence') {
     const ws = r.words

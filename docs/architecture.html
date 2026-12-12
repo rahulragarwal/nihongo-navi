@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nihongo Navi: front-end architecture and data flows</title>
+<!-- Internal design document. Lives in docs/, outside public/, so it is never built or deployed.
+     Self-contained: no network requests. Open it from disk. -->
+<style>
+:root {
+  --bg: #f7f6f2; --card: #ffffff; --ink: #1d1b18; --muted: #6a655d; --line: #d9d5cc;
+  --flow: #c2410c; --new: #7c3aed; --dim: .2;
+  --entry: #dbeafe; --entry-b: #3b82f6;
+  --views: #dcfce7; --views-b: #16a34a;
+  --libs: #fef3c7; --libs-b: #d97706;
+  --data: #fce7f3; --data-b: #db2777;
+  --build: #e5e7eb; --build-b: #6b7280;
+}
+:root[data-theme="dark"] {
+  --bg: #14151a; --card: #1d1f27; --ink: #eceae4; --muted: #a09c93; --line: #3a3d48;
+  --flow: #fb923c; --new: #c4b5fd;
+  --entry: #1e2f4d; --entry-b: #60a5fa;
+  --views: #173322; --views-b: #4ade80;
+  --libs: #3b2e12; --libs-b: #fbbf24;
+  --data: #40192e; --data-b: #f472b6;
+  --build: #2a2d36; --build-b: #9ca3af;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+header { padding: 14px 20px 6px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; justify-content: space-between; }
+h1 { font-size: 20px; margin: 0; }
+header p { margin: 0; color: var(--muted); max-width: 70ch; }
+.tools { display: flex; gap: 8px; align-items: center; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); }
+.seg button { border: 0; background: none; padding: 5px 12px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; }
+#cases { padding: 6px 20px 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+#cases button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 11px; }
+#cases button[aria-pressed="true"] { background: var(--flow); border-color: var(--flow); color: #fff; }
+:root[data-theme="dark"] #cases button[aria-pressed="true"] { color: #1a1206; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; padding: 0 20px 20px; align-items: start; }
+#stage { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px; min-width: 0; }
+svg { display: block; width: 100%; height: auto; }
+aside { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow: auto; }
+aside h2 { font-size: 15px; margin: 0 0 4px; }
+aside h3 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 12px 0 2px; }
+aside p { margin: 4px 0; }
+aside ol { margin: 6px 0 0; padding: 0; list-style: none; counter-reset: s; }
+aside ol li { counter-increment: s; position: relative; padding: 5px 6px 5px 30px; border-radius: 8px; cursor: default; }
+aside ol li::before { content: counter(s); position: absolute; left: 4px; top: 5px; width: 19px; height: 19px; border-radius: 50%; background: var(--flow); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+aside ol li.new::before { background: var(--new); }
+:root[data-theme="dark"] aside ol li::before { color: #14151a; }
+aside ol li:hover, aside ol li.on, aside ol li:focus { background: color-mix(in srgb, var(--flow) 14%, transparent); outline: none; }
+aside ol li b { font-weight: 600; }
+.path { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+.tag { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .05em; color: #fff; background: var(--new); border-radius: 4px; padding: 0 5px; vertical-align: 1px; }
+:root[data-theme="dark"] .tag { color: #14151a; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chips button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 2px 8px; font-size: 12px; }
+.note { color: var(--muted); font-size: 12.5px; border-left: 3px solid var(--line); padding-left: 8px; margin-top: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 20px 8px; color: var(--muted); font-size: 12.5px; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1.5px solid; }
+/* diagram */
+.band { fill: none; stroke: var(--line); stroke-dasharray: 3 4; }
+.bandlabel { font-size: 10px; font-weight: 700; letter-spacing: .09em; fill: var(--muted); text-transform: uppercase; }
+.node { cursor: pointer; transition: opacity .15s; }
+.node rect { stroke-width: 1.3; }
+.node .l { font-size: 10.6px; font-weight: 650; fill: var(--ink); }
+.node .s { font-size: 8.3px; fill: var(--muted); }
+.node.new rect { stroke-dasharray: 5 3; stroke: var(--new) !important; stroke-width: 1.8; }
+.node:focus { outline: none; }
+.node:focus rect, .node.sel rect { stroke: var(--ink) !important; stroke-width: 2.6; stroke-dasharray: none; }
+.dimmed .node:not(.hot), .dimmed .link { opacity: var(--dim); }
+.link { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.hub rect { fill: var(--ink); } .hub text { fill: var(--bg); font-weight: 700; font-size: 12px; }
+.edge { fill: none; stroke: var(--flow); stroke-width: 1.7; opacity: .9; }
+.edge.new { stroke: var(--new); stroke-dasharray: 5 3; }
+.edge.on { stroke-width: 3.6; opacity: 1; }
+.badge circle { fill: var(--flow); stroke: var(--card); stroke-width: 1.5; }
+.badge.new circle { fill: var(--new); }
+.badge text { fill: #fff; font-size: 9px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+:root[data-theme="dark"] .badge text { fill: #14151a; }
+.badge.on circle { stroke: var(--ink); stroke-width: 2.4; }
+#flow { pointer-events: none; }
+#all { padding: 0 20px 30px; }
+#all h2 { font-size: 16px; margin: 6px 0; }
+#all details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+#all summary { font-weight: 600; cursor: pointer; }
+#all ol { margin: 6px 0 2px 18px; padding: 0; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } aside { position: static; max-height: none; } }
+@media print {
+  :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #444; --line: #bbb; }
+  .tools, #cases { display: none; }
+  main { grid-template-columns: 1fr; } aside { position: static; max-height: none; break-inside: avoid; }
+  #all details { break-inside: avoid; } #all details > * { display: block; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Nihongo Navi: front-end architecture and data flows</h1>
+    <p>Pick a use case to light up its path with numbered steps. Click any box to see what it does, what it reads and what it writes. Internal document: not part of the app and not deployed.</p>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Diagram layout">
+      <button id="v-layers" aria-pressed="true">Layers</button>
+      <button id="v-map" aria-pressed="false">Mind map</button>
+    </div>
+    <button class="btn" id="theme" aria-label="Switch between light and dark">Light / dark</button>
+    <button class="btn" onclick="window.print()">Print</button>
+  </div>
+</header>
+<nav id="cases" aria-label="Use cases"></nav>
+<div class="legend" id="legend"></div>
+<main>
+  <div id="stage"><svg id="svg" role="group" aria-label="Architecture diagram"></svg></div>
+  <aside id="panel" aria-live="polite"></aside>
+</main>
+<section id="all"><h2>Every flow, written out</h2></section>
+
+<script>
+'use strict'
+/* ------------------------------------------------------------------ data */
+const LAYERS = [
+  { id: 'entry', name: 'Entry and routing' },
+  { id: 'views', name: 'Views (React components)' },
+  { id: 'libs', name: 'Engines and libraries (src/lib)' },
+  { id: 'data', name: 'Data and device' },
+  { id: 'build', name: 'Build and deploy (Node scripts, run on the PC)' },
+]
+// id, layer, label, short role, path, does, reads, writes, new?
+const N = (id, layer, label, sub, path, does, reads, writes, isNew) => ({ id, layer, label, sub, path, does, reads, writes, isNew: !!isNew })
+const NODES = [
+  // entry
+  N('main', 'entry', 'main.tsx', 'start-up', 'src/main.tsx', 'Mounts the app, registers the service worker, installs tap-to-speak and shows the speech help panel.', 'index.html', 'Nothing'),
+  N('app', 'entry', 'App.tsx', 'shell + search state', 'src/App.tsx', 'The page shell: header, search box, results area, More menu and footer. Converts the search text once with convert() and hands it to DictView; loads the other pages as lazy chunks (PAGE_VIEWS).', 'The current route, settings, search history', 'location.hash when a search is committed'),
+  N('route', 'entry', 'route.ts', 'hash → Route', 'src/lib/route.ts', 'Parses location.hash (#/word/…, #/learn/…, #/book/14 …) into a Route. Common guesses are aliases (textbook, minna → book). Unknown addresses fall back to the nearest page and carry "missing".', 'location.hash', 'Nothing'),
+  N('search', 'entry', 'SearchBar.tsx', 'box + suggestions', 'src/components/SearchBar.tsx', 'The search box with its suggestion list, voice and draw-a-kanji input. A suggestion that has an href navigates there instead of filling the box.', 'suggest()', 'The search text, or location.hash for page suggestions'),
+  N('suggest', 'entry', 'suggest.ts', 'what to suggest', 'src/lib/suggest.ts', 'Builds the suggestion list: phrases first, then pages of the app, then dictionary words that start with what was typed.', 'dictionary.ts (words by prefix), contentIndex.ts (pages, travel phrases)', 'Nothing'),
+  N('content', 'entry', 'contentIndex.ts', 'index of own content', 'src/lib/contentIndex.ts', 'Search index over the app\'s own material: lesson topics, grammar patterns, particles, travel phrase groups and tools. "lesson 14" becomes a link to the textbook page. Loaded only when needed.', 'src/data (grammar, particles, travel, phrases, lesson list)', 'Nothing'),
+  N('inapp', 'entry', 'InApp.tsx', '"Also in this app"', 'src/components/InApp.tsx', 'Block above the search results listing matching lessons, tools and phrases.', 'contentIndex.ts', 'Nothing'),
+  N('settingsmenu', 'entry', 'SettingsMenu.tsx', 'options', 'src/components/SettingsMenu.tsx', 'Theme, language, sounds, auto-speak, text size, offline packs, backup. New: the choice of sentence engine.', 'settings.ts, offline.ts', 'settings (localStorage)'),
+  // views
+  N('dictview', 'views', 'DictView.tsx', 'decides which view', 'src/components/DictView.tsx', 'Decides what the search text is: Hindi, English, one word, or a sentence (several words, or Japanese that splits cleanly). Contains WordView, which looks the word up.', 'english.ts, segment.ts (trySplit), fixup.ts, sentence.ts (findWord), dictionary.ts (getSentences)', 'Nothing'),
+  N('wordview', 'views', 'Result + Sentences', 'word card, examples', 'src/components/Result.tsx, Sentences.tsx, SentenceCard.tsx, Forms.tsx', 'Shows one word: scripts, meaning, forms, pitch, the save star, and example sentences with readings and roles.', 'The entry and sentences passed by WordView', 'My words (through the save star)'),
+  N('sentenceview', 'views', 'SentenceView.tsx', 'word by word', 'src/components/SentenceView.tsx', 'Shows a typed sentence word by word with sound, meaning and role, plus casual and polite versions and an optional device translation.', 'A stored bank record or the engine\'s Analysis; variants.ts; translate.ts', 'Nothing'),
+  N('englishview', 'views', 'EnglishView.tsx', 'English → Japanese', 'src/components/EnglishView.tsx', 'Shows the Japanese for an English request: a built sentence when a pattern matches, and the best words for each English word.', 'english.ts', 'Nothing'),
+  N('learn', 'views', 'Learn', 'lessons', 'src/components/learn/*', 'The lesson pages: kana, word order, particles, grammar patterns, travel phrases and more. Deep links such as #/learn/grammar/<key> scroll to one item.', 'src/data, today.ts (which lessons are done)', 'learn-done (localStorage)'),
+  N('practice', 'views', 'Practice', 'quizzes', 'src/components/practice/*', 'Exercises: particles, sentence builder, conjugation, numbers and others.', 'src/data, drills.ts, conjugate.ts', 'XP and activity through progress.ts'),
+  N('revise', 'views', 'Revise.tsx', 'flashcards', 'src/components/Revise.tsx', 'Flashcards with spaced repetition over kana, kanji levels, N5 vocabulary and the learner\'s own saved words.', 'srs.ts, mywords.ts, kanjiDeck.ts, today.ts', 'Card states through srs.ts, XP through progress.ts'),
+  N('book', 'views', 'Book.tsx', 'textbook companion', 'src/components/book/Book.tsx', 'Lessons 1 to 50 of the textbook syllabus: grammar points with our own example sentences, links to lessons and quizzes, a per-lesson word box and a finished mark.', 'src/data/textbook.ts, romaji.ts, sentence.ts (findWord), mywords.ts', 'nihongo-navi:book, My words (tag mnn-<lesson>)'),
+  N('reader', 'views', 'Reader', 'read a text / photo', 'src/components/reader/*', 'Paste or photograph Japanese text and read it sentence by sentence.', 'sentence.ts (analyze), ocr.ts, translate.ts', 'Nothing'),
+  N('tutor', 'views', 'Tutor.tsx', 'AI chat', 'src/components/tutor/Tutor.tsx', 'Chat with a small language model that runs on the device.', 'tutor.ts', 'Nothing (chats are not stored)'),
+  N('mywordsv', 'views', 'MyWords.tsx', 'saved words', 'src/components/mywords/*', 'The learner\'s saved words with notes and tags; #/words/<filter> pre-fills the filter. SaveWord is the star button used on word cards.', 'mywords.ts, srs.ts', 'My words'),
+  N('kanji', 'views', 'Kanji + Write', 'kanji pages', 'src/components/kanji/*, write/*, StrokeOrder.tsx', 'Kanji cards by level, search by parts, stroke order animation and writing practice.', 'kanjiDeck.ts, strokes.ts', 'write-* (localStorage)'),
+  N('today', 'views', 'Today + Stats', 'daily goal', 'src/components/today/*, stats/Stats.tsx', 'What is due today, the daily goal, streak, XP and charts.', 'today.ts, progress.ts, srs.ts', 'daily (localStorage)'),
+  N('speak', 'views', 'Speak + SpeechHelp', 'speaker buttons', 'src/components/Speak.tsx, SpeechHelp.tsx', 'The speaker buttons on every Japanese text, and the help panel that appears when the device cannot speak Japanese.', 'speech.ts', 'voice-pref, voice-help-off (localStorage)'),
+  // libs
+  N('romaji', 'libs', 'romaji.ts', 'typed text → kana', 'src/lib/romaji.ts', 'convert(raw): turns what was typed into hiragana and katakana and reports whether it has kanji or is half-typed.', 'The typed text', 'Nothing'),
+  N('engine', 'libs', 'engine.ts', 'picks the engine', 'src/lib/engine.ts', 'The three sentence engines and the switch between them: built-in rules, dictionary analyser, on-device model (chosen in Settings). piecesFor() runs the chosen one and returns the same Piece list whichever it is; input an engine cannot read falls back to the rules.', 'The engine choice from settings.ts; kuro.ts; modelEngine.ts', 'Nothing', true),
+  N('segment', 'libs', 'segment.ts', 'engine 1: rules', 'src/lib/segment.ts', 'The rules engine\'s splitter. Tries every way to cut unspaced Japanese into dictionary words and keeps the cheapest (fewest pieces, particles cheap, lone kana expensive).', 'sentence.ts (findWord), fixup.ts', 'Nothing'),
+  N('kuro', 'libs', 'kuro.ts', 'engine 2: analyser', 'src/lib/kuro.ts', 'The dictionary analyser (kuromoji with the IPADIC dictionary) running in the browser. kuroPieces() gives the word split with each word\'s dictionary form, reading and kind, and marks particles that join clauses (が "but").', 'public/kuromoji (18 MB, loaded on first use)', 'Nothing', true),
+  N('model', 'libs', 'modelEngine.ts', 'engine 3: model', 'src/lib/modelEngine.ts', 'Asks the tutor\'s on-device language model to split the sentence and name each dictionary form, as JSON. sentence.ts then checks every word against the dictionary, so invented words are rejected. Needs WebGPU and a model already downloaded on the AI tutor page.', 'tutor.ts (WebLLM), the chosen tutor model (nn-tutor-model)', 'Nothing', true),
+  N('sentence', 'libs', 'sentence.ts', 'words → meaning, roles', 'src/lib/sentence.ts', 'findWord(): a word as typed or through its dictionary form. analyze(): turns pieces into Words (meaning, reading, form) and then labels them: particles, topic / object / detail / action, notes. That labelling step is shared by all engines.', 'dictionary.ts, deinflect.ts, counters.ts, src/data/particles', 'Nothing'),
+  N('deinflect', 'libs', 'deinflect.ts', 'undo verb endings', 'src/lib/deinflect.ts', 'Works back from a conjugated form to its dictionary form (たべました → たべる, past polite) and names the form.', 'conjugate.ts', 'Nothing'),
+  N('bank', 'libs', 'bank.ts', 'verified sentences', 'src/lib/bank.ts', 'Client for the sentence bank: finds a typed sentence by its exact text, and lists more example sentences for a word by level.', 'public/bank: w/ (by word), x/ (by text), s/ (sentences), meta.json', 'Nothing', true),
+  N('dictionary', 'libs', 'dictionary.ts', 'data loader', 'src/lib/dictionary.ts', 'Fetches dictionary shards on demand and keeps them in memory: lookup(kana), lookupForm(kanji), words by prefix, getSentences(ids).', 'data/words, data/forms, data/sentences, data/kanji', 'Nothing'),
+  N('english', 'libs', 'english.ts', 'English search', 'src/lib/english.ts', 'looksEnglish() and searchEnglish(): fixed phrases and patterns ("where is …") build a sentence; every content word is looked up in the English index.', 'data/en/<letter>.json', 'Nothing'),
+  N('speech', 'libs', 'speech.ts', 'device voice', 'src/lib/speech.ts', 'speak(text, slow): reads Japanese with the device\'s own voice. Picks a Japanese voice, retries once, has a 4.5 s watchdog, and reports problems (no voice, silent, blocked, failed).', 'The device\'s voice list, voice-pref', 'voice-pref, speech-ok'),
+  N('tutorlib', 'libs', 'tutor.ts', 'on-device model', 'src/lib/tutor.ts', 'Loads a small language model with WebLLM (needs WebGPU), streams replies, keeps one engine per session.', 'Model files from the browser cache (downloaded once from WebLLM hosting)', 'Nothing'),
+  N('ocr', 'libs', 'ocr.ts', 'photo → text', 'src/lib/ocr.ts', 'Reads Japanese text from a photo with tesseract.js.', 'Tesseract language data (downloaded on first use)', 'Nothing'),
+  N('translate', 'libs', 'translate.ts', 'device translator', 'src/lib/translate.ts', 'Uses the browser\'s built-in Translator where it exists, for a full-sentence translation.', 'Browser Translator API', 'Nothing'),
+  N('srs', 'libs', 'srs.ts', 'spaced repetition', 'src/lib/srs.ts', 'Card states and scheduling: answer(id, grade), due cards, new cards per day, leeches, daily log.', 'nihongo-navi:srs', 'nihongo-navi:srs, srs-log'),
+  N('mywords', 'libs', 'mywords.ts', 'saved word store', 'src/lib/mywords.ts', 'add / toggle / update / remove saved words; cardId(jp) gives the flashcard id; useMyWords() keeps views in step.', 'nihongo-navi:mywords', 'nihongo-navi:mywords'),
+  N('progress', 'libs', 'progress.ts', 'XP, streak, goal', 'src/lib/progress.ts', 'Awards XP for answers, tracks daily activity, the goal and the streak.', 'activity, xp, streak, goal', 'activity, xp, streak, badges'),
+  N('storage', 'libs', 'storage.ts', 'localStorage wrapper', 'src/lib/storage.ts', 'Safe read and write of JSON, change events between tabs, daily snapshots that can be restored.', 'localStorage', 'localStorage'),
+  N('settings', 'libs', 'settings.ts', 'saved options', 'src/lib/settings.ts', 'useSettings(): the saved options, applied to the page (theme, size, language). New: the sentence engine choice.', 'nihongo-navi:settings', 'nihongo-navi:settings'),
+  N('i18n', 'libs', 'i18n.ts', 'English / Hindi UI', 'src/lib/i18n.ts, i18n-hi.ts, i18n-hi2.ts, domTranslate.ts', 'useT(): interface text in English or Hindi; untranslated strings fall back to English.', 'settings.lang', 'Nothing'),
+  N('offline', 'libs', 'offline.ts', 'offline packs', 'src/lib/offline.ts', 'Registers the service worker, lists the "save for offline" packs, downloads them into the data cache, exports and imports progress.', 'data/offline.json, data/files.json', 'Cache Storage (nn-data-v2)'),
+  // data
+  N('d_words', 'data', 'data/words', 'dictionary shards', 'public/data/words/<first kana hex>[-n].json', 'Dictionary entries keyed by reading, split by first kana; words/index.json describes the split. About 22,700 entries.', '', ''),
+  N('d_forms', 'data', 'data/forms', 'kanji → reading', 'public/data/forms/<n>.json', 'Maps a kanji writing to its hiragana key, in shards by first character.', '', ''),
+  N('d_sent', 'data', 'data/sentences', 'example shards', 'public/data/sentences/<id % 512>.json', 'Example sentences with their breakdown (parts, readings, roles, meanings) worked out at build time. About 18,400 sentences.', '', ''),
+  N('d_en', 'data', 'data/en', 'English index', 'public/data/en/<letter>.json', 'English word or phrase → best Japanese words with a score.', '', ''),
+  N('d_kanji', 'data', 'data/kanji*', 'kanji, strokes, vocab', 'public/data/kanji*.json, kanji-words/, strokes-kana.json, vocab-n5.json', 'Kanji by level with stroke paths, the kanji index and parts, words per kanji, kana strokes and the N5 word list.', '', ''),
+  N('d_bank', 'data', 'public/bank', 'sentence bank', 'public/bank/', 'The sentence bank: s/<n>.json sentence shards, w/<n>.json dictionary entry → sentence ids grouped N5 to N1, x/<n>.json hash of the exact text → sentence, works.json (titles and authors of literary sources), meta.json (counts and what the checks rejected). Only the small file needed for a lookup is downloaded.', '', '', true),
+  N('d_kuro', 'data', 'public/kuromoji', 'analyser dictionary', 'public/kuromoji/', 'kuromoji.js, its dictionary files (18 MB) and a licence notice, copied from node_modules by scripts/copy-kuromoji.mjs (npm run build:kuromoji). Fetched the first time engine 2 is used.', '', '', true),
+  N('ls', 'data', 'localStorage', 'the learner\'s data', 'nihongo-navi:* keys', 'Everything about the learner stays in the browser: settings, mywords, srs, srs-log, xp, activity, streak, goal, learn-done, book, history, notes, daily, voice-pref and others. Nothing is sent anywhere.', '', ''),
+  N('cache', 'data', 'sw.js + caches', 'offline copies', 'public/sw.js; Cache Storage', 'The service worker and its caches: the app shell per build, hashed assets, data files (nn-data-v2) and fonts.', '', ''),
+  N('device', 'data', 'Device services', 'voice, GPU, translator', 'Browser and operating system', 'Things the app uses but does not ship: the device\'s Japanese voice (Web Speech), WebGPU and the downloaded model files (WebLLM), the built-in Translator, tesseract language data.', '', ''),
+  // build
+  N('upstream', 'build', 'Upstream sources', 'open data', 'scripts/lib/sources.mjs → scripts/.cache', 'JMdict and KANJIDIC2 (jmdict-simplified), JMdict priority tags, Tatoeba sentences with links, indices, authors and tags, KanjiVG, Kanjium accents, KRADFILE, JLPT lists.', '', ''),
+  N('builddata', 'build', 'build-data.mjs', 'dictionary + sentences', 'scripts/build-data.mjs, scripts/lib/*', 'Builds words, forms, kanji files and the example sentences. Each sentence is split with kuromoji, its readings are checked against JMdict, and unsuitable or tagged sentences are dropped.', 'Upstream sources', 'public/data (words, forms, sentences, kanji, meta.json, vocab-n5.json)'),
+  N('buildother', 'build', 'strokes + english', 'build-strokes, -english', 'scripts/build-strokes.mjs, build-english.mjs, build-kanji.mjs', 'Run after build-data (npm run build:data): kana stroke paths, and the English index made by reading the word shards. build-kanji.mjs rebuilds only the extra kanji files.', 'KanjiVG, public/data/words', 'public/data/strokes-kana.json, public/data/en'),
+  N('buildbank', 'build', 'build-bank.mjs', 'sentence bank', 'scripts/build-bank.mjs', 'Builds the sentence bank (npm run build:bank). A sentence is stored only if it passes every check: ordinary characters and length, not rude, not tagged as wrong on Tatoeba, every word known to the analyser, every kanji reading confirmed by the dictionary, and a second analyser with another dictionary (Lindera + UniDic, scripts/lib/bank-witness.mjs) agreeing on the word boundaries, the readings and the words; for Aozora the readings must also match the furigana printed in the book. Nothing is repaired. Readers can mark a sentence as wrong (src/lib/reports.ts keeps the list on the device). Sentences with no English translation are also read once by a reviewer (scripts/bank-review-export.mjs writes the batches, scripts/bank-review-import.mjs turns the verdicts into scripts/lib/bank-reviewed.txt) and only those that passed are stored. The build also counts how each word is usually used (word + particle + word) and writes the commonest patterns to public/bank/u/, shown on the word page with polite and casual versions of each example. Then it is indexed by word and by exact text.', 'Open sources listed in scripts/lib/bank-sources.mjs; JMdict', 'public/bank', true),
+  N('vite', 'build', 'tsc + vite build', 'app bundle', 'npm run build; vite.config.ts', 'Type-checks and bundles the app into dist/, copies public/, and writes data/files.json (the list of all data files).', 'src/, public/', 'dist/'),
+  N('buildsw', 'build', 'build-sw.mjs', 'precache list, packs', 'scripts/build-sw.mjs (postbuild)', 'Fills in the service worker\'s precache list and build id, and writes data/offline.json (the offline packs with sizes).', 'dist/', 'dist/sw.js, dist/data/offline.json'),
+  N('buildpages', 'build', 'build-pages.mjs', 'static word pages', 'scripts/build-pages.mjs', 'Writes one small static page per common word for search engines, plus a sitemap.', 'public/data/words, sentences', 'dist/w/, dist/sitemap-words.xml'),
+  N('deploy', 'build', 'deploy.mjs', 'publish', 'scripts/deploy.mjs (npm run deploy)', 'Runs the build and the page generator, then force-pushes dist/ to the gh-pages branch.', 'dist/', 'gh-pages branch'),
+  N('pages', 'build', 'GitHub Pages', 'the live site', 'gh-pages branch', 'Serves the static site. There is no server-side code.', '', ''),
+  N('tests', 'build', 'test-parse.mjs', 'regression suite', 'scripts/test-parse.mjs, parse-cases.json', 'Drives headless Chrome against the dev server through the dev-only hook (devhook.ts) and checks 274 analyser cases.', 'The running dev server', 'Nothing'),
+]
+
+// Libraries are ordered so the engine chooser sits directly above the three engines it picks from.
+const LIB_ORDER = ['romaji', 'engine', 'sentence', 'deinflect', 'dictionary', 'bank', 'english', 'speech',
+  'segment', 'kuro', 'model', 'tutorlib', 'translate', 'ocr', 'settings', 'i18n',
+  'mywords', 'srs', 'progress', 'storage', 'offline']
+NODES.forEach((n, i) => { n.order = LAYERS.findIndex((l) => l.id === n.layer) * 100 + (n.layer === 'libs' ? LIB_ORDER.indexOf(n.id) : i % 100) })
+NODES.sort((a, b) => a.order - b.order)
+
+// step: [from, to, text, new?]
+const FLOWS = [
+  { id: 'word', name: 'Look up a word', intro: 'Typing taberu, たべる or 食べました and getting the word card.', steps: [
+    ['search', 'app', 'The learner types and commits; App keeps the text and writes it to the address as #/word/<text>.'],
+    ['app', 'route', 'route.ts parses the hash into { view: "word", word }.'],
+    ['app', 'romaji', 'convert() turns the text into hiragana and katakana and notes whether it has kanji.'],
+    ['app', 'dictview', 'DictView rules out Hindi, English and a sentence; one word goes to WordView.'],
+    ['dictview', 'sentence', 'findWord(text): the word as typed, or its dictionary form if it is conjugated.'],
+    ['sentence', 'deinflect', 'For a conjugated form, deinflect() lists the possible dictionary forms (たべました → たべる, polite past).'],
+    ['sentence', 'dictionary', 'lookup(kana) for kana, lookupForm(kanji) for kanji writings; the most common fitting entry wins.'],
+    ['dictionary', 'd_forms', 'Kanji only: the forms shard for the first character gives the reading key.'],
+    ['dictionary', 'd_words', 'One words shard, chosen by the first kana, is fetched and cached in memory.'],
+    ['dictview', 'dictionary', 'getSentences(ids): up to six example sentences for the entry.'],
+    ['dictionary', 'd_sent', 'Each id maps to sentences/<id % 512>.json.'],
+    ['dictview', 'wordview', 'Result and Sentences show the card, forms and examples.'],
+    ['wordview', 'speech', 'With auto-speak on, the word is read aloud.'],
+  ] },
+  { id: 'sentence', name: 'Analyse a typed sentence', intro: 'Typing 名前は何ですか or "namae wa nan desu ka" and getting it word by word.',
+    note: 'Steps in purple are new with the three-engine and sentence-bank change. Steps 3 and 4 (the exact-match lookup) show the stored bank record in its own card next to the live analysis; they do not replace it.', steps: [
+    ['app', 'dictview', 'After convert(), DictView sees several words, or trySplit() in segment.ts splits unspaced Japanese cleanly: it is a sentence.'],
+    ['dictview', 'sentenceview', 'SentenceView takes the input.'],
+    ['sentenceview', 'bank', 'First, an exact-text match in the sentence bank.', 1],
+    ['bank', 'd_bank', 'The text index shard (x/) for this sentence is fetched; a hit returns the stored, already checked breakdown from s/.', 1],
+    ['sentenceview', 'settings', 'No match: the engine chosen in Settings is read (settings.engine).', 1],
+    ['sentenceview', 'sentence', 'analyze(input, engine) is called.'],
+    ['sentence', 'engine', 'piecesFor(): can the chosen engine read this input? Romaji and kana typed with spaces fall back to the rules, and the result says why.', 1],
+    ['sentence', 'segment', 'Engine 1, built-in rules (also the fallback): splitInput() picks the cheapest split into dictionary words.'],
+    ['engine', 'kuro', 'Engine 2, dictionary analyser: kuroPieces() gives each piece with its dictionary form, reading and kind.', 1],
+    ['kuro', 'd_kuro', 'The analyser and its 18 MB dictionary are downloaded on first use.', 1],
+    ['engine', 'model', 'Engine 3, on-device model: asked for the same list as JSON. The model must already be downloaded on the AI tutor page.', 1],
+    ['model', 'tutorlib', 'The model runs through WebLLM on the device\'s GPU.', 1],
+    ['tutorlib', 'device', 'Model files come from the browser cache; nothing leaves the device.'],
+    ['engine', 'sentence', 'Every engine hands back the same Piece list (surface, dictionary form, reading, kind).', 1],
+    ['sentence', 'dictionary', 'pieceWords(): every piece is looked up in the dictionary and nothing is taken on trust; the engine\'s dictionary form and reading pick the entry, and deinflect names the ending.'],
+    ['dictionary', 'd_words', 'Word shards (and forms shards for kanji).'],
+    ['sentence', 'sentenceview', 'Shared step: particles and roles are labelled, notes added. The Analysis { words, jp, notes, engine, fallback } comes back and the view says which engine split it; variants.ts adds casual and polite versions.'],
+    ['sentenceview', 'translate', 'Optional full translation from the browser\'s own Translator.'],
+    ['sentenceview', 'speech', 'Tap a word or the speaker to hear it.'],
+  ] },
+  { id: 'english', name: 'English search', intro: 'Typing "where is the station" or "coffee".', steps: [
+    ['app', 'dictview', 'DictView has the converted text and no kanji.'],
+    ['dictview', 'english', 'looksEnglish(): some word has letters romaji cannot turn into kana.'],
+    ['dictview', 'englishview', 'EnglishView takes over.'],
+    ['englishview', 'english', 'searchEnglish(): a fixed phrase or a pattern ("where is …", "I would like …") builds a Japanese sentence around the noun.'],
+    ['english', 'd_en', 'enLookup() fetches en/<first letter>.json for the whole text and for each content word.'],
+    ['english', 'englishview', 'Result: an optional built sentence plus up to four Japanese matches per English word.'],
+    ['englishview', 'speech', 'The sentence is read aloud with auto-speak, or on tapping the speaker.'],
+  ] },
+  { id: 'speech', name: 'Hear it spoken', intro: 'Tapping a speaker button or a Japanese word.', steps: [
+    ['speak', 'speech', 'A Speak button, a tapped word or auto-speak calls speak(text, slow).'],
+    ['speech', 'ls', 'The preferred voice (voice-pref), if the learner chose one, is read.'],
+    ['speech', 'device', 'An utterance is sent to the device\'s speech engine (Web Speech API) with a Japanese voice. No audio files are shipped.'],
+    ['device', 'speech', 'The engine answers with start, end or error events; a 4.5 s watchdog retries once if nothing starts.'],
+    ['speech', 'speak', 'On a problem (no voice, silent, blocked, failed) SpeechHelp opens with steps to fix it and a sound check.'],
+    ['speak', 'ls', 'A voice that works is remembered; the help panel can be turned off.'],
+  ] },
+  { id: 'save', name: 'Save a word and review it', intro: 'The star on a word card, then flashcards.', steps: [
+    ['wordview', 'mywords', 'The star (SaveWord) calls toggle({ jp, reading, en }).'],
+    ['mywords', 'storage', 'The list is written through setJSON.'],
+    ['storage', 'ls', 'Saved under nihongo-navi:mywords; other tabs are told.'],
+    ['mywords', 'mywordsv', 'My words lists them (useMyWords) with notes and tags.'],
+    ['today', 'srs', 'Today shows how many cards are due (today.ts → dueAll).'],
+    ['revise', 'mywords', 'Revise builds the "my words" deck; each word is card my:<word> (and myp:<word> for recall).'],
+    ['revise', 'srs', 'Each answer calls answer(id, grade), which sets the next due date.'],
+    ['srs', 'storage', 'Card states and the daily log are saved (nihongo-navi:srs, srs-log).'],
+    ['revise', 'progress', 'XP, the daily goal and the streak are updated.'],
+    ['progress', 'storage', 'Saved under xp, activity, streak.'],
+  ] },
+  { id: 'book', name: 'Follow a textbook lesson', intro: 'Working through lesson 14 alongside the book.', steps: [
+    ['search', 'suggest', 'Typing "lesson 14" (or opening Textbook from the More menu).'],
+    ['suggest', 'content', 'contentIndex.ts turns it into a link to #/book/14.'],
+    ['search', 'route', 'Picking it sets the address; route.ts gives { view: "book", arg: "14" }.'],
+    ['app', 'book', 'App loads the Book chunk; it reads the lesson from src/data/textbook.ts.'],
+    ['book', 'ls', 'The current lesson and the finished marks are kept in nihongo-navi:book.'],
+    ['book', 'speak', 'Each example sentence has a speaker.'],
+    ['book', 'sentenceview', '"Break it down" opens #/word/<sentence>, which runs the sentence flow.'],
+    ['book', 'learn', '"Lesson in this app" opens the matching grammar or particle lesson.'],
+    ['book', 'practice', 'Quiz links open the matching exercise.'],
+    ['book', 'romaji', 'Word box: each typed line is converted…'],
+    ['book', 'sentence', '…and found with findWord(), so ます forms resolve to their dictionary word; unknown words stay in the box.'],
+    ['book', 'mywords', 'Found words are saved with the tag mnn-<lesson>.'],
+    ['book', 'mywordsv', 'The lesson\'s words open at #/words/mnn-14.'],
+  ] },
+  { id: 'content', name: 'Search the app\'s own content', intro: 'Typing "must", "where is the toilet" or "flashcards".', steps: [
+    ['search', 'suggest', 'Each keystroke calls suggest(input).'],
+    ['suggest', 'content', 'searchPhrases() and searchContent() score lessons, grammar patterns, particles, travel groups and tools.'],
+    ['suggest', 'dictionary', 'Dictionary words that start with the text are added after the pages.'],
+    ['suggest', 'search', 'The list comes back: phrases, then pages (with a tag), then words.'],
+    ['search', 'route', 'Picking a page suggestion sets location.hash to its href; the box is left alone.'],
+    ['app', 'learn', 'The lesson opens, scrolled to the grammar point or travel group.'],
+    ['app', 'inapp', 'On a results page, InApp shows "Also in this app" for the same query.'],
+    ['inapp', 'content', 'It uses the same index.'],
+  ] },
+  { id: 'offline', name: 'Work offline', intro: 'No network, or a slow one.', steps: [
+    ['main', 'offline', 'registerServiceWorker() at start-up.'],
+    ['offline', 'cache', 'On install the worker stores the app shell, every code chunk except the largest optional ones, and a few core data files.'],
+    ['dictionary', 'cache', 'Every data fetch passes through the worker: answered from the cache at once and refreshed in the background.'],
+    ['cache', 'd_words', 'A file not yet cached is fetched from the site and stored for next time.'],
+    ['settingsmenu', 'offline', '"Save for offline" lists the packs (data/offline.json) with their sizes.'],
+    ['offline', 'cache', 'saveAllForOffline() downloads the chosen packs into the data cache.'],
+    ['storage', 'ls', 'The learner\'s own data never needs the network; a snapshot is taken each day and can be restored.'],
+    ['speech', 'device', 'Speech works offline only if the device\'s Japanese voice is installed.'],
+  ] },
+  { id: 'build', name: 'Build and deploy the data', intro: 'From open data to the live site. Runs on the PC, not in the browser.', steps: [
+    ['upstream', 'builddata', 'npm run build:data downloads the sources into scripts/.cache.'],
+    ['builddata', 'd_words', 'Dictionary entries are written as word shards and form shards.'],
+    ['builddata', 'd_sent', 'Example sentences: split with kuromoji, readings checked against the dictionary, unsuitable ones dropped, then written in 512 shards.'],
+    ['builddata', 'd_kanji', 'Kanji levels, index, parts and words per kanji.'],
+    ['builddata', 'buildother', 'Then the stroke paths and the English index are built.'],
+    ['buildother', 'd_en', 'build-english.mjs reads the word shards and writes en/<letter>.json.'],
+    ['upstream', 'buildbank', 'build-bank.mjs takes sentences from the open sources.', 1],
+    ['buildbank', 'd_bank', 'Only sentences that pass every check are written, indexed by word and by exact text.', 1],
+    ['d_words', 'vite', 'npm run build: type-check, bundle the app, copy public/ into dist/.'],
+    ['vite', 'buildsw', 'postbuild fills the service worker\'s precache list and writes the offline packs.'],
+    ['buildsw', 'buildpages', 'Static word pages and a sitemap are added for search engines.'],
+    ['buildpages', 'deploy', 'npm run deploy force-pushes dist/ to the gh-pages branch.'],
+    ['deploy', 'pages', 'GitHub Pages serves it.'],
+    ['tests', 'sentence', 'Before a release, npm run test:parse checks 274 analyser cases in a real browser.'],
+  ] },
+]
+
+/* ------------------------------------------------------------------ layout */
+const SVGNS = 'http://www.w3.org/2000/svg'
+const svg = document.getElementById('svg'), panel = document.getElementById('panel')
+const byId = Object.fromEntries(NODES.map((n) => [n.id, n]))
+let view = 'layers', flowId = null, nodeId = null, stepOn = -1, pos = {}
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag)
+  for (const k in attrs) e.setAttribute(k, attrs[k])
+  if (text != null) e.textContent = text
+  return e
+}
+
+function layoutLayers() {
+  const COLS = 8, NW = 112, NH = 40, GX = 10, GY = 9, MX = 17
+  const bands = []
+  let y = 6
+  for (const L of LAYERS) {
+    const ns = NODES.filter((n) => n.layer === L.id)
+    const rows = Math.ceil(ns.length / COLS)
+    ns.forEach((n, i) => { pos[n.id] = { x: MX + (i % COLS) * (NW + GX), y: y + 22 + Math.floor(i / COLS) * (NH + GY), w: NW, h: NH } })
+    const h = 22 + rows * (NH + GY) + 3
+    bands.push({ L, y, h })
+    y += h + 9
+  }
+  return { W: 1000, H: y, bands }
+}
+
+function layoutMap() {
+  const LW = 176, LH = 20, STEP = 24, GAP = 26
+  const sides = [['entry', 'views', 'data'], ['libs', 'build']]
+  const heights = sides.map((s) => s.reduce((a, id) => a + NODES.filter((n) => n.layer === id).length * STEP, 0) + (s.length - 1) * GAP)
+  const H = Math.max(...heights) + 30
+  const links = [], hubs = []
+  const center = { x: 440, y: H / 2 - 24, w: 120, h: 48 }
+  sides.forEach((s, si) => {
+    let y = (H - heights[si]) / 2
+    for (const id of s) {
+      const ns = NODES.filter((n) => n.layer === id)
+      const y0 = y
+      ns.forEach((n) => { pos[n.id] = { x: si ? 806 : 18, y, w: LW, h: LH }; y += STEP })
+      const hub = { id, x: si ? 620 : 250, y: (y0 + y - STEP + LH) / 2 - 17, w: 130, h: 34, side: si }
+      hubs.push(hub)
+      links.push([center, hub, si])
+      ns.forEach((n) => links.push([hub, pos[n.id], si]))
+      y += GAP
+    }
+  })
+  return { W: 1000, H, hubs, links, center }
+}
+
+function anchor(r, tx, ty) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy
+  if (!dx && !dy) return [cx, cy]
+  const s = Math.min(dx ? (r.w / 2) / Math.abs(dx) : Infinity, dy ? (r.h / 2) / Math.abs(dy) : Infinity)
+  return [cx + dx * s, cy + dy * s]
+}
+
+/* ------------------------------------------------------------------ render */
+function render() {
+  svg.textContent = ''
+  pos = {}
+  const defs = el('defs', {})
+  for (const [id, color] of [['arr', 'var(--flow)'], ['arrn', 'var(--new)']]) {
+    const m = el('marker', { id, viewBox: '0 0 10 10', refX: 8.5, refY: 5, markerWidth: 6.5, markerHeight: 6.5, orient: 'auto-start-reverse' })
+    m.appendChild(el('path', { d: 'M0,0 L10,5 L0,10 z', fill: color }))
+    defs.appendChild(m)
+  }
+  svg.appendChild(defs)
+  const map = view === 'map'
+  const lay = map ? layoutMap() : layoutLayers()
+  svg.setAttribute('viewBox', `0 0 ${lay.W} ${lay.H}`)
+  const flow = FLOWS.find((f) => f.id === flowId)
+  const hot = new Set(flow ? flow.steps.flatMap((s) => [s[0], s[1]]) : [])
+  svg.classList.toggle('dimmed', !!flow)
+
+  if (map) {
+    for (const [a, b, side] of lay.links) {
+      const x1 = side ? a.x + a.w : a.x, x2 = side ? b.x : b.x + b.w
+      const y1 = a.y + a.h / 2, y2 = b.y + b.h / 2, mx = (x1 + x2) / 2
+      svg.appendChild(el('path', { class: 'link', d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}` }))
+    }
+    const c = lay.center, g = el('g', { class: 'hub' })
+    g.appendChild(el('rect', { x: c.x, y: c.y, width: c.w, height: c.h, rx: 12 }))
+    g.appendChild(el('text', { x: c.x + c.w / 2, y: c.y + 20, 'text-anchor': 'middle' }, 'Nihongo Navi'))
+    g.appendChild(el('text', { x: c.x + c.w / 2, y: c.y + 36, 'text-anchor': 'middle', style: 'font-size:9px;font-weight:400' }, 'static web app'))
+    svg.appendChild(g)
+    for (const h of lay.hubs) {
+      const L = LAYERS.find((l) => l.id === h.id)
+      svg.appendChild(el('rect', { x: h.x, y: h.y, width: h.w, height: h.h, rx: 10, fill: `var(--${h.id})`, stroke: `var(--${h.id}-b)`, 'stroke-width': 2 }))
+      const words = L.name.replace(/ \(.*/, '').split(' and ')
+      const t = el('text', { x: h.x + h.w / 2, y: h.y + (words.length > 1 ? 14 : 21), 'text-anchor': 'middle', style: 'font-size:11px;font-weight:700;fill:var(--ink)' })
+      words.forEach((w, i) => t.appendChild(el('tspan', { x: h.x + h.w / 2, dy: i ? 13 : 0 }, (i ? 'and ' : '') + w)))
+      svg.appendChild(t)
+    }
+  } else {
+    for (const b of lay.bands) {
+      svg.appendChild(el('rect', { class: 'band', x: 6, y: b.y, width: lay.W - 12, height: b.h, rx: 10 }))
+      svg.appendChild(el('text', { class: 'bandlabel', x: 17, y: b.y + 15 }, b.L.name))
+    }
+  }
+
+  for (const n of NODES) {
+    const p = pos[n.id]
+    const g = el('g', { class: 'node' + (n.isNew ? ' new' : '') + (hot.has(n.id) ? ' hot' : '') + (nodeId === n.id ? ' sel' : ''), tabindex: 0, role: 'button', 'data-id': n.id,
+      'aria-label': `${n.label}: ${n.sub}${n.isNew ? ' (new)' : ''}` })
+    g.appendChild(el('rect', { x: p.x, y: p.y, width: p.w, height: p.h, rx: map ? 9 : 7, fill: `var(--${n.layer})`, stroke: `var(--${n.layer}-b)` }))
+    if (map) g.appendChild(el('text', { class: 'l', x: p.x + 8, y: p.y + 14 }, n.label))
+    else {
+      g.appendChild(el('text', { class: 'l', x: p.x + 6, y: p.y + 16 }, n.label))
+      g.appendChild(el('text', { class: 's', x: p.x + 6, y: p.y + 30 }, n.sub))
+    }
+    if (n.isNew) g.appendChild(el('text', { x: p.x + p.w - 5, y: p.y + (map ? 14 : 12), 'text-anchor': 'end', style: 'font-size:7.5px;font-weight:800;fill:var(--new)' }, 'NEW'))
+    g.addEventListener('click', () => pickNode(n.id))
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickNode(n.id) } })
+    svg.appendChild(g)
+  }
+
+  if (flow) {
+    const layer = el('g', { id: 'flow' })
+    const seen = {}
+    flow.steps.forEach((s, i) => {
+      const a = pos[s[0]], b = pos[s[1]], isNew = !!s[3]
+      const key = [s[0], s[1]].sort().join('|')
+      const k = (seen[key] = (seen[key] || 0) + 1)
+      const acx = a.x + a.w / 2, acy = a.y + a.h / 2, bcx = b.x + b.w / 2, bcy = b.y + b.h / 2
+      let [x1, y1] = anchor(a, bcx, bcy), [x2, y2] = anchor(b, acx, acy)
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1
+      const bend = Math.min(34, len * 0.16) * k
+      let cx = (x1 + x2) / 2 - (dy / len) * bend, cy = (y1 + y2) / 2 + (dx / len) * bend
+      // Mind map: two leaves in the same column are joined by an arc that swings out toward the centre.
+      if (map && Math.abs(acx - bcx) < 5) {
+        const right = acx > 500
+        x1 = x2 = right ? a.x : a.x + a.w; y1 = acy; y2 = bcy
+        cx = x1 + (right ? -1 : 1) * (40 + 22 * k); cy = (y1 + y2) / 2
+      }
+      layer.appendChild(el('path', { class: 'edge' + (isNew ? ' new' : '') + (stepOn === i ? ' on' : ''), d: `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`, 'marker-end': `url(#${isNew ? 'arrn' : 'arr'})`, 'data-step': i }))
+      const t = 0.5, bx = (1 - t) * (1 - t) * x1 + 2 * t * (1 - t) * cx + t * t * x2, by = (1 - t) * (1 - t) * y1 + 2 * t * (1 - t) * cy + t * t * y2
+      const g = el('g', { class: 'badge' + (isNew ? ' new' : '') + (stepOn === i ? ' on' : ''), 'data-step': i })
+      g.appendChild(el('circle', { cx: bx, cy: by, r: 8 }))
+      g.appendChild(el('text', { x: bx, y: by }, i + 1))
+      layer.appendChild(g)
+    })
+    // badges above edges
+    ;[...layer.querySelectorAll('.badge')].forEach((b) => layer.appendChild(b))
+    svg.appendChild(layer)
+  }
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) }
+const nm = (id) => `<b>${esc(byId[id].label)}</b>`
+
+function renderPanel() {
+  const flow = FLOWS.find((f) => f.id === flowId)
+  let h = ''
+  if (nodeId) {
+    const n = byId[nodeId]
+    const uses = FLOWS.filter((f) => f.steps.some((s) => s[0] === n.id || s[1] === n.id))
+    h += `<h2>${esc(n.label)} ${n.isNew ? '<span class="tag">NEW</span>' : ''}</h2><p class="path">${esc(n.path)}</p>
+      <h3>What it does</h3><p>${esc(n.does)}</p>
+      ${n.reads ? `<h3>Reads</h3><p>${esc(n.reads)}</p>` : ''}${n.writes ? `<h3>Writes</h3><p>${esc(n.writes)}</p>` : ''}
+      <h3>Takes part in</h3><div class="chips">${uses.map((f) => `<button data-flow="${f.id}">${esc(f.name)}</button>`).join('') || '<span class="path">no flow shown here</span>'}</div>
+      <p><button class="btn" id="closenode" style="margin-top:10px">Close</button></p><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">`
+  }
+  if (flow) {
+    h += `<h2>${esc(flow.name)}</h2><p>${esc(flow.intro)}</p><ol>${flow.steps.map((s, i) =>
+      `<li tabindex="0" data-step="${i}" class="${s[3] ? 'new' : ''}${stepOn === i ? ' on' : ''}">${nm(s[0])} → ${nm(s[1])}${s[3] ? ' <span class="tag">NEW</span>' : ''}<br>${esc(s[2])}</li>`).join('')}</ol>
+      ${flow.note ? `<p class="note">${esc(flow.note)}</p>` : ''}`
+  } else if (!nodeId) {
+    h += `<h2>How to read this</h2>
+      <p>The app is a static site: everything runs in the browser, and the only "server" is a folder of files.</p>
+      <p><b>Top to bottom:</b> the address and search box decide which view opens; views call engines and libraries; those fetch small data files on demand and keep the learner's own data in the browser; the bottom band is the build that produces the data files.</p>
+      <p><b>Use cases</b> (buttons above) draw the path through these boxes, numbered in order. Hover or focus a step to thicken its arrow.</p>
+      <p><b>Dashed purple boxes</b> are new with the three-engine and sentence-bank change.</p>
+      <p><b>Mind map</b> shows the same boxes as branches, for talking it through.</p>`
+  }
+  panel.innerHTML = h
+  panel.querySelectorAll('[data-flow]').forEach((b) => b.addEventListener('click', () => pickFlow(b.dataset.flow)))
+  panel.querySelector('#closenode')?.addEventListener('click', () => pickNode(null))
+  panel.querySelectorAll('li[data-step]').forEach((li) => {
+    const i = +li.dataset.step
+    const on = () => setStep(i), off = () => setStep(-1)
+    li.addEventListener('mouseenter', on); li.addEventListener('mouseleave', off)
+    li.addEventListener('focus', on); li.addEventListener('blur', off)
+  })
+}
+
+function setStep(i) {
+  stepOn = i
+  svg.querySelectorAll('[data-step]').forEach((e) => e.classList.toggle('on', +e.dataset.step === i))
+  panel.querySelectorAll('li[data-step]').forEach((e) => e.classList.toggle('on', +e.dataset.step === i))
+}
+function pickFlow(id) { flowId = flowId === id ? null : id; stepOn = -1; sync() }
+function pickNode(id) { nodeId = nodeId === id ? null : id; sync(id) }
+function sync(focusId) {
+  document.querySelectorAll('#cases button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === flowId)))
+  document.getElementById('v-layers').setAttribute('aria-pressed', String(view === 'layers'))
+  document.getElementById('v-map').setAttribute('aria-pressed', String(view === 'map'))
+  render(); renderPanel()
+  if (focusId) svg.querySelector(`[data-id="${focusId}"]`)?.focus()
+  const h = [flowId && `flow=${flowId}`, view === 'map' && 'view=map'].filter(Boolean).join('&')
+  try { history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search) } catch { /* file:// in some browsers */ }
+}
+
+/* ------------------------------------------------------------------ chrome */
+const cases = document.getElementById('cases')
+for (const f of FLOWS) {
+  const b = document.createElement('button')
+  b.textContent = f.name; b.dataset.id = f.id; b.setAttribute('aria-pressed', 'false')
+  b.addEventListener('click', () => pickFlow(f.id))
+  cases.appendChild(b)
+}
+document.getElementById('legend').innerHTML = LAYERS.map((l) => `<span><i style="background:var(--${l.id});border-color:var(--${l.id}-b)"></i>${esc(l.name.replace(/ \(.*/, ''))}</span>`).join('') +
+  `<span><i style="border-style:dashed;border-color:var(--new)"></i>new in this change</span><span><i style="background:var(--flow);border-color:var(--flow);border-radius:50%"></i>step of the chosen use case</span>`
+document.getElementById('v-layers').addEventListener('click', () => { view = 'layers'; sync() })
+document.getElementById('v-map').addEventListener('click', () => { view = 'map'; sync() })
+const root = document.documentElement
+root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+document.getElementById('theme').addEventListener('click', () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark' })
+
+// Written-out list of every flow (always in the page, so it prints and can be searched).
+const all = document.getElementById('all')
+for (const f of FLOWS) {
+  const d = document.createElement('details')
+  d.innerHTML = `<summary>${esc(f.name)}</summary><p>${esc(f.intro)}</p><ol>${f.steps.map((s) => `<li>${nm(s[0])} → ${nm(s[1])}${s[3] ? ' <span class="tag">NEW</span>' : ''}: ${esc(s[2])}</li>`).join('')}</ol>${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}`
+  all.appendChild(d)
+}
+addEventListener('beforeprint', () => all.querySelectorAll('details').forEach((d) => (d.open = true)))
+
+const q = new URLSearchParams(location.hash.slice(1))
+if (FLOWS.some((f) => f.id === q.get('flow'))) flowId = q.get('flow')
+if (q.get('view') === 'map') view = 'map'
+sync()
+</script>
+</body>
+</html>

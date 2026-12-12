@@ -160,8 +160,20 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
-  if (url.pathname.startsWith(`${scope}data/`)) {
+  if (url.pathname.startsWith(`${scope}data/`) || url.pathname.startsWith(`${scope}bank/`)) {
     staleWhileRevalidate(e, DATA_CACHE)
+    return
+  }
+
+  // The dictionary analyser (18 MB) never changes between app versions: fetch it once, then always from the cache.
+  if (url.pathname.startsWith(`${scope}kuromoji/`)) {
+    e.respondWith(caches.open(DATA_CACHE).then(async (c) => {
+      const hit = await c.match(req)
+      if (hit) return hit
+      const res = await fetch(req)
+      if (res.ok) e.waitUntil(c.put(req, res.clone()))
+      return res
+    }))
     return
   }
 

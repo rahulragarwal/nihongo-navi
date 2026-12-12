@@ -16,7 +16,7 @@ function autoPieces(jp: string): Promise<Piece[] | null> {
   let p = cache.get(jp)
   if (!p) {
     p = import('../../lib/sentence').then(async ({ analyze }) => {
-      const { words } = await analyze(jp)
+      const { words } = await analyze(jp, (await import('../../lib/engine')).bulkEngine())
       const out: Piece[] = []
       let at = 0
       for (const w of words) {

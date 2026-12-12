@@ -4,6 +4,7 @@ import { furigana } from '../lib/furigana'
 import { soundOf } from '../lib/romaji'
 import { analyze, literalGloss, type Analysis } from '../lib/sentence'
 import { useSettings } from '../lib/settings'
+import { ENGINES } from '../lib/engine'
 import { variantsOf } from '../lib/variants'
 import { SentenceCard, type Mode } from './SentenceCard'
 import { Speak } from './Speak'
@@ -12,6 +13,9 @@ import { speak, useAutoSpeak } from '../lib/speech'
 import { toHiragana } from 'wanakana'
 import { play } from '../lib/sfx'
 import { useSound } from '../lib/i18n'
+import { bankExact, type BankSentence } from '../lib/bank'
+import { BankCredit, ReportMistake, ReportsNote } from './BankExamples'
+import { isReported, useReports } from '../lib/reports'
 
 /** Read a tapped word aloud. */
 const say = (jp: string) => { play('tap'); speak(jp) }
@@ -26,16 +30,28 @@ const TABS: { key: Tab; label: string; hint: string }[] = [
 
 /** A typed sentence: word by word, what can be dropped, and other ways to say it. */
 export function SentenceView({ input }: { input: string }) {
-  const [res, setRes] = useState<{ input: string; a: Analysis } | null>(null)
-  const [tab, setTab] = useState<Tab>('words')
+  const [res, setRes] = useState<{ input: string; engine: string; a: Analysis } | null>(null)
   const [settings] = useSettings()
+  const [tab, setTab] = useState<Tab>('words')
   const sound = useSound()
   useEffect(() => {
     let live = true
-    analyze(input).then((a) => { if (live) setRes({ input, a }) })
+    analyze(input, settings.engine).then((a) => { if (live) setRes({ input, engine: settings.engine, a }) })
     return () => { live = false }
-  }, [input])
-  const a = res?.input === input ? res.a : null
+  }, [input, settings.engine])
+  // The same sentence, word for word, may already be in the sentence bank with a human translation.
+  const [hit, setHit] = useState<{ jp: string; s: BankSentence | null } | null>(null)
+  const jp = res?.input === input ? res.a.jp : null
+  useEffect(() => {
+    if (!jp) return
+    let live = true
+    bankExact(jp).then((s) => { if (live) setHit({ jp, s }) })
+    return () => { live = false }
+  }, [jp])
+  const reports = useReports()
+  const found = hit && hit.jp === jp ? hit.s : null
+  const banked = found && !isReported(found, reports) ? found : null
+  const a = res?.input === input && res.engine === settings.engine ? res.a : null
   const v = useMemo(() => (a ? variantsOf(a) : null), [a])
   // Read the sentence aloud once it's found (if every word was understood).
   useAutoSpeak(a && a.words.every((w) => w.kind !== 'unknown') ? a.jp : undefined)
@@ -72,6 +88,23 @@ export function SentenceView({ input }: { input: string }) {
         )}
         <div className="mt-3"><Translation text={a.jp} quiet /></div>
       </section>
+
+      {banked && (
+        <section className="rounded-2xl border border-line bg-card p-4 sm:p-5">
+          <h3 className="text-xs font-bold tracking-widest text-muted uppercase">This sentence is in the sentence bank</h3>
+          <p className="mt-1 text-sm text-muted">
+            {banked.noEn ? 'It comes from a published text, so the wording is real Japanese. The word split and readings were checked by program.'
+              : 'It comes from an open collection with a translation written by a person. The word split and readings were checked by program.'}
+          </p>
+          <div className="mt-3"><SentenceCard s={banked} mode="full" readings romaji={settings.romaji} meanings={settings.meanings} /></div>
+          <p className="mt-1 px-1 text-xs text-muted">
+            <span className="mr-1.5 rounded-full bg-faint px-2 py-0.5 font-bold">N{banked.lv}</span>
+            <BankCredit s={banked} />
+            <ReportMistake s={banked} />
+          </p>
+        </section>
+      )}
+      {found && !banked && <ReportsNote />}
 
       <section>
         <div role="tablist" aria-label="Sentence view" className="flex flex-wrap rounded-2xl border border-line bg-card p-0.5 sm:inline-flex sm:flex-nowrap sm:rounded-full">
@@ -142,7 +175,9 @@ export function SentenceView({ input }: { input: string }) {
       )}
 
       <p className="text-xs text-muted">
-        Built word by word from the dictionary and simple rules, so treat the other versions as a guide and check them against a full translation.
+        Split into words by: <b className="font-medium text-ink">{ENGINES.find((e) => e.key === a.engine)!.label}</b>
+        {a.fallback && <> (the {ENGINES.find((e) => e.key === settings.engine)!.label.toLowerCase()} was not used: {a.fallback})</>}.
+        {' '}You can change this in Settings. Every word is then looked up in the dictionary, so treat the other versions as a guide and check them against a full translation.
       </p>
     </>
   )

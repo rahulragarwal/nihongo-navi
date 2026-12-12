@@ -13,7 +13,9 @@
     "build:pages": "node scripts/build-pages.mjs",
     "deploy": "node scripts/deploy.mjs",
     "build:strokes": "node scripts/build-strokes.mjs",
+    "build:kuromoji": "node scripts/copy-kuromoji.mjs",
     "build:english": "node scripts/build-english.mjs",
+    "build:bank": "node scripts/build-bank.mjs",
     "test:parse": "node scripts/test-parse.mjs"
   },
   "dependencies": {
@@ -34,6 +36,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "adm-zip": "^0.6.1",
     "kuromoji": "^0.1.2",
+    "lindera-wasm-unidic-nodejs": "^2.3.4",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "unbzip2-stream": "^1.4.3",

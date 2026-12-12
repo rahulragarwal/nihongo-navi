@@ -31,3 +31,7 @@ public/_frame*.html
 
 # auto-deploy workflow: needs the gh "workflow" scope to push
 .github/
+
+# built locally: npm run build:kuromoji / npm run build:bank
+public/kuromoji/
+public/bank/
