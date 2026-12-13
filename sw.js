@@ -1,0 +1,1 @@
+self.addEventListener("install",()=>self.skipWaiting()),self.addEventListener("activate",a=>a.waitUntil(caches.keys().then(t=>Promise.all(t.filter(e=>e.startsWith("nn-")).map(e=>caches.delete(e)))).then(()=>self.registration.unregister()).then(()=>self.clients.matchAll({type:"window"})).then(t=>Promise.all(t.map(e=>e.navigate(e.url).catch(()=>{}))))));
